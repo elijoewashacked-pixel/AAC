@@ -23,7 +23,7 @@ This matrix separates **source implementation** from **acceptance testing**. A b
 | 17 | Movement III: NoFall, Phase, Noclip, AirJump, NoSlow, InventoryMove, ElytraFly, WaterWalk, Blink, RotationSpoof | Deferred | Not implemented |
 | 18 | Vehicles, spear mechanics and freecam-related validation | Telemetry groundwork only | Detection deferred |
 | 19 | Safe mitigation | Policy/config framework present | No automatic setbacks or action cancellation |
-| 20 | Alerts and staff administration | Persistent alert toggles/test command, bounded rate limiting, Discord delivery diagnostics, reports/evidence and permissions present | Live command/permission/Discord testing pending |
+| 20 | Alerts and staff administration | Persistent alert toggles/test command, bounded rate limiting, Discord diagnostics, reports/evidence, permissions and `/apexac customize` GUI present | Live command/permission/GUI/Discord testing pending |
 | 21 | Punishment system | Configurable dispatcher present | Disabled by default; no default commands; live tests pending |
 | 22 | Integrations and API | SQLite, Discord, PacketEvents and Bukkit service API present | Live integration tests pending |
 | 23 | Detection validation | Smoke tests and unit-test sources present | Controlled client corpus/false-positive study not run |
@@ -32,7 +32,7 @@ This matrix separates **source implementation** from **acceptance testing**. A b
 
 ## Current concrete checks
 
-Seven checks are registered in `CheckBootstrap`:
+Seven checks are registered in `CheckBootstrap`. `/apexac customize` lists all configured check keys, but only these seven concrete checks are interactive:
 
 - `reach`
 - `autoclicker`

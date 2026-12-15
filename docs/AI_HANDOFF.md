@@ -1,4 +1,4 @@
-# APEX AC — AI Handoff (0.5.1-alpha)
+# APEX AC — AI Handoff (0.5.2-alpha work-in-progress)
 
 Continue from the **current project ZIP** and preserve the `com.apexac` namespace. Do not use older `dev.apexac` foundation archives.
 
@@ -10,9 +10,9 @@ Continue from the **current project ZIP** and preserve the `com.apexac` namespac
 - Maven
 - The user's server has 11 GB total RAM allocation; it is not a plugin memory target.
 
-## 0.5.1-alpha alert work
+## 0.5.2-alpha alert work
 
-- Staff alerts default to enabled on fresh installs; detection checks still default to disabled.
+- Staff alerts default to enabled on fresh installs; detection checks still default to disabled until explicitly enabled through `/apexac customize` or YAML.
 - `/apexac alerts status|on|off|test` was added. `on`/`off` persists to `alerts.yml`.
 - Alert rate limiting is bounded to 2,048 tracked player UUIDs and has unit tests.
 - Config updates use a temporary file and atomic replacement where supported, reverting the in-memory setting if persistence fails.
@@ -25,7 +25,7 @@ Continue from the **current project ZIP** and preserve the `com.apexac` namespac
 - Phase 1 foundation source is present.
 - Phase 2 Batches 5–9 source architecture is present: movement, combat, optional PacketEvents, violation/evidence, check manager and public API.
 - Phase 3 is partial. Seven concrete checks are registered: `reach`, experimental `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, and `timer`. Other planned detections are intentionally deferred and listed in `docs/DEFERRED_CHECKS.md`.
-- Phase 4 admin/evidence/alert/storage/punishment infrastructure is present. Automatic mitigation is not wired; punishments are disabled and default command list is empty.
+- Phase 4 admin/evidence/alert/storage/punishment infrastructure is present. `/apexac customize` now opens a paginated GUI for all configured check entries; only the seven registered checks are interactive. Automatic mitigation is not wired; punishments are disabled and default command list is empty.
 - Phase 5 checks are partial. Pure-core smoke tests were compiled/executed; Maven/JUnit, full Paper/PacketEvents build, live runtime, false-positive and performance validation remain outstanding.
 
 ## Before changing code
@@ -37,6 +37,14 @@ Continue from the **current project ZIP** and preserve the `com.apexac` namespac
 5. Preserve bounded buffers, primary-thread Bukkit access and asynchronous I/O boundaries.
 6. Do not enable punishment or automated setbacks by default.
 7. Return complete files and exact paths; update PROJECT_STATUS.md and phase docs.
+
+## 0.5.2-alpha source changes
+
+- Added `CustomizeMenu` GUI, `apexac.customize` permission, command/tab completion, module toggles and concrete-check toggles. Permission is rechecked on inventory clicks/drags. Inventory open/close transitions are scheduled on the next tick and verify the same menu is still open. The GUI currently toggles activation only; it does not expose numeric thresholds.
+- Added grouped configuration persistence with staged files and rollback backups.
+- AutoClicker requires both the Combat and Packet modules plus a working PacketEvents bridge.
+- Added regression test sources for swing correlation, multi-target burst and movement-packet-rate windows.
+- Local Java 21 pure-core simulation has been run and passed the cases in `docs/LOCAL_SIMULATION_REPORT.md`. Maven/JUnit and full dependency compilation were not run because Maven and dependency network access are unavailable in this environment.
 
 ## Next required verification
 

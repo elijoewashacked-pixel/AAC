@@ -1,4 +1,10 @@
-# APEX AC — 0.5.1-alpha
+# APEX AC — 0.5.2-alpha
+
+## Configure detection in-game
+
+Use `/apexac customize` to open the paginated check configuration GUI. The GUI lists every check key present in the bundled combat, movement, and vehicle configuration files. Green/red dyes toggle settings for concrete registered checks; enabling one also enables its parent module. Barriers identify planned checks that do not have detection code and cannot be enabled. Use the category buttons to pause/resume the Combat, Movement, or Packet master modules without clearing individual check settings. Vehicle detection is shown as read-only because no vehicle detector is registered. A check can be configured ON but still show `Currently running: NO` when its parent module is paused or a required dependency (PacketEvents) is unavailable. The GUI toggles check/module switches; it does not expose numeric threshold tuning yet.
+
+Only seven concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, and `timer`. The packet-dependent checks require the Packet module and a working PacketEvents integration. Detection remains evidence/review-only; automated movement setbacks and packet cancellation are not implemented.
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
@@ -46,7 +52,7 @@ All seven registered checks are **disabled by default**. They never cancel attac
 - Optional asynchronous Discord webhook alerts. Webhook URLs are restricted to Discord HTTPS webhook endpoints; alerts explicitly disable `@everyone`/role mentions.
 - Configurable punishment command dispatcher, disabled by default, requiring confidence, total VL, and multiple distinct checks unless configured otherwise. Default command list is empty.
 - Public Bukkit service API (`ApexAcAPI`) for check registration, custom signal submission, and telemetry/evidence snapshots.
-- Admin commands and permission nodes.
+- Admin commands and permission nodes. `/apexac customize` rechecks its permission on inventory interactions and shows configured versus currently running check state.
 
 ## Build
 
@@ -56,13 +62,13 @@ From the directory containing `pom.xml`:
 mvn --batch-mode -U clean verify
 ```
 
-The expected shaded plugin JAR is `target/apex-ac-0.5.1-alpha.jar`. Paper API and PacketEvents are `provided`; SQLite JDBC is shaded into the plugin. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
+The expected shaded plugin JAR is `target/apex-ac-0.5.2-alpha.jar`. Paper API and PacketEvents are `provided`; SQLite JDBC is shaded into the plugin. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
 
 ## Install and first boot
 
 1. Build the JAR using JDK 21 and Maven.
 2. Back up the server and test on a separate Paper 1.21.11 instance first.
-3. Install `apex-ac-0.5.1-alpha.jar` in `plugins/`.
+3. Install `apex-ac-0.5.2-alpha.jar` in `plugins/`.
 4. For packet-dependent telemetry/checks, also install a PacketEvents build compatible with Minecraft 1.21.11.
 5. Start the test server and review the console. Confirm SQLite initialization and whether PacketEvents was detected.
 6. Review `plugins/APEXAC/` configuration files. Back up this directory before upgrading.
@@ -93,7 +99,7 @@ The remaining listed check keys are placeholders for future checks and do not re
 
 ## Commands and permissions
 
-`/apexac <info|reload|debug|checks|evidence|report|alerts>`
+`/apexac <info|reload|debug|checks|evidence|report|alerts|customize>`
 
 | Command | Permission | Purpose |
 |---|---|---|
@@ -106,6 +112,7 @@ The remaining listed check keys are placeholders for future checks and do not re
 | `/apexac alerts status` | `apexac.alerts` | Shows staff/Discord alert state and online staff recipient count. |
 | `/apexac alerts on` / `off` | `apexac.alerts` | Enables/disables staff alerts and saves the setting to `alerts.yml`. |
 | `/apexac alerts test` | `apexac.alerts` | Sends a test message to online players with the configured staff permission. |
+| `/apexac customize` | `apexac.customize` | Opens the paginated GUI. It toggles only the seven implemented checks and their module switches; planned checks are read-only. Numeric thresholds are not configurable in this GUI yet. |
 
 `apexac.admin` inherits all administrative child permissions. `apexac.exempt` exempts a player from the future punishment dispatcher. Commands support separately granted child permissions too.
 

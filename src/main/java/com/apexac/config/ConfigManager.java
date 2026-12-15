@@ -75,35 +75,99 @@ public final class ConfigManager {
 
     public boolean reloadAll() { return loadAll(); }
 
-    /** Persists a boolean setting for a known bundled configuration file. */
-    public synchronized boolean setBooleanAndSave(String fileName, String path, boolean value) {
+    /** Persists one boolean setting using the same rollback-safe multi-file path. */
+    public boolean setBooleanAndSave(String fileName, String path, boolean value) {
         if (fileName == null || !CONFIG_FILES.contains(fileName) || path == null || path.isBlank()) return false;
-        FileConfiguration config = loadedConfigs.get(fileName);
-        if (config == null) return false;
-        Object previous = config.get(path);
-        config.set(path, value);
+        return setBooleansAndSave(Map.of(fileName, Map.of(path, value)));
+    }
+
+    /**
+     * Persists a small group of boolean settings together. All YAML files are staged before
+     * any target is replaced; on a commit failure, already-replaced targets are restored
+     * from backups and the in-memory snapshot is rolled back.
+     */
+    public synchronized boolean setBooleansAndSave(Map<String, Map<String, Boolean>> updates) {
+        if (updates == null || updates.isEmpty()) return false;
+        Map<String, Map<String, Object>> previousValues = new LinkedHashMap<>();
+        Map<String, Path> stagedFiles = new LinkedHashMap<>();
+        Map<String, Path> backupFiles = new LinkedHashMap<>();
+        List<String> committed = new java.util.ArrayList<>();
+        java.util.Set<String> retainedBackups = new java.util.HashSet<>();
         Path root = plugin.getDataFolder().toPath().toAbsolutePath().normalize();
-        Path target = root.resolve(fileName).normalize();
-        Path temporary = null;
+
         try {
             Files.createDirectories(root);
-            if (!target.startsWith(root)) throw new IOException("Configuration path escaped the plugin data folder.");
-            temporary = Files.createTempFile(root, ".apexac-config-", ".tmp");
-            config.save(temporary.toFile());
-            try {
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            for (Map.Entry<String, Map<String, Boolean>> fileUpdate : updates.entrySet()) {
+                String fileName = fileUpdate.getKey();
+                Map<String, Boolean> values = fileUpdate.getValue();
+                if (fileName == null || !CONFIG_FILES.contains(fileName) || values == null || values.isEmpty()) {
+                    throw new IOException("Unknown configuration file or empty setting update.");
+                }
+                FileConfiguration config = loadedConfigs.get(fileName);
+                if (config == null) throw new IOException("Configuration is not loaded: " + fileName);
+                Map<String, Object> filePrevious = new LinkedHashMap<>();
+                previousValues.put(fileName, filePrevious);
+                for (Map.Entry<String, Boolean> setting : values.entrySet()) {
+                    String path = setting.getKey();
+                    if (path == null || path.isBlank() || setting.getValue() == null) {
+                        throw new IOException("Invalid boolean setting in " + fileName);
+                    }
+                    filePrevious.put(path, config.get(path));
+                    config.set(path, setting.getValue());
+                }
+
+                Path target = root.resolve(fileName).normalize();
+                if (!target.startsWith(root)) throw new IOException("Configuration path escaped the plugin data folder.");
+                Path staged = Files.createTempFile(root, ".apexac-config-", ".tmp");
+                Path backup = Files.createTempFile(root, ".apexac-backup-", ".tmp");
+                stagedFiles.put(fileName, staged);
+                backupFiles.put(fileName, backup);
+                config.save(staged.toFile());
+                Files.copy(target, backup, StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            for (String fileName : updates.keySet()) {
+                Path target = root.resolve(fileName).normalize();
+                Path staged = stagedFiles.get(fileName);
+                try {
+                    Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException ignored) {
+                    Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                committed.add(fileName);
             }
             return true;
         } catch (IOException ex) {
-            config.set(path, previous);
-            plugin.getLogger().log(Level.SEVERE, "Could not save " + fileName + " setting " + path + ".", ex);
+            for (Map.Entry<String, Map<String, Object>> filePrevious : previousValues.entrySet()) {
+                FileConfiguration config = loadedConfigs.get(filePrevious.getKey());
+                if (config != null) filePrevious.getValue().forEach(config::set);
+            }
+            for (String fileName : committed) {
+                Path backup = backupFiles.get(fileName);
+                Path target = root.resolve(fileName).normalize();
+                try {
+                    if (backup != null && Files.exists(backup)) {
+                        Files.move(backup, target, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                } catch (IOException restoreFailure) {
+                    retainedBackups.add(fileName);
+                    plugin.getLogger().log(Level.SEVERE,
+                            "Could not restore configuration file after a failed settings update: " + fileName
+                                    + ". Original backup retained at " + backup,
+                            restoreFailure);
+                }
+            }
+            plugin.getLogger().log(Level.SEVERE, "Could not save APEX AC configuration settings; previous settings were restored where possible.", ex);
             return false;
         } finally {
-            if (temporary != null) {
-                try { Files.deleteIfExists(temporary); }
-                catch (IOException ex) { plugin.getLogger().log(Level.FINE, "Could not remove temporary configuration file.", ex); }
+            for (Path path : stagedFiles.values()) {
+                try { Files.deleteIfExists(path); }
+                catch (IOException ex) { plugin.getLogger().log(Level.FINE, "Could not remove staged configuration file.", ex); }
+            }
+            for (Map.Entry<String, Path> backup : backupFiles.entrySet()) {
+                if (retainedBackups.contains(backup.getKey())) continue;
+                try { Files.deleteIfExists(backup.getValue()); }
+                catch (IOException ex) { plugin.getLogger().log(Level.FINE, "Could not remove configuration backup.", ex); }
             }
         }
     }

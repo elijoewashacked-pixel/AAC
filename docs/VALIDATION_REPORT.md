@@ -1,53 +1,33 @@
-# Validation Report — 0.5.1-alpha Source Package
+# Validation Report — 0.5.2-alpha Source Package
 
-## 0.5.1-alpha changes not yet Maven-verified
+## Executed in this session
 
-- Added bounded `AlertRateLimiter` and four JUnit tests for cooldown, minute cap, player isolation/cleanup and maximum tracked-player bound.
-- Added two JUnit tests for Discord webhook URL allow-list acceptance/rejection.
-- Added persistent `/apexac alerts on|off`, status recipient counts and `/apexac alerts test`.
-- Enabled staff alert delivery by default for fresh installs; existing installations can use `/apexac alerts on`. Detection checks remain disabled by default.
-- Added Discord HTTP status/transport diagnostics with rate-limited warnings and shutdown service unregistration.
+- Original 0.5.1-alpha ZIP integrity checked before editing; the final 0.5.2-alpha ZIP is checked again at packaging time.
+- Java 21 pure-core simulation compiled and passed the eight assertions/results documented in `LOCAL_SIMULATION_REPORT.md`.
+- Maven `pom.xml` parsed as valid XML.
+- All 13 bundled YAML resources parsed successfully (12 configuration files plus `plugin.yml`).
+- `plugin.yml` version, `/apexac customize` usage declaration, and `apexac.admin` child permission were consistency-checked.
+- `javac` was invoked on the changed plugin files as a parser check; it could not type-check/compile them because Paper/Bukkit/Adventure dependencies are not installed. No syntax-form diagnostics were found, but this is not a successful build.
 
-## Executed checks
+## Source changes in 0.5.2-alpha
 
-- `AlertRateLimiter` compiled with Java 21 and a standalone smoke harness passed cooldown (including a zero-valued monotonic timestamp), per-minute cap expiry and the 2,048-player bound.
-- Discord webhook allow-list standalone smoke test passed for official HTTPS endpoint acceptance and lookalike/unsafe URL rejection.
-- Changed `AlertService`, `ApexAcCommand`, and `ConfigManager` compiled against temporary minimal Bukkit/API stubs for Java syntax and expected call flow only; this is not a substitute for compiling against Paper 1.21.11.
+- Added paginated `/apexac customize` inventory GUI.
+- Added `apexac.customize` permission, tab completion and command help.
+- GUI shows all config check entries. Only the seven concrete registered checks are clickable; unimplemented entries are clearly marked and cannot be enabled.
+- Added master-module toggles and grouped YAML staging/rollback.
+- Packet-dependent check activation now also requires the Packet module.
+- Added JUnit source tests for swing correlation, multi-target windows, and movement packet-rate controls. JUnit itself was not run here.
 
-- Java 21 compilation of pure Java state/record/ring-buffer/violation/registry classes.
-- Phase 3 check source syntax compilation against temporary Bukkit/Paper API stubs (not a substitute for compilation against the actual 1.21.11 artifacts).
-- Executed Phase 3 helper smoke test for swing correlation, multi-target burst window, and sustained movement-packet rate window: passed.
-- Custom `CoreSmoke` execution: passed movement history wrap/resize; impulse active/expired/future tick; teleport window; combat history retention; packet ring overflow/drain cursor; violation accumulation/distinct signal evidence and null-safe query; external signal bounds; registry total saturation.
-- Maven POM XML parse: passed.
-- All 13 bundled YAML resource files (12 configs plus `plugin.yml`): parsed successfully.
-- `ConfigManager.CONFIG_FILES` resource presence and POM/plugin.yml/workflow version consistency: passed.
-- ZIP integrity: checked when final archive was created.
+## Not verified
 
-## Test sources included
+- `mvn --batch-mode -U clean verify` and JUnit. Maven is not installed; outbound DNS resolution failed.
+- Full compilation against Paper 1.21.11, Adventure and PacketEvents 2.11.1 artifacts.
+- Live Paper startup, command permission behavior, inventory GUI clicks/drag behavior, reload, shutdown and plugin interaction.
+- PacketEvents packet callbacks and client attack/movement observations.
+- SQLite persistence/restart/retention and Discord webhook delivery.
+- Real combat/movement physics, legitimate-player false-positive rate, or comparative Grim testing.
+- CPU/MSPT, allocations, heap/GC and player-load benchmarks.
 
-- `CheckRegistryTest`
-- `PlayerSessionTest`
-- `PlayerMovementTrackerTest`
-- `PlayerCombatTrackerTest`
-- `PlayerPacketTrackerTest`
-- `ViolationEngineTest`
-- `SwingCorrelationWindowTest`
-- `MultiTargetBurstWindowTest`
-- `MovementPacketRateWindowTest`
-- `AlertRateLimiterTest` and `DiscordWebhookServiceTest` (authored; not executed with JUnit in this environment)
+## Release qualification
 
-JUnit tests were authored but not executed in this environment.
-
-## Not executed
-
-- Full Maven build/test (`mvn clean verify`): Maven is unavailable and dependency resolution is not available here.
-- Full compilation against real Paper 1.21.11 and PacketEvents artifacts.
-- Live Paper server startup/runtime testing.
-- PacketEvents callback behavior on a live server.
-- SQLite/Discord integration runtime tests.
-- MSPT, heap, allocation, GC and load testing.
-- Controlled false-positive testing for detection checks.
-
-## Important qualification
-
-The pure-core smoke test does not validate Bukkit/Paper/PacketEvents method signatures or plugin runtime behavior. This archive is source-alpha only; no successful Maven build or Paper runtime is claimed.
+This is **source-only alpha**, not a verified plugin JAR. The checks are review-only. No automatic movement setback or packet cancellation is wired. Do not enable automatic punishments in production based on this source. “False-flag-proof” cannot be guaranteed; controlled live-server testing is required.

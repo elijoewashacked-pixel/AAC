@@ -25,10 +25,12 @@ import java.util.Objects;
 public final class ApexAcCommand implements CommandExecutor, TabCompleter {
     private final ApexAcPlugin plugin;
     private final DiagnosticsService diagnostics;
+    private final CustomizeMenu customizeMenu;
 
-    public ApexAcCommand(ApexAcPlugin plugin, DiagnosticsService diagnostics) {
+    public ApexAcCommand(ApexAcPlugin plugin, DiagnosticsService diagnostics, CustomizeMenu customizeMenu) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.diagnostics = Objects.requireNonNull(diagnostics, "diagnostics");
+        this.customizeMenu = Objects.requireNonNull(customizeMenu, "customizeMenu");
     }
 
     @Override
@@ -69,6 +71,15 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
                 alerts(sender, args);
                 yield true;
             }
+            case "customize" -> {
+                if (!sender.hasPermission("apexac.customize")) yield noPermission(sender);
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage(prefix() + ChatColor.RED + "This command must be used in-game.");
+                } else {
+                    customizeMenu.open(player);
+                }
+                yield true;
+            }
             default -> {
                 sender.sendMessage(prefix() + ChatColor.RED + "Unknown subcommand. Use /apexac help.");
                 yield true;
@@ -85,6 +96,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (sender.hasPermission("apexac.evidence")) sender.sendMessage(ChatColor.YELLOW + "/apexac evidence <online-player> [limit]" + ChatColor.GRAY + " - recent evidence");
         if (sender.hasPermission("apexac.report")) sender.sendMessage(ChatColor.YELLOW + "/apexac report <online-player> [limit]" + ChatColor.GRAY + " - evidence report");
         if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts <status|on|off|test>" + ChatColor.GRAY + " - manage and test staff alerts");
+        if (sender.hasPermission("apexac.customize")) sender.sendMessage(ChatColor.YELLOW + "/apexac customize" + ChatColor.GRAY + " - open the check configuration GUI");
     }
 
     private void sendInfo(CommandSender sender) {
@@ -242,6 +254,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             if (sender.hasPermission("apexac.evidence")) options.add("evidence");
             if (sender.hasPermission("apexac.report")) options.add("report");
             if (sender.hasPermission("apexac.alerts")) options.add("alerts");
+            if (sender.hasPermission("apexac.customize")) options.add("customize");
             return options.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("evidence") || args[0].equalsIgnoreCase("report"))) {

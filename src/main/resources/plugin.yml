@@ -1,5 +1,5 @@
 name: APEXAC
-version: 0.5.1-alpha
+version: 0.5.2-alpha
 main: com.apexac.ApexAcPlugin
 api-version: '1.21.11'
 author: APEX AC Team
@@ -9,7 +9,7 @@ softdepend: [PacketEvents]
 commands:
   apexac:
     description: Main APEX AC administration command.
-    usage: /apexac <info|reload|debug|checks|evidence|report|alerts>
+    usage: /apexac <info|reload|debug|checks|evidence|report|alerts|customize>
 
 permissions:
   apexac.admin:
@@ -23,6 +23,7 @@ permissions:
       apexac.evidence: true
       apexac.alerts: true
       apexac.report: true
+      apexac.customize: true
   apexac.info:
     description: Allows viewing APEX AC diagnostic information.
     default: op
@@ -47,3 +48,7 @@ permissions:
   apexac.exempt:
     description: Exempts a player from future APEX AC mitigation policies.
     default: false
+
+  apexac.customize:
+    description: Allows opening the APEX AC check configuration GUI.
+    default: op

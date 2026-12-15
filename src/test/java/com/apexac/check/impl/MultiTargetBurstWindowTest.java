@@ -8,21 +8,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MultiTargetBurstWindowTest {
     @Test
-    void countsDistinctTargetsWithinTwoTicks() {
+    void countsDistinctTargetsOnlyWithinTwoTickWindow() {
         MultiTargetBurstWindow window = new MultiTargetBurstWindow();
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
         UUID c = UUID.randomUUID();
-        assertEquals(1, window.record(50L, a));
-        assertEquals(1, window.record(50L, a));
-        assertEquals(2, window.record(51L, b));
-        assertEquals(3, window.record(51L, c));
+        assertEquals(1, window.record(10L, a));
+        assertEquals(1, window.record(10L, a));
+        assertEquals(2, window.record(11L, b));
+        assertEquals(3, window.record(11L, c));
+        assertEquals(1, window.record(12L, UUID.randomUUID()));
     }
 
     @Test
-    void resetsOutsideTwoTickWindow() {
+    void outOfOrderTickResetsWindowInsteadOfCombiningOldTargets() {
         MultiTargetBurstWindow window = new MultiTargetBurstWindow();
-        window.record(50L, UUID.randomUUID());
-        assertEquals(1, window.record(52L, UUID.randomUUID()));
+        window.record(100L, UUID.randomUUID());
+        assertEquals(1, window.record(99L, UUID.randomUUID()));
     }
 }

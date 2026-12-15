@@ -1,4 +1,4 @@
-# Deferred Detection Checks — 0.5.1-alpha
+# Deferred Detection Checks — 0.5.2-alpha
 
 The following configuration switches are scaffolding only. They remain false and are **not registered** by `CheckBootstrap`. Do not describe them as implemented.
 

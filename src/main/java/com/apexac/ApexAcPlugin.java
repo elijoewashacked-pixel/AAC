@@ -8,6 +8,7 @@ import com.apexac.check.CheckRegistry;
 import com.apexac.combat.CombatTrackerListener;
 import com.apexac.combat.CombatTrackingService;
 import com.apexac.command.ApexAcCommand;
+import com.apexac.command.CustomizeMenu;
 import com.apexac.config.ConfigManager;
 import com.apexac.diagnostics.DiagnosticsService;
 import com.apexac.evidence.EvidenceService;
@@ -32,6 +33,8 @@ import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** Main lifecycle for the complete APEX AC monitoring/review pipeline. */
 public final class ApexAcPlugin extends JavaPlugin {
@@ -54,6 +57,7 @@ public final class ApexAcPlugin extends JavaPlugin {
     private ViolationPipeline violationPipeline;
     private CheckManager checkManager;
     private ApexAcAPI api;
+    private CustomizeMenu customizeMenu;
 
     @Override
     public void onEnable() {
@@ -114,8 +118,11 @@ public final class ApexAcPlugin extends JavaPlugin {
             combatTrackingService.getOrCreate(player.getUniqueId());
         }
 
-        getLogger().info("APEX AC enabled. Implemented checks: " + checkManager.all().size()
-                + "; detection checks remain disabled unless explicitly enabled. Punishments default to REVIEW/off.");
+        long activeChecks = checkManager.all().stream().filter(check -> check.isEnabled()).count();
+        getLogger().info("APEX AC enabled. Registered checks: " + checkManager.all().size()
+                + "; active checks: " + activeChecks + "; PacketEvents: "
+                + (packetIntegrationAvailable ? "connected" : "unavailable")
+                + ". Use /apexac customize to configure implemented checks. Punishments remain REVIEW/off by default.");
     }
 
     private void registerListeners() {
@@ -126,10 +133,12 @@ public final class ApexAcPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new PacketLifecycleListener(packetObservationService), this);
         getServer().getPluginManager().registerEvents(
                 new RuntimeCleanupListener(violationEngine, alertService, punishmentManager), this);
+        customizeMenu = new CustomizeMenu(this);
+        getServer().getPluginManager().registerEvents(customizeMenu, this);
     }
 
     private boolean registerCommand() {
-        ApexAcCommand command = new ApexAcCommand(this, diagnosticsService);
+        ApexAcCommand command = new ApexAcCommand(this, diagnosticsService, customizeMenu);
         var registeredCommand = getCommand("apexac");
         if (registeredCommand == null) {
             getLogger().severe("The apexac command is missing from plugin.yml.");
@@ -215,6 +224,91 @@ public final class ApexAcPlugin extends JavaPlugin {
         checkManager.setEnabled("packet-sanity", false);
         checkManager.setEnabled("timer", false);
     }
+
+    /** Returns the saved per-check switch, distinct from whether its parent module is active. */
+    public boolean isCheckConfigured(String checkId) {
+        if (checkId == null || checkManager == null) return false;
+        var check = checkManager.all().stream()
+                .filter(candidate -> candidate.id().equalsIgnoreCase(checkId)).findFirst().orElse(null);
+        if (check == null) return false;
+        String file = switch (check.category()) {
+            case COMBAT -> "combat.yml";
+            case MOVEMENT, PACKET -> "movement.yml";
+            case VEHICLE -> "vehicles.yml";
+            default -> null;
+        };
+        var cfg = file == null ? null : configManager.get(file);
+        return cfg != null && cfg.getBoolean("checks." + check.id() + ".enabled", false);
+    }
+
+    /** Saves a switch only for a concrete registered check; config-only placeholders cannot be enabled. */
+    public boolean setCheckConfigured(String checkId, boolean enabled) {
+        if (checkId == null || checkManager == null) return false;
+        var check = checkManager.all().stream()
+                .filter(candidate -> candidate.id().equalsIgnoreCase(checkId)).findFirst().orElse(null);
+        if (check == null) return false;
+        String file = switch (check.category()) {
+            case COMBAT -> "combat.yml";
+            case MOVEMENT, PACKET -> "movement.yml";
+            case VEHICLE -> "vehicles.yml";
+            default -> null;
+        };
+        if (file == null) return false;
+        if (!enabled) {
+            if (!configManager.setBooleanAndSave(file, "checks." + check.id() + ".enabled", false)) return false;
+        } else {
+            String module = switch (check.category()) {
+                case COMBAT -> "combat";
+                case MOVEMENT, PACKET -> "movement";
+                case VEHICLE -> "vehicles";
+                default -> null;
+            };
+            if (module == null) return false;
+            Map<String, Boolean> moduleSettings = new LinkedHashMap<>();
+            moduleSettings.put("modules." + module + ".enabled", true);
+            if (requiresPacketModule(check.id())) moduleSettings.put("modules.packets.enabled", true);
+            Map<String, Map<String, Boolean>> updates = new LinkedHashMap<>();
+            updates.put("checks.yml", moduleSettings);
+            updates.put(file, Map.of("enabled", true, "checks." + check.id() + ".enabled", true));
+            if (!configManager.setBooleansAndSave(updates)) return false;
+        }
+        applyReloadedSettings();
+        return true;
+    }
+
+    private static boolean requiresPacketModule(String checkId) {
+        return "autoclicker".equalsIgnoreCase(checkId)
+                || "packet-sanity".equalsIgnoreCase(checkId)
+                || "timer".equalsIgnoreCase(checkId);
+    }
+
+    public boolean isModuleConfigured(String module) {
+        if (module == null) return false;
+        var cfg = configManager.get("checks.yml");
+        return cfg != null && cfg.getBoolean("modules." + module.toLowerCase(java.util.Locale.ROOT) + ".enabled", false);
+    }
+
+    /** Updates the category master switch and its legacy category-level switch in one staged write. */
+    public boolean setModuleConfigured(String module, boolean enabled) {
+        if (module == null) return false;
+        String normalized = module.toLowerCase(java.util.Locale.ROOT);
+        if (!java.util.Set.of("combat", "movement", "packets", "vehicles").contains(normalized)) return false;
+        Map<String, Map<String, Boolean>> updates = new LinkedHashMap<>();
+        updates.put("checks.yml", Map.of("modules." + normalized + ".enabled", enabled));
+        String categoryFile = switch (normalized) {
+            case "combat" -> "combat.yml";
+            case "movement" -> "movement.yml";
+            case "vehicles" -> "vehicles.yml";
+            default -> null;
+        };
+        if (categoryFile != null) updates.put(categoryFile, Map.of("enabled", enabled));
+        if (!configManager.setBooleansAndSave(updates)) return false;
+        applyReloadedSettings();
+        return true;
+    }
+
+    public boolean isPacketIntegrationAvailable() { return packetIntegrationAvailable; }
+    public CustomizeMenu customizeMenu() { return customizeMenu; }
 
     public ConfigManager configs() { return configManager; }
     public PlayerTracker playerTracker() { return playerTracker; }

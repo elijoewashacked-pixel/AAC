@@ -25,7 +25,8 @@ public final class CheckBootstrap {
         boolean combatMaster = combatModule && combat != null && combat.getBoolean("enabled", false);
         boolean movementMaster = movementModule && movement != null && movement.getBoolean("enabled", false);
         manager.register(new ReachCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.reach.enabled", false));
-        manager.register(new AutoClickerCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.autoclicker.enabled", false));
+        manager.register(new AutoClickerCheck(pipeline::accept), combatMaster && packetModule
+                && combat.getBoolean("checks.autoclicker.enabled", false));
         manager.register(new NoSwingCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.noswing.enabled", false));
         manager.register(new MultiAuraCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.multiaura.enabled", false));
         manager.register(new WallHitCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.wallhit.enabled", false));
@@ -46,7 +47,8 @@ public final class CheckBootstrap {
         boolean combatMaster = combatModule && combat != null && combat.getBoolean("enabled", false);
         boolean movementMaster = movementModule && movement != null && movement.getBoolean("enabled", false);
         manager.setEnabled("reach", combatMaster && combat.getBoolean("checks.reach.enabled", false));
-        manager.setEnabled("autoclicker", combatMaster && combat.getBoolean("checks.autoclicker.enabled", false));
+        manager.setEnabled("autoclicker", combatMaster && packetModule
+                && combat.getBoolean("checks.autoclicker.enabled", false));
         manager.setEnabled("noswing", combatMaster && combat.getBoolean("checks.noswing.enabled", false));
         manager.setEnabled("multiaura", combatMaster && combat.getBoolean("checks.multiaura.enabled", false));
         manager.setEnabled("wallhit", combatMaster && combat.getBoolean("checks.wallhit.enabled", false));

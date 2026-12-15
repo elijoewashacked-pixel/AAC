@@ -1,4 +1,4 @@
-# Implemented Checks — 0.5.1-alpha
+# Implemented Checks — 0.5.2-alpha
 
 Only the following checks are registered by `CheckBootstrap`. Each check and its category/master switches default to false. All checks emit review evidence only; none cancel gameplay or directly punish.
 
