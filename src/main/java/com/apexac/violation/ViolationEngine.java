@@ -20,8 +20,11 @@ public final class ViolationEngine {
     private static final int MAX_CHECKS_PER_PLAYER = 64;
     private static final int MAX_SIGNALS_PER_PLAYER = 128;
 
+    private static final int MAX_GLOBAL_SIGNALS = 256;
     private final Map<UUID, PlayerState> states = new ConcurrentHashMap<>();
     private final Object creationLock = new Object();
+    private final Object globalSignalsLock = new Object();
+    private final ArrayDeque<CheckSignal> globalSignals = new ArrayDeque<>();
     private volatile double halfLifeSeconds;
 
     public ViolationEngine(double halfLifeSeconds) {
@@ -31,6 +34,12 @@ public final class ViolationEngine {
 
     public void record(CheckSignal signal) {
         if (signal == null) return;
+        // The global analyst feed must not depend on per-player score capacity. Otherwise
+        // a full player table could hide valid incoming signals from /apexac ai.
+        synchronized (globalSignalsLock) {
+            globalSignals.addLast(signal);
+            while (globalSignals.size() > MAX_GLOBAL_SIGNALS) globalSignals.removeFirst();
+        }
         PlayerState state = states.get(signal.playerId());
         if (state == null) {
             synchronized (creationLock) {
@@ -119,6 +128,17 @@ public final class ViolationEngine {
         }
     }
 
+    /** Returns newest-first observations across all players, bounded to the latest 256 signals. */
+    public List<CheckSignal> getRecentSignalsGlobal(int limit) {
+        int safeLimit = Math.max(0, Math.min(MAX_GLOBAL_SIGNALS, limit));
+        synchronized (globalSignalsLock) {
+            ArrayList<CheckSignal> result = new ArrayList<>(Math.min(safeLimit, globalSignals.size()));
+            var iterator = globalSignals.descendingIterator();
+            while (iterator.hasNext() && result.size() < safeLimit) result.add(iterator.next());
+            return List.copyOf(result);
+        }
+    }
+
     public ViolationSnapshot snapshot(UUID playerId, long distinctWindowMillis) {
         if (playerId == null) return new ViolationSnapshot(null, 0.0, 0, 0, 0L);
         PlayerState state = states.get(playerId);
@@ -150,7 +170,10 @@ public final class ViolationEngine {
     public double getHalfLifeSeconds() { return halfLifeSeconds; }
 
     public void clearPlayer(UUID playerId) { if (playerId != null) states.remove(playerId); }
-    public void clearAll() { states.clear(); }
+    public void clearAll() {
+        states.clear();
+        synchronized (globalSignalsLock) { globalSignals.clear(); }
+    }
     public int trackedPlayerCount() { return states.size(); }
 
     private void decay(Score score, long nowMillis) {

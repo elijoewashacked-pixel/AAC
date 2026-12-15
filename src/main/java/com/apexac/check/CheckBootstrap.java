@@ -15,7 +15,12 @@ public final class CheckBootstrap {
     private CheckBootstrap() { }
 
     public static CheckManager create(CheckRegistry registry, ConfigManager configs, ViolationPipeline pipeline) {
-        CheckManager manager = new CheckManager(registry);
+        return create(registry, configs, pipeline, null);
+    }
+
+    public static CheckManager create(CheckRegistry registry, ConfigManager configs, ViolationPipeline pipeline,
+                                      java.util.logging.Logger logger) {
+        CheckManager manager = new CheckManager(registry, logger);
         var modules = configs.get("checks.yml");
         var combat = configs.get("combat.yml");
         var movement = configs.get("movement.yml");

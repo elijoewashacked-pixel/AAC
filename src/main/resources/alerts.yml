@@ -1,6 +1,8 @@
 # Staff and console alert channels are independent. Detection checks remain separately configured.
 enabled: true
 staff-permission: apexac.alerts
+# Off = plain-language alerts for staff who do not know anti-cheat terminology.
+detailed-messages: false
 console:
   enabled: true
   rate-limit:
@@ -14,3 +16,10 @@ rate-limit:
   enabled: true
   max-per-player-per-minute: 6
   cooldown-ms: 750
+
+# Discord has a separate limiter so staff/console cooldowns cannot suppress webhook delivery.
+discord:
+  rate-limit:
+    enabled: true
+    max-per-player-per-minute: 6
+    cooldown-ms: 750

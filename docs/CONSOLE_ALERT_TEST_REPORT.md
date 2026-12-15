@@ -1,6 +1,6 @@
 # Console Alert Channel — Local Verification Report
 
-## Changes in 0.5.3-alpha
+## Changes in 0.5.4-alpha
 
 - Detection alerts are logged through the plugin logger as plain-text `[APEX AC] DETECTION` lines.
 - The console channel defaults to enabled and is independent of the in-game staff alert switch and staff permissions.

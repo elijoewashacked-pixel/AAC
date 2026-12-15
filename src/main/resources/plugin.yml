@@ -1,5 +1,5 @@
 name: APEXAC
-version: 0.5.3-alpha
+version: 0.5.4-alpha
 main: com.apexac.ApexAcPlugin
 api-version: '1.21.11'
 author: APEX AC Team
@@ -9,7 +9,7 @@ softdepend: [PacketEvents]
 commands:
   apexac:
     description: Main APEX AC administration command.
-    usage: /apexac <info|reload|debug|checks|evidence|report|alerts|customize>
+    usage: /apexac <info|reload|debug|checks|evidence|report|alerts|customize|ai|mitigation>
 
 permissions:
   apexac.admin:
@@ -24,6 +24,8 @@ permissions:
       apexac.alerts: true
       apexac.report: true
       apexac.customize: true
+      apexac.assistant: true
+      apexac.mitigation: true
   apexac.info:
     description: Allows viewing APEX AC diagnostic information.
     default: op
@@ -51,4 +53,10 @@ permissions:
 
   apexac.customize:
     description: Allows opening the APEX AC check configuration GUI.
+    default: op
+  apexac.assistant:
+    description: Allows asking the local APEX evidence assistant questions.
+    default: op
+  apexac.mitigation:
+    description: Allows configuring narrow deterministic packet validation mitigation.
     default: op

@@ -22,7 +22,7 @@ This matrix separates **source implementation** from **acceptance testing**. A b
 | 16 | Movement II: Jesus, Spider, Step, HighJump, LongJump, BunnyHop, Strafe | Deferred | Not implemented |
 | 17 | Movement III: NoFall, Phase, Noclip, AirJump, NoSlow, InventoryMove, ElytraFly, WaterWalk, Blink, RotationSpoof | Deferred | Not implemented |
 | 18 | Vehicles, spear mechanics and freecam-related validation | Telemetry groundwork only | Detection deferred |
-| 19 | Safe mitigation | Policy/config framework present | No automatic setbacks or action cancellation |
+| 19 | Safe mitigation | Optional PacketEvents malformed movement-packet cancellation present; movement setback policy/config present | Live PacketEvents cancellation tests pending; movement physics setbacks and general action correction not implemented |
 | 20 | Alerts and staff administration | Persistent alert toggles/test command, bounded rate limiting, Discord diagnostics, reports/evidence, permissions and `/apexac customize` GUI present | Live command/permission/GUI/Discord testing pending |
 | 21 | Punishment system | Configurable dispatcher present | Disabled by default; no default commands; live tests pending |
 | 22 | Integrations and API | SQLite, Discord, PacketEvents and Bukkit service API present | Live integration tests pending |

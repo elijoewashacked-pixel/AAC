@@ -11,17 +11,26 @@ import org.bukkit.plugin.Plugin;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.logging.Level;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 
-/** Optional PacketEvents adapter. It records raw observations only and never cancels packets. */
+/** Optional PacketEvents adapter. It records observations and may block only protocol-invalid movement values when explicitly enabled. */
 public final class PacketEventsBridge {
     private final Plugin plugin;
     private final PacketObservationService observations;
+    private final BooleanSupplier cancelMalformedPackets;
+    private final AtomicLong lastCancellationLogNanos = new AtomicLong();
     private PacketListenerAbstract listener;
     private boolean started;
 
     public PacketEventsBridge(Plugin plugin, PacketObservationService observations) {
+        this(plugin, observations, () -> false);
+    }
+
+    public PacketEventsBridge(Plugin plugin, PacketObservationService observations, BooleanSupplier cancelMalformedPackets) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.observations = Objects.requireNonNull(observations, "observations");
+        this.cancelMalformedPackets = Objects.requireNonNull(cancelMalformedPackets, "cancelMalformedPackets");
     }
 
     public boolean start() {
@@ -42,10 +51,19 @@ public final class PacketEventsBridge {
                         if (WrapperPlayClientPlayerFlying.isFlying(event.getPacketType())) {
                             WrapperPlayClientPlayerFlying movement = new WrapperPlayClientPlayerFlying(event);
                             var location = movement.getLocation();
-                            observations.record(playerId, new PacketSample(0L, now, packetName,
+                            PacketSample sample = new PacketSample(0L, now, packetName,
                                     false, -1, true, movement.hasPositionChanged(), movement.hasRotationChanged(),
                                     location.getX(), location.getY(), location.getZ(),
-                                    location.getYaw(), location.getPitch(), movement.isOnGround()));
+                                    location.getYaw(), location.getPitch(), movement.isOnGround());
+                            observations.record(playerId, sample);
+                            String issue = PacketMovementValidator.findIssue(sample);
+                            if (issue != null && cancelMalformedPackets.getAsBoolean() && !event.isCancelled()) {
+                                event.setCancelled(true);
+                                long previous = lastCancellationLogNanos.get();
+                                if (now - previous >= 10_000_000_000L && lastCancellationLogNanos.compareAndSet(previous, now)) {
+                                    plugin.getLogger().warning("[APEX AC] Blocked malformed movement packet (" + issue + "). Repeated messages are rate-limited.");
+                                }
+                            }
                             return;
                         }
                         if (packetName != null && packetName.toUpperCase(java.util.Locale.ROOT).contains("INTERACT_ENTITY")) {

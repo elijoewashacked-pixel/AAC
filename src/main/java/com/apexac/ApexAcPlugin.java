@@ -49,6 +49,7 @@ public final class ApexAcPlugin extends JavaPlugin {
     private PacketEventsBridge packetEventsBridge;
     private PacketDrainTask packetDrainTask;
     private boolean packetIntegrationAvailable;
+    private volatile boolean malformedPacketMitigationEnabled;
     private ViolationEngine violationEngine;
     private DatabaseManager databaseManager;
     private EvidenceService evidenceService;
@@ -99,7 +100,7 @@ public final class ApexAcPlugin extends JavaPlugin {
         violationEngine = new ViolationEngine(configManager.get("config.yml").getDouble("violation-half-life-seconds", 30.0));
         punishmentManager = new PunishmentManager(this, configManager, violationEngine);
         violationPipeline = new ViolationPipeline(this, violationEngine, checkRegistry, evidenceService, alertService, punishmentManager);
-        checkManager = CheckBootstrap.create(checkRegistry, configManager, violationPipeline);
+        checkManager = CheckBootstrap.create(checkRegistry, configManager, violationPipeline, getLogger());
         api = new ApexAcAPI(checkManager, movementTrackingService, combatTrackingService,
                 violationEngine, evidenceService, violationPipeline);
         getServer().getServicesManager().register(ApexAcAPI.class, api, this, ServicePriority.Normal);
@@ -156,7 +157,7 @@ public final class ApexAcPlugin extends JavaPlugin {
             getLogger().warning("PacketEvents is unavailable/disabled. Packet-dependent checks will remain unavailable.");
             return;
         }
-        packetEventsBridge = new PacketEventsBridge(this, packetObservationService);
+        packetEventsBridge = new PacketEventsBridge(this, packetObservationService, this::isMalformedPacketMitigationEnabled);
         if (packetEventsBridge.start()) {
             packetIntegrationAvailable = true;
             packetDrainTask = new PacketDrainTask(this, packetObservationService, checkManager);
@@ -211,6 +212,12 @@ public final class ApexAcPlugin extends JavaPlugin {
             var cfg = configManager.get("mitigation.yml");
             mitigationPolicy.setMitigationActive(cfg != null && cfg.getBoolean("enabled", false));
             if (cfg != null) mitigationPolicy.setActivationThreshold(cfg.getDouble("activation-threshold", 10.0));
+            malformedPacketMitigationEnabled = cfg != null && cfg.getBoolean("enabled", false)
+                    && cfg.getBoolean("packets.enabled", false)
+                    && cfg.getBoolean("packets.cancel-malformed", false);
+            if (cfg != null && cfg.getBoolean("movement.setback", false)) {
+                getLogger().warning("Movement setbacks are configured but not active: no verified movement simulator is bundled in this build.");
+            }
         }
         if (checkManager != null) {
             CheckBootstrap.applyEnabledStates(checkManager, configManager);
@@ -303,6 +310,19 @@ public final class ApexAcPlugin extends JavaPlugin {
         };
         if (categoryFile != null) updates.put(categoryFile, Map.of("enabled", enabled));
         if (!configManager.setBooleansAndSave(updates)) return false;
+        applyReloadedSettings();
+        return true;
+    }
+
+
+    public boolean isMalformedPacketMitigationEnabled() { return malformedPacketMitigationEnabled; }
+
+    public boolean setMalformedPacketMitigationEnabled(boolean enabled) {
+        Map<String, Boolean> settings = new LinkedHashMap<>();
+        settings.put("enabled", enabled);
+        settings.put("packets.enabled", enabled);
+        settings.put("packets.cancel-malformed", enabled);
+        if (!configManager.setBooleansAndSave(Map.of("mitigation.yml", settings))) return false;
         applyReloadedSettings();
         return true;
     }

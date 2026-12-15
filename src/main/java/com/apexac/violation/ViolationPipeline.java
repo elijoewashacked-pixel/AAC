@@ -9,6 +9,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
 
 /** Central route from a detection signal to bounded evidence, staff alerts and optional policy. */
 public final class ViolationPipeline {
@@ -18,6 +21,9 @@ public final class ViolationPipeline {
     private final EvidenceService evidence;
     private final AlertService alerts;
     private final PunishmentManager punishments;
+    private final AtomicLong acceptedSignals = new AtomicLong();
+    private final ConcurrentHashMap<String, LongAdder> acceptedSignalsByCheck = new ConcurrentHashMap<>();
+    private volatile CheckSignal lastAcceptedSignal;
 
     public ViolationPipeline(Plugin plugin, ViolationEngine engine, CheckRegistry registry,
                              EvidenceService evidence, AlertService alerts, PunishmentManager punishments) {
@@ -41,6 +47,13 @@ public final class ViolationPipeline {
             return;
         }
         engine.record(signal);
+        acceptedSignals.incrementAndGet();
+        lastAcceptedSignal = signal;
+        // Count only registered check IDs, so a third-party API caller cannot grow this map
+        // without bound by submitting arbitrary check names.
+        if (registry.get(signal.checkId()) != null) {
+            acceptedSignalsByCheck.computeIfAbsent(signal.checkId(), ignored -> new LongAdder()).increment();
+        }
         registry.recordViolation(signal.playerId(), signal.checkId(), signal.violationAdded());
         double total = engine.getTotalViolationLevel(signal.playerId());
         evidence.record(signal, total);
@@ -58,4 +71,12 @@ public final class ViolationPipeline {
         if (alerts != null) alerts.publish(signal, total, ping, tps);
         if (punishments != null) punishments.evaluate(signal, total);
     }
+
+    public long getAcceptedSignalCount() { return acceptedSignals.get(); }
+    public long getAcceptedSignalCount(String checkId) {
+        if (checkId == null) return 0L;
+        LongAdder count = acceptedSignalsByCheck.get(checkId.trim().toLowerCase(java.util.Locale.ROOT));
+        return count == null ? 0L : count.sum();
+    }
+    public CheckSignal getLastAcceptedSignal() { return lastAcceptedSignal; }
 }

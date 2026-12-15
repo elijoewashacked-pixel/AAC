@@ -1,10 +1,10 @@
-# APEX AC — 0.5.2-alpha
+# APEX AC — 0.5.4-alpha
 
 ## Configure detection in-game
 
 Use `/apexac customize` to open the paginated check configuration GUI. The GUI lists every check key present in the bundled combat, movement, and vehicle configuration files. Green/red dyes toggle settings for concrete registered checks; enabling one also enables its parent module. Barriers identify planned checks that do not have detection code and cannot be enabled. Use the category buttons to pause/resume the Combat, Movement, or Packet master modules without clearing individual check settings. Vehicle detection is shown as read-only because no vehicle detector is registered. A check can be configured ON but still show `Currently running: NO` when its parent module is paused or a required dependency (PacketEvents) is unavailable. The GUI toggles check/module switches; it does not expose numeric threshold tuning yet.
 
-Only seven concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, and `timer`. The packet-dependent checks require the Packet module and a working PacketEvents integration. Detection remains evidence/review-only; automated movement setbacks and packet cancellation are not implemented.
+Only seven concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, and `timer`. The packet-dependent checks require the Packet module and a working PacketEvents integration. Detection remains evidence/review-only. An optional, separate PacketEvents guard can cancel only clearly malformed movement packets when explicitly enabled; movement physics setbacks are not implemented.
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
@@ -48,11 +48,12 @@ All seven registered checks are **disabled by default**. They never cancel attac
 
 - Bounded violation scores with configurable half-life and bounded recent signals.
 - In-memory evidence plus asynchronous SQLite persistence (single writer, bounded queue, retention cleanup).
-- Staff alerts enabled by default on new installs, with persistent `/apexac alerts on|off|status` controls, a `/apexac alerts test` delivery check, and bounded per-player cooldown/per-minute limits.
+- Staff and console alerts are enabled by default on new installs. Each alert uses plain language and says it is not proof. Console, staff and Discord delivery have independent switches/rate limits, so a staff chat cooldown cannot suppress console or Discord notifications. Use `/apexac alerts console on|off`, `/apexac alerts status`, and `/apexac alerts test`.
 - Optional asynchronous Discord webhook alerts. Webhook URLs are restricted to Discord HTTPS webhook endpoints; alerts explicitly disable `@everyone`/role mentions.
 - Configurable punishment command dispatcher, disabled by default, requiring confidence, total VL, and multiple distinct checks unless configured otherwise. Default command list is empty.
 - Public Bukkit service API (`ApexAcAPI`) for check registration, custom signal submission, and telemetry/evidence snapshots.
-- Admin commands and permission nodes. `/apexac customize` rechecks its permission on inventory interactions and shows configured versus currently running check state.
+- Admin commands and permission nodes. `/apexac customize` rechecks its permission on inventory interactions and shows configured versus currently running check state. Each check declares which event types it consumes, so `/apexac checks` reports relevant dispatch counts rather than no-op callbacks.
+- `/apexac ai <question>` opens a local, evidence-grounded assistant for questions such as `what did you observe?`, `why was PlayerName flagged?`, `which checks are active?`, and `explain reach`. It explains recorded observations and is not a remote generative AI.
 
 ## Build
 
@@ -62,13 +63,13 @@ From the directory containing `pom.xml`:
 mvn --batch-mode -U clean verify
 ```
 
-The expected shaded plugin JAR is `target/apex-ac-0.5.2-alpha.jar`. Paper API and PacketEvents are `provided`; SQLite JDBC is shaded into the plugin. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
+The expected shaded plugin JAR is `target/apex-ac-0.5.4-alpha.jar`. Paper API and PacketEvents are `provided`; SQLite JDBC is shaded into the plugin. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
 
 ## Install and first boot
 
 1. Build the JAR using JDK 21 and Maven.
 2. Back up the server and test on a separate Paper 1.21.11 instance first.
-3. Install `apex-ac-0.5.2-alpha.jar` in `plugins/`.
+3. Install `apex-ac-0.5.4-alpha.jar` in `plugins/`.
 4. For packet-dependent telemetry/checks, also install a PacketEvents build compatible with Minecraft 1.21.11.
 5. Start the test server and review the console. Confirm SQLite initialization and whether PacketEvents was detected.
 6. Review `plugins/APEXAC/` configuration files. Back up this directory before upgrading.
@@ -99,7 +100,7 @@ The remaining listed check keys are placeholders for future checks and do not re
 
 ## Commands and permissions
 
-`/apexac <info|reload|debug|checks|evidence|report|alerts|customize>`
+`/apexac <info|reload|debug|checks|evidence|report|alerts|customize|ai|mitigation>`
 
 | Command | Permission | Purpose |
 |---|---|---|
@@ -109,10 +110,14 @@ The remaining listed check keys are placeholders for future checks and do not re
 | `/apexac checks` | `apexac.checks` | Lists registered concrete checks and enabled state. |
 | `/apexac evidence <online-player> [limit]` | `apexac.evidence` | Shows recent in-memory evidence for an online player (1–20 entries). |
 | `/apexac report <online-player> [limit]` | `apexac.report` | Evidence-report alias. |
-| `/apexac alerts status` | `apexac.alerts` | Shows staff/Discord alert state and online staff recipient count. |
-| `/apexac alerts on` / `off` | `apexac.alerts` | Enables/disables staff alerts and saves the setting to `alerts.yml`. |
-| `/apexac alerts test` | `apexac.alerts` | Sends a test message to online players with the configured staff permission. |
-| `/apexac customize` | `apexac.customize` | Opens the paginated GUI. It toggles only the seven implemented checks and their module switches; planned checks are read-only. Numeric thresholds are not configurable in this GUI yet. |
+| `/apexac alerts status` | `apexac.alerts` | Shows staff, console, Discord alert state and online staff recipient count. |
+| `/apexac alerts on` / `off` | `apexac.alerts` | Enables/disables in-game staff alerts and saves the setting to `alerts.yml`. |
+| `/apexac alerts console on` / `off` | `apexac.alerts` | Enables/disables plain-text console detection alerts. |
+| `/apexac alerts test` | `apexac.alerts` | Writes a console test line and sends a test message to online players with the configured staff permission. |
+| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. Category filters and sorting are available; only the seven implemented checks can be toggled. |
+| `/apexac ai <question>` | `apexac.assistant` | Asks the local evidence analyst about recorded alerts, a player's observations, enabled checks, or mitigation status. This is deterministic and local, not a cloud generative AI. |
+| `/apexac mitigation status` | `apexac.mitigation` | Shows the active mitigation state and PacketEvents connection. |
+| `/apexac mitigation packet-validation on|off` | `apexac.mitigation` | Enables/disables cancellation of clearly malformed movement packet values. Requires PacketEvents; off by default. |
 
 `apexac.admin` inherits all administrative child permissions. `apexac.exempt` exempts a player from the future punishment dispatcher. Commands support separately granted child permissions too.
 
@@ -125,9 +130,9 @@ The remaining listed check keys are placeholders for future checks and do not re
 | `combat.yml` | Combat module and individual combat-check switches. |
 | `movement.yml` | Movement module and individual movement-check switches. |
 | `vehicles.yml` | Vehicle check scaffold; no vehicle detection is implemented. |
-| `mitigation.yml` | Review/mitigation policy scaffold; no automatic setbacks or cancellations are applied. |
+| `mitigation.yml` | Review policy and optional strict malformed movement-packet cancellation; no movement setbacks are applied. |
 | `punishments.yml` | Enforcement policy and command templates; disabled by default, with no default commands. |
-| `alerts.yml` | Staff alert settings and rate limits; enabled by default on new installations. |
+| `alerts.yml` | Independent staff and console alert settings/rate limits; both enabled by default on new installations. |
 | `messages.yml` | Command prefix/messages; legacy `&` colors are translated. |
 | `database.yml` | SQLite file, bounded write queue, WAL/busy timeout and retention. |
 | `integrations.yml` | PacketEvents and Discord webhook settings. |
@@ -143,7 +148,7 @@ APEX AC registers `com.apexac.api.ApexAcAPI` with Bukkit's `ServicesManager` at 
 ApexAcAPI api = Bukkit.getServicesManager().load(ApexAcAPI.class);
 ```
 
-The API exposes immutable check descriptors, bounded movement/combat history snapshots, violation snapshots, and recent in-memory evidence. Custom `DetectionCheck` implementations can be registered on the primary server thread. Use `api.submitSignal(CheckSignal)` to send a signal through APEX AC's review/evidence pipeline; the pipeline schedules onto the primary thread when needed. Avoid using the API to implement unverified checks or direct punishments.
+The API exposes immutable check descriptors, bounded movement/combat history snapshots, violation snapshots, and recent in-memory evidence. Custom `DetectionCheck` implementations can be registered on the primary server thread. Such checks must override the relevant `handlesSwing()`, `handlesConfirmedHit()`, and/or `handlesPacket()` capability method; the defaults are `false`, so undeclared callbacks are not dispatched. Use `api.submitSignal(CheckSignal)` to send a signal through APEX AC's review/evidence pipeline; the pipeline schedules onto the primary thread when needed. Avoid using the API to implement unverified checks or direct punishments.
 
 ## Safety and correctness limits
 
@@ -156,7 +161,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - No KillAura, AimAssist, Aimbot, TriggerBot, Hitbox, Criticals, AutoBlock, Velocity, AntiKnockback, Backtrack, FakeLag, PingSpoof, Fly, Speed, NoFall, Phase, vehicle, spear, or freecam check is implemented in this alpha. NoSwing, MultiAura, WallHit and Timer are implemented as narrow review signals; they are not broad coverage checks.
 - The server cannot directly read a modified client's private freecam camera coordinates. Any future freecam-related logic must validate server-observable interactions only.
 - Spear Jab/Charge/Lunge and mounted spear combat require separate verified models; the current Reach check excludes spear items.
-- Mitigation policy is currently non-operative. There are no automatic setbacks or interaction cancellations.
+- Mitigation is narrow: with `/apexac mitigation packet-validation on`, PacketEvents can cancel movement packets with non-finite or clearly out-of-range protocol position/rotation values. This is separate from the detection checks. No movement physics setbacks or general interaction cancellation are implemented.
 - Punishments are disabled by default, have no default commands, and are not recommended for production until controlled validation is complete.
 - SQLite persistence and Discord delivery have not been tested against a live Paper server in this environment.
 
@@ -176,3 +181,14 @@ Treat this as an **alpha source package**. The 25-batch source/acceptance breakd
 This release registers seven concrete review-oriented checks: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, and `timer`. They are all disabled by default. The remaining roadmap checks are explicitly deferred; no placeholder check is advertised as functional. `wallhit` uses Paper ray tracing against precise collision shapes and is still a corroborative signal, not a punishment basis.
 
 Paper documents that `Player#getPing()` is an application-layer estimate and must not be used for anti-cheat decisions. Reach therefore does not use it as a latency allowance. See `docs/PHASE3_OBSERVABILITY.md` for the limits of ESP/TriggerBot observability, modern combat timing, and test design.
+
+## 0.5.4-alpha additions
+
+- Plain-language alerts by default. Set `detailed-messages: true` in `alerts.yml` to include confidence, VL, optional ping/TPS, and raw evidence detail. Ping is display-only; Paper explicitly says `Player#getPing()` is not a suitable anti-cheat measurement.
+- `/apexac customize [search]` opens a search/filter/sort browser. Sort modes are Name A-Z, Actually enabled first, and Category; the category filters and page controls are included. The emerald bulk-enables concrete registered checks only.
+- `/apexac ai <question>` asks a local evidence analyst. Examples: `what did you observe?`, `why was PlayerName flagged?`, `which checks are active?`, and `explain reach`. It summarizes real APEX records and does not upload server/player data; it is not a cloud generative model.
+- `/apexac mitigation status` reports mitigation. `/apexac mitigation packet-validation on|off` optionally cancels only clearly malformed movement packet values and requires PacketEvents.
+- `/apexac checks` reports event-dispatch counts, per-check signal totals, internal errors and the total signal count.
+- Recent global signal history and the check registry now have explicit player/signal bounds; the assistant feed continues recording globally even when the per-player score table is full.
+
+Movement setbacks are not implemented: this source does not include a validated 1.21.11 physics simulator. Do not enable or advertise them. No zero-false-positive guarantee is possible; the build remains review-first and is not production-ready.

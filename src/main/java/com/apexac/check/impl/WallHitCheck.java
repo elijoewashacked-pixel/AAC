@@ -33,6 +33,8 @@ public final class WallHitCheck extends AbstractDetectionCheck {
         super("wallhit", "WallHit Occlusion", CheckCategory.COMBAT, sink);
     }
 
+    @Override public boolean handlesConfirmedHit() { return true; }
+
     @Override
     public void onConfirmedHit(Player attacker, Entity target, CombatAction action) {
         if (attacker == null || target == null || action == null || action.projectile()) return;

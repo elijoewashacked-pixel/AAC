@@ -25,7 +25,7 @@
 - Packet callback records primitive snapshots only; Bukkit-facing checks consume them on the primary thread.
 - A reusable drain buffer avoids per-player per-tick batch array allocations.
 - Unrelated packet types are ignored.
-- No packet is cancelled, rewritten or delayed.
+- Packet observation itself does not rewrite or delay packets. A separate Phase 4 guard can optionally cancel only clearly malformed movement packet values; it is disabled by default and has not been live-tested.
 
 ## Batch 8 — Violation and Evidence Engine
 

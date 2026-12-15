@@ -1,6 +1,7 @@
 package com.apexac.command;
 
 import com.apexac.ApexAcPlugin;
+import com.apexac.assistant.ApexAssistant;
 import com.apexac.check.DetectionCheck;
 import com.apexac.diagnostics.DiagnosticsService;
 import com.apexac.integration.DiscordWebhookService;
@@ -26,11 +27,13 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
     private final ApexAcPlugin plugin;
     private final DiagnosticsService diagnostics;
     private final CustomizeMenu customizeMenu;
+    private final ApexAssistant assistant;
 
     public ApexAcCommand(ApexAcPlugin plugin, DiagnosticsService diagnostics, CustomizeMenu customizeMenu) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.diagnostics = Objects.requireNonNull(diagnostics, "diagnostics");
         this.customizeMenu = Objects.requireNonNull(customizeMenu, "customizeMenu");
+        this.assistant = new ApexAssistant(plugin);
     }
 
     @Override
@@ -76,8 +79,19 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
                 if (!(sender instanceof Player player)) {
                     sender.sendMessage(prefix() + ChatColor.RED + "This command must be used in-game.");
                 } else {
-                    customizeMenu.open(player);
+                    String query = args.length > 1 ? String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)) : "";
+                    customizeMenu.open(player, query);
                 }
+                yield true;
+            }
+            case "ai", "ask" -> {
+                if (!sender.hasPermission("apexac.assistant")) yield noPermission(sender);
+                assistant.answer(sender, args.length > 1 ? String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)) : "help");
+                yield true;
+            }
+            case "mitigation" -> {
+                if (!sender.hasPermission("apexac.mitigation")) yield noPermission(sender);
+                mitigation(sender, args);
                 yield true;
             }
             default -> {
@@ -96,7 +110,9 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (sender.hasPermission("apexac.evidence")) sender.sendMessage(ChatColor.YELLOW + "/apexac evidence <online-player> [limit]" + ChatColor.GRAY + " - recent evidence");
         if (sender.hasPermission("apexac.report")) sender.sendMessage(ChatColor.YELLOW + "/apexac report <online-player> [limit]" + ChatColor.GRAY + " - evidence report");
         if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts <status|on|off|test|console on|off>" + ChatColor.GRAY + " - manage staff and console alerts");
-        if (sender.hasPermission("apexac.customize")) sender.sendMessage(ChatColor.YELLOW + "/apexac customize" + ChatColor.GRAY + " - open the check configuration GUI");
+        if (sender.hasPermission("apexac.customize")) sender.sendMessage(ChatColor.YELLOW + "/apexac customize [search]" + ChatColor.GRAY + " - browse, filter and sort checks");
+        if (sender.hasPermission("apexac.assistant")) sender.sendMessage(ChatColor.YELLOW + "/apexac ai <question>" + ChatColor.GRAY + " - ask about real observations");
+        if (sender.hasPermission("apexac.mitigation")) sender.sendMessage(ChatColor.YELLOW + "/apexac mitigation <status|packet-validation on|off>" + ChatColor.GRAY + " - configure safe packet validation");
     }
 
     private void sendInfo(CommandSender sender) {
@@ -108,6 +124,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
                 ? ChatColor.GREEN + "ready" : ChatColor.YELLOW + "not ready / disabled"));
         sender.sendMessage(ChatColor.GRAY + "PacketEvents: " + (plugin.packetBridge() != null && plugin.packetBridge().isStarted()
                 ? ChatColor.GREEN + "connected" : ChatColor.YELLOW + "unavailable"));
+        sender.sendMessage(ChatColor.GRAY + "Signals delivered to violation pipeline: " + plugin.violationPipeline().getAcceptedSignalCount());
         sender.sendMessage(ChatColor.YELLOW + "Review-first alpha. Detection and enforcement require independent validation before production use.");
     }
 
@@ -134,11 +151,21 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
     private void sendChecks(CommandSender sender) {
         List<DetectionCheck> checks = plugin.checks().all();
         sender.sendMessage(prefix() + ChatColor.AQUA + "Implemented detection checks (" + checks.size() + "):");
+        Map<String, com.apexac.check.CheckManager.RuntimeSnapshot> runtime = new java.util.HashMap<>();
+        for (var snapshot : plugin.checks().runtimeSnapshots()) runtime.put(snapshot.checkId(), snapshot);
         for (DetectionCheck check : checks) {
             ChatColor state = check.isEnabled() ? ChatColor.GREEN : ChatColor.GRAY;
+            var metric = runtime.get(check.id());
+            long callbacks = metric == null ? 0L : metric.swingEvents() + metric.hitEvents() + metric.packetEvents();
+            long failures = metric == null ? 0L : metric.failures();
             sender.sendMessage(state + check.id() + ChatColor.DARK_GRAY + " [" + check.category().name() + "] "
-                    + (check.isEnabled() ? "enabled" : "disabled"));
+                    + (check.isEnabled() ? "enabled" : "disabled") + ChatColor.GRAY
+                    + " | event-dispatches=" + callbacks
+                    + " | signals=" + plugin.violationPipeline().getAcceptedSignalCount(check.id())
+                    + " | errors=" + failures);
         }
+        sender.sendMessage(ChatColor.GRAY + "Signals reaching the alert/evidence pipeline: "
+                + plugin.violationPipeline().getAcceptedSignalCount());
         sender.sendMessage(ChatColor.GRAY + "Unlisted planned checks are not implemented and cannot flag players.");
     }
 
@@ -226,6 +253,33 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test|console on|off>");
     }
 
+    private void mitigation(CommandSender sender, String[] args) {
+        if (args.length == 1 || (args.length == 2 && args[1].equalsIgnoreCase("status"))) {
+            sender.sendMessage(prefix() + ChatColor.AQUA + "Mitigation status");
+            sender.sendMessage(ChatColor.GRAY + "Malformed movement packet blocking: "
+                    + (plugin.isMalformedPacketMitigationEnabled() ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
+            sender.sendMessage(ChatColor.GRAY + "PacketEvents: "
+                    + (plugin.isPacketIntegrationAvailable() ? ChatColor.GREEN + "connected" : ChatColor.RED + "unavailable"));
+            sender.sendMessage(ChatColor.GRAY + "Movement setbacks: " + ChatColor.YELLOW + "not implemented (physics simulator not validated)");
+            return;
+        }
+        if (args.length == 3 && args[1].equalsIgnoreCase("packet-validation")
+                && (args[2].equalsIgnoreCase("on") || args[2].equalsIgnoreCase("off"))) {
+            boolean enabled = args[2].equalsIgnoreCase("on");
+            if (!plugin.setMalformedPacketMitigationEnabled(enabled)) {
+                sender.sendMessage(prefix() + ChatColor.RED + "Could not save mitigation.yml.");
+                return;
+            }
+            sender.sendMessage(prefix() + (enabled ? ChatColor.GREEN + "Malformed packet blocking enabled." : ChatColor.YELLOW + "Malformed packet blocking disabled."));
+            if (enabled && !plugin.isPacketIntegrationAvailable()) {
+                sender.sendMessage(ChatColor.RED + "PacketEvents is not connected. The setting is saved but will not act until PacketEvents starts successfully.");
+            }
+            sender.sendMessage(ChatColor.GRAY + "Only clearly malformed position/rotation values are blocked. Normal movement is not setback.");
+            return;
+        }
+        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac mitigation <status|packet-validation on|off>");
+    }
+
     private void sendAlertStatus(CommandSender sender) {
         boolean enabled = plugin.alerts() != null && plugin.alerts().areStaffAlertsEnabled();
         var integrations = plugin.configs().get("integrations.yml");
@@ -267,6 +321,8 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             if (sender.hasPermission("apexac.report")) options.add("report");
             if (sender.hasPermission("apexac.alerts")) options.add("alerts");
             if (sender.hasPermission("apexac.customize")) options.add("customize");
+            if (sender.hasPermission("apexac.assistant")) options.add("ai");
+            if (sender.hasPermission("apexac.mitigation")) options.add("mitigation");
             return options.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("evidence") || args[0].equalsIgnoreCase("report"))) {
@@ -277,6 +333,8 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2 && args[0].equalsIgnoreCase("debug")) {
             return List.of("on", "off").stream().filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }
+        if (args.length == 2 && args[0].equalsIgnoreCase("mitigation")) return List.of("status", "packet-validation");
+        if (args.length == 3 && args[0].equalsIgnoreCase("mitigation") && args[1].equalsIgnoreCase("packet-validation")) return List.of("on", "off");
         if (args.length == 2 && args[0].equalsIgnoreCase("alerts")) {
             return List.of("status", "on", "off", "test", "console").stream()
                     .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();

@@ -2,6 +2,7 @@ package com.apexac.command;
 
 import com.apexac.ApexAcPlugin;
 import com.apexac.check.DetectionCheck;
+import com.apexac.check.CheckCategory;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -26,35 +27,41 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-/** Paginated configuration GUI. Only concrete registered checks can be changed. */
+/** Searchable, category-filtered, sortable GUI. Only real registered checks can be toggled. */
 public final class CustomizeMenu implements Listener {
     private static final int MENU_SIZE = 54;
     private static final int FIRST_CHECK_SLOT = 9;
     private static final int CHECK_SLOTS = 36;
-
     private final ApexAcPlugin plugin;
 
-    public CustomizeMenu(ApexAcPlugin plugin) {
-        this.plugin = Objects.requireNonNull(plugin, "plugin");
-    }
+    public CustomizeMenu(ApexAcPlugin plugin) { this.plugin = Objects.requireNonNull(plugin, "plugin"); }
+    public void open(Player player) { open(player, "", Filter.ALL, Sort.NAME, 0); }
+    public void open(Player player, String query) { open(player, query, Filter.ALL, Sort.NAME, 0); }
 
-    public void open(Player player) { open(player, 0); }
-
-    private void open(Player player, int requestedPage) {
-        List<CheckEntry> entries = getEntries();
+    private void open(Player player, String query, Filter filter, Sort sort, int requestedPage) {
+        String safeQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        List<CheckEntry> entries = getEntries(safeQuery, filter, sort);
         int pageCount = Math.max(1, (entries.size() + CHECK_SLOTS - 1) / CHECK_SLOTS);
         int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
-        MenuHolder holder = new MenuHolder(page);
+        MenuHolder holder = new MenuHolder(page, safeQuery, filter, sort);
         Inventory inventory = Bukkit.createInventory(holder, MENU_SIZE,
-                Component.text("APEX | Configure " + (page + 1) + "/" + pageCount, NamedTextColor.DARK_PURPLE));
+                Component.text("APEX | " + filter.label + " | " + sort.label + " | " + (page + 1) + "/" + pageCount, NamedTextColor.DARK_PURPLE));
         holder.inventory = inventory;
-
         ItemStack filler = item(Material.BLACK_STAINED_GLASS_PANE, " ", List.of());
         for (int slot = 0; slot < MENU_SIZE; slot++) inventory.setItem(slot, filler);
-        inventory.setItem(4, item(Material.NETHER_STAR, ChatColor.LIGHT_PURPLE + "Detection configuration",
+
+        inventory.setItem(0, filterItem(Filter.ALL, filter));
+        inventory.setItem(1, filterItem(Filter.COMBAT, filter));
+        inventory.setItem(2, filterItem(Filter.MOVEMENT, filter));
+        inventory.setItem(3, filterItem(Filter.PACKET, filter));
+        inventory.setItem(4, item(Material.NETHER_STAR, ChatColor.LIGHT_PURPLE + "APEX check browser",
                 List.of(ChatColor.GRAY + "Green = configured on", ChatColor.GRAY + "Red = configured off",
-                        ChatColor.GRAY + "Gray barrier = not implemented",
-                        ChatColor.YELLOW + "Only real registered checks can run.")));
+                        ChatColor.GRAY + "Barrier = not implemented", ChatColor.YELLOW + "Only registered checks can run.")));
+        inventory.setItem(5, filterItem(Filter.VEHICLES, filter));
+        inventory.setItem(7, item(Material.NAME_TAG, ChatColor.AQUA + "Search: " + (safeQuery.isEmpty() ? "(none)" : safeQuery),
+                List.of(ChatColor.GRAY + "Run /apexac customize <word>", ChatColor.GRAY + "Searches check names and IDs.")));
+        inventory.setItem(8, item(Material.HOPPER, ChatColor.YELLOW + "Sort: " + sort.label,
+                List.of(ChatColor.GRAY + "Click to change sorting", ChatColor.GRAY + "Name → Enabled first → Category")));
 
         int start = page * CHECK_SLOTS;
         int end = Math.min(entries.size(), start + CHECK_SLOTS);
@@ -65,21 +72,17 @@ public final class CustomizeMenu implements Listener {
             inventory.setItem(slot, createCheckItem(entry));
         }
 
-        inventory.setItem(45, item(Material.ARROW, ChatColor.YELLOW + "Previous page",
-                List.of(ChatColor.GRAY + (page == 0 ? "No previous page" : "Click to go back"))));
+        inventory.setItem(45, item(Material.ARROW, ChatColor.YELLOW + "Previous page", List.of(ChatColor.GRAY + (page == 0 ? "No previous page" : "Click to go back"))));
         inventory.setItem(46, moduleItem("combat", "Combat module", Material.DIAMOND_SWORD));
         inventory.setItem(47, moduleItem("movement", "Movement module", Material.FEATHER));
         inventory.setItem(48, moduleItem("packets", "Packet module", Material.REDSTONE));
-        inventory.setItem(49, item(Material.BARRIER, ChatColor.DARK_GRAY + "Vehicle module (not implemented)",
-                List.of(ChatColor.RED + "No vehicle detection checks are registered.",
-                        ChatColor.GRAY + "This module is view-only until vehicle checks exist.")));
-        inventory.setItem(50, item(Material.BARRIER, ChatColor.RED + "Close",
-                List.of(ChatColor.GRAY + "Close this menu")));
-        inventory.setItem(52, item(Material.PAPER, ChatColor.AQUA + "Implemented checks",
-                List.of(ChatColor.WHITE.toString() + plugin.checks().all().size() + " / " + entries.size() + " configured entries",
+        inventory.setItem(49, item(Material.EMERALD, ChatColor.GREEN + "Enable implemented checks",
+                List.of(ChatColor.GRAY + "Turns on every concrete check", ChatColor.GRAY + "Packet checks need PacketEvents.")));
+        inventory.setItem(50, item(Material.BARRIER, ChatColor.RED + "Close", List.of(ChatColor.GRAY + "Close this menu")));
+        inventory.setItem(52, item(Material.PAPER, ChatColor.AQUA + "Results: " + entries.size(),
+                List.of(ChatColor.WHITE + "Implemented: " + implementedCount(entries),
                         ChatColor.GRAY + "Unimplemented entries are view-only.")));
-        inventory.setItem(53, item(Material.ARROW, ChatColor.YELLOW + "Next page",
-                List.of(ChatColor.GRAY + (page + 1 >= pageCount ? "No next page" : "Click to continue"))));
+        inventory.setItem(53, item(Material.ARROW, ChatColor.YELLOW + "Next page", List.of(ChatColor.GRAY + (page + 1 >= pageCount ? "No next page" : "Click to continue"))));
         player.openInventory(inventory);
     }
 
@@ -88,17 +91,14 @@ public final class CustomizeMenu implements Listener {
         if (!(event.getView().getTopInventory().getHolder() instanceof MenuHolder holder)) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (!player.hasPermission("apexac.customize")) {
-            closeNextTick(player, holder);
-            return;
-        }
+        if (!player.hasPermission("apexac.customize")) { closeNextTick(player, holder); return; }
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= MENU_SIZE) return;
 
         CheckEntry entry = holder.checkSlots.get(slot);
         if (entry != null) {
             if (!entry.implemented) {
-                player.sendMessage(prefix() + ChatColor.RED + entry.id + " is not implemented yet and cannot be enabled.");
+                player.sendMessage(prefix() + ChatColor.RED + entry.id + " is not implemented and cannot be enabled.");
                 return;
             }
             boolean next = !plugin.isCheckConfigured(entry.id);
@@ -106,19 +106,25 @@ public final class CustomizeMenu implements Listener {
                 player.sendMessage(prefix() + ChatColor.RED + "Could not save that check setting. Check the console.");
                 return;
             }
-            player.sendMessage(prefix() + ChatColor.GREEN + entry.id + " configured " + (next ? "ON" : "OFF") + ".");
-            openNextTick(player, holder.page, holder);
+            player.sendMessage(prefix() + ChatColor.GREEN + entry.id + " set " + (next ? "ON" : "OFF") + ".");
+            refreshNextTick(player, holder, holder.page, holder.query, holder.filter, holder.sort);
             return;
         }
 
         switch (slot) {
-            case 45 -> openNextTick(player, holder.page - 1, holder);
+            case 0 -> refreshNextTick(player, holder, 0, holder.query, Filter.ALL, holder.sort);
+            case 1 -> refreshNextTick(player, holder, 0, holder.query, Filter.COMBAT, holder.sort);
+            case 2 -> refreshNextTick(player, holder, 0, holder.query, Filter.MOVEMENT, holder.sort);
+            case 3 -> refreshNextTick(player, holder, 0, holder.query, Filter.PACKET, holder.sort);
+            case 5 -> refreshNextTick(player, holder, 0, holder.query, Filter.VEHICLES, holder.sort);
+            case 8 -> refreshNextTick(player, holder, 0, holder.query, holder.filter, holder.sort.next());
+            case 45 -> refreshNextTick(player, holder, holder.page - 1, holder.query, holder.filter, holder.sort);
             case 46 -> toggleModule(player, "combat", holder);
             case 47 -> toggleModule(player, "movement", holder);
             case 48 -> toggleModule(player, "packets", holder);
-            case 49 -> player.sendMessage(prefix() + ChatColor.RED + "Vehicle detection is not implemented yet.");
+            case 49 -> enableImplemented(player, holder);
             case 50 -> closeNextTick(player, holder);
-            case 53 -> openNextTick(player, holder.page + 1, holder);
+            case 53 -> refreshNextTick(player, holder, holder.page + 1, holder.query, holder.filter, holder.sort);
             default -> { }
         }
     }
@@ -127,46 +133,45 @@ public final class CustomizeMenu implements Listener {
     public void onInventoryDrag(InventoryDragEvent event) {
         if (!(event.getView().getTopInventory().getHolder() instanceof MenuHolder holder)) return;
         if (event.getWhoClicked() instanceof Player player && !player.hasPermission("apexac.customize")) {
-            event.setCancelled(true);
-            closeNextTick(player, holder);
-            return;
+            event.setCancelled(true); closeNextTick(player, holder); return;
         }
-        for (int rawSlot : event.getRawSlots()) {
-            if (rawSlot < MENU_SIZE) {
-                event.setCancelled(true);
-                return;
-            }
+        for (int rawSlot : event.getRawSlots()) if (rawSlot < MENU_SIZE) { event.setCancelled(true); return; }
+    }
+
+    private void enableImplemented(Player player, MenuHolder holder) {
+        int enabled = 0, skipped = 0;
+        for (DetectionCheck check : plugin.checks().all()) {
+            if (isPacketDependent(check.id()) && !plugin.isPacketIntegrationAvailable()) { skipped++; continue; }
+            if (plugin.setCheckConfigured(check.id(), true)) enabled++;
         }
+        player.sendMessage(prefix() + ChatColor.GREEN + "Enabled " + enabled + " implemented checks."
+                + (skipped > 0 ? ChatColor.YELLOW + " Skipped " + skipped + " packet check(s): PacketEvents is unavailable." : ""));
+        refreshNextTick(player, holder, holder.page, holder.query, holder.filter, holder.sort);
     }
 
     private void toggleModule(Player player, String module, MenuHolder holder) {
         boolean next = !plugin.isModuleConfigured(module);
         if (!plugin.setModuleConfigured(module, next)) {
-            player.sendMessage(prefix() + ChatColor.RED + "Could not save the " + module + " module setting.");
-            return;
+            player.sendMessage(prefix() + ChatColor.RED + "Could not save the " + module + " module setting."); return;
         }
-        player.sendMessage(prefix() + ChatColor.GREEN + module + " module configured " + (next ? "ON" : "OFF") + ".");
-        openNextTick(player, holder.page, holder);
+        player.sendMessage(prefix() + ChatColor.GREEN + module + " module " + (next ? "enabled" : "disabled") + ".");
+        refreshNextTick(player, holder, holder.page, holder.query, holder.filter, holder.sort);
     }
 
-    /** Inventory view changes must happen next tick and only while this menu is still open. */
-    private void openNextTick(Player player, int page, MenuHolder expectedHolder) {
+    private void refreshNextTick(Player player, MenuHolder holder, int page, String query, Filter filter, Sort sort) {
         if (!plugin.isEnabled()) return;
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (plugin.isEnabled() && player.isOnline() && player.hasPermission("apexac.customize")
-                    && player.getOpenInventory().getTopInventory().getHolder() == expectedHolder) {
-                open(player, page);
+                    && player.getOpenInventory().getTopInventory().getHolder() == holder) {
+                open(player, query, filter, sort, page);
             }
         });
     }
 
-    private void closeNextTick(Player player, MenuHolder expectedHolder) {
+    private void closeNextTick(Player player, MenuHolder holder) {
         if (!plugin.isEnabled()) return;
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (plugin.isEnabled() && player.isOnline()
-                    && player.getOpenInventory().getTopInventory().getHolder() == expectedHolder) {
-                player.closeInventory();
-            }
+            if (plugin.isEnabled() && player.isOnline() && player.getOpenInventory().getTopInventory().getHolder() == holder) player.closeInventory();
         });
     }
 
@@ -175,92 +180,102 @@ public final class CustomizeMenu implements Listener {
         List<String> lore = new ArrayList<>();
         lore.add(ChatColor.GRAY + "Configured: " + (enabled ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
         lore.add(ChatColor.YELLOW + "Click to toggle this module");
-        if (module.equals("packets") && !plugin.isPacketIntegrationAvailable()) {
-            lore.add(ChatColor.RED + "PacketEvents is not connected");
-        }
-        return item(enabled ? material : Material.GRAY_DYE,
-                (enabled ? ChatColor.GREEN : ChatColor.RED) + label, lore);
+        if (module.equals("packets") && !plugin.isPacketIntegrationAvailable()) lore.add(ChatColor.RED + "PacketEvents is not connected");
+        return item(enabled ? material : Material.GRAY_DYE, (enabled ? ChatColor.GREEN : ChatColor.RED) + label, lore);
+    }
+
+    private ItemStack filterItem(Filter value, Filter selected) {
+        boolean active = value == selected;
+        return item(active ? Material.LIME_DYE : Material.GRAY_DYE,
+                (active ? ChatColor.GREEN : ChatColor.YELLOW) + value.label,
+                List.of(ChatColor.GRAY + (active ? "Selected category" : "Click to filter checks")));
     }
 
     private ItemStack createCheckItem(CheckEntry entry) {
-        if (!entry.implemented) {
-            return item(Material.BARRIER, ChatColor.DARK_GRAY + entry.displayName,
-                    List.of(ChatColor.RED + "NOT IMPLEMENTED", ChatColor.GRAY + "This is a planned config entry.",
-                            ChatColor.GRAY + "It has no detection code and cannot flag players."));
-        }
+        if (!entry.implemented) return item(Material.BARRIER, ChatColor.DARK_GRAY + entry.displayName,
+                List.of(ChatColor.RED + "NOT IMPLEMENTED", ChatColor.GRAY + "Planned only; it has no detector."));
         boolean configured = plugin.isCheckConfigured(entry.id);
-        DetectionCheck check = plugin.checks().all().stream()
-                .filter(candidate -> candidate.id().equalsIgnoreCase(entry.id)).findFirst().orElse(null);
+        DetectionCheck check = plugin.checks().all().stream().filter(candidate -> candidate.id().equalsIgnoreCase(entry.id)).findFirst().orElse(null);
         boolean running = check != null && check.isEnabled();
         List<String> lore = new ArrayList<>();
         lore.add(ChatColor.GRAY + "Category: " + entry.category);
-        lore.add(ChatColor.GRAY + "Configured: " + (configured ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
-        lore.add(ChatColor.GRAY + "Currently running: " + (running ? ChatColor.GREEN + "YES" : ChatColor.RED + "NO"));
-        if (isPacketDependent(entry.id) && !plugin.isPacketIntegrationAvailable()) {
-            lore.add(ChatColor.RED + "Requires PacketEvents (not connected)");
-        }
-        lore.add(ChatColor.YELLOW + "Click to toggle this check");
+        lore.add(ChatColor.GRAY + "Saved setting: " + (configured ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
+        lore.add(ChatColor.GRAY + "Actually running: " + (running ? ChatColor.GREEN + "YES" : ChatColor.RED + "NO"));
+        if (isPacketDependent(entry.id) && !plugin.isPacketIntegrationAvailable()) lore.add(ChatColor.RED + "Needs PacketEvents (not connected)");
+        lore.add(ChatColor.YELLOW + "Click to toggle");
         return item(configured ? Material.LIME_DYE : Material.RED_DYE,
                 (configured ? ChatColor.GREEN : ChatColor.RED) + entry.displayName, lore);
     }
 
-    private List<CheckEntry> getEntries() {
-        List<CheckEntry> result = new ArrayList<>();
-        addEntries(result, "combat.yml", "Combat", "checks");
-        addEntries(result, "movement.yml", "Movement", "checks");
-        addEntries(result, "vehicles.yml", "Vehicles", "checks");
-        result.sort(Comparator.comparing(CheckEntry::category).thenComparing(CheckEntry::id));
-        return result;
+    private List<CheckEntry> getEntries(String query, Filter filter, Sort sort) {
+        List<CheckEntry> all = new ArrayList<>();
+        addEntries(all, "combat.yml", "Combat");
+        addEntries(all, "movement.yml", "Movement");
+        addEntries(all, "vehicles.yml", "Vehicles");
+        return all.stream()
+                .filter(entry -> filter == Filter.ALL || entry.category.equalsIgnoreCase(filter.label))
+                .filter(entry -> query.isEmpty() || entry.id.contains(query)
+                        || entry.displayName.toLowerCase(Locale.ROOT).contains(query)
+                        || entry.category.toLowerCase(Locale.ROOT).contains(query))
+                .sorted(comparator(sort)).toList();
     }
 
-    private void addEntries(List<CheckEntry> destination, String file, String category, String sectionPath) {
+    private Comparator<CheckEntry> comparator(Sort sort) {
+        Comparator<CheckEntry> byName = Comparator.comparing(CheckEntry::displayName, String.CASE_INSENSITIVE_ORDER);
+        return switch (sort) {
+            case NAME -> byName;
+            case CATEGORY -> Comparator.comparing(CheckEntry::category).thenComparing(byName);
+            case ENABLED_FIRST -> Comparator.<CheckEntry>comparingInt(e -> isActuallyRunning(e.id) ? 0 : 1).thenComparing(byName);
+        };
+    }
+
+
+    private boolean isActuallyRunning(String id) {
+        return plugin.checks().all().stream()
+                .anyMatch(check -> check.id().equalsIgnoreCase(id) && check.isEnabled());
+    }
+
+    private void addEntries(List<CheckEntry> destination, String file, String defaultCategory) {
         var config = plugin.configs().get(file);
-        ConfigurationSection section = config == null ? null : config.getConfigurationSection(sectionPath);
+        ConfigurationSection section = config == null ? null : config.getConfigurationSection("checks");
         if (section == null) return;
         for (String id : section.getKeys(false)) {
-            boolean implemented = plugin.checks().all().stream()
-                    .anyMatch(check -> check.id().equalsIgnoreCase(id));
+            DetectionCheck check = plugin.checks().all().stream().filter(c -> c.id().equalsIgnoreCase(id)).findFirst().orElse(null);
+            boolean implemented = check != null;
+            String category = implemented && check.category() == CheckCategory.PACKET ? "Packet" : defaultCategory;
             destination.add(new CheckEntry(id.toLowerCase(Locale.ROOT), prettify(id), category, file, implemented));
         }
     }
 
-    private static ItemStack item(Material material, String name, List<String> lore) {
-        ItemStack stack = new ItemStack(material);
-        ItemMeta meta = stack.getItemMeta();
-        if (meta != null) {
-            meta.setDisplayName(name);
-            if (!lore.isEmpty()) meta.setLore(lore);
-            stack.setItemMeta(meta);
-        }
-        return stack;
-    }
-
-    private static boolean isPacketDependent(String id) {
-        return id.equalsIgnoreCase("autoclicker") || id.equalsIgnoreCase("packet-sanity")
-                || id.equalsIgnoreCase("timer");
-    }
-
+    private int implementedCount(List<CheckEntry> entries) { return (int) entries.stream().filter(CheckEntry::implemented).count(); }
+    private static boolean isPacketDependent(String id) { return id.equalsIgnoreCase("autoclicker") || id.equalsIgnoreCase("packet-sanity") || id.equalsIgnoreCase("timer"); }
     private static String prettify(String id) {
         String[] parts = id.replace('-', ' ').replace('_', ' ').split("\\s+");
         StringBuilder result = new StringBuilder();
-        for (String part : parts) {
-            if (part.isEmpty()) continue;
-            if (!result.isEmpty()) result.append(' ');
-            result.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
-        }
+        for (String part : parts) if (!part.isEmpty()) { if (!result.isEmpty()) result.append(' '); result.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1)); }
         return result.toString();
     }
-
-    private String prefix() { return ChatColor.DARK_PURPLE + "[APEX] "; }
+    private static ItemStack item(Material material, String name, List<String> lore) {
+        ItemStack stack = new ItemStack(material); ItemMeta meta = stack.getItemMeta();
+        if (meta != null) { meta.setDisplayName(name); if (!lore.isEmpty()) meta.setLore(lore); stack.setItemMeta(meta); }
+        return stack;
+    }
+    private static String prefix() { return ChatColor.DARK_PURPLE + "[APEX] "; }
 
     private record CheckEntry(String id, String displayName, String category, String file, boolean implemented) { }
-
+    private enum Filter {
+        ALL("All"), COMBAT("Combat"), MOVEMENT("Movement"), PACKET("Packet"), VEHICLES("Vehicles");
+        private final String label; Filter(String label) { this.label = label; }
+    }
+    private enum Sort {
+        NAME("Name A-Z"), ENABLED_FIRST("Enabled first"), CATEGORY("Category");
+        private final String label; Sort(String label) { this.label = label; }
+        private Sort next() { return values()[(ordinal() + 1) % values().length]; }
+    }
     private static final class MenuHolder implements InventoryHolder {
-        private final int page;
-        private final Map<Integer, CheckEntry> checkSlots = new HashMap<>();
-        private Inventory inventory;
-
-        private MenuHolder(int page) { this.page = page; }
+        private final int page; private final String query; private final Filter filter; private final Sort sort;
+        private final Map<Integer, CheckEntry> checkSlots = new HashMap<>(); private Inventory inventory;
+        private MenuHolder(int page, String query, Filter filter, Sort sort) { this.page=page; this.query=query; this.filter=filter; this.sort=sort; }
         @Override public Inventory getInventory() { return inventory; }
     }
 }

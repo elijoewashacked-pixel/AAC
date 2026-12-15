@@ -18,6 +18,7 @@ public final class AlertService {
     private final DiscordWebhookService discord;
     private final AlertRateLimiter staffRateLimiter = new AlertRateLimiter();
     private final AlertRateLimiter consoleRateLimiter = new AlertRateLimiter();
+    private final AlertRateLimiter discordRateLimiter = new AlertRateLimiter();
 
     public AlertService(Plugin plugin, ConfigManager configs, DiscordWebhookService discord) {
         this.plugin = plugin;
@@ -38,15 +39,19 @@ public final class AlertService {
         }
 
         var alerts = configs.get("alerts.yml");
-        // Console output is independent from the in-game staff-alert switch. The fallback also
-        // enables it on existing installations whose alerts.yml predates the console section.
+        var integrations = configs.get("integrations.yml");
         boolean consoleEnabled = alerts == null || alerts.getBoolean("console.enabled", true);
         boolean staffEnabled = alerts != null && alerts.getBoolean("enabled", true);
-        if (!consoleEnabled && !staffEnabled) return;
+        boolean discordEnabled = discord != null && integrations != null
+                && integrations.getBoolean("discord.enabled", false)
+                && integrations.getBoolean("discord.send-alerts", false);
+        if (!consoleEnabled && !staffEnabled && !discordEnabled) return;
 
         Player target = Bukkit.getPlayer(signal.playerId());
         String playerName = target == null ? signal.playerId().toString() : target.getName();
+        boolean detailed = alerts != null && alerts.getBoolean("detailed-messages", false);
 
+        // Console output is independent of staff permissions and chat alert settings.
         if (consoleEnabled) {
             boolean limitConsole = alerts == null || alerts.getBoolean("console.rate-limit.enabled", true);
             int consoleMaximum = alerts == null ? 60 : Math.max(1, Math.min(60,
@@ -55,47 +60,63 @@ public final class AlertService {
                     alerts.getLong("console.rate-limit.cooldown-ms", 0L));
             if (!limitConsole || consoleRateLimiter.allow(signal.playerId(), System.nanoTime(),
                     consoleCooldown, consoleMaximum)) {
-                boolean includePing = alerts == null || alerts.getBoolean("include.ping", true);
-                boolean includeTps = alerts == null || alerts.getBoolean("include.tps", true);
-                plugin.getLogger().info(ConsoleAlertFormatter.formatDetection(playerName, signal,
-                        violationTotal, ping, tps, includePing, includeTps));
+                String line;
+                if (detailed) {
+                    boolean includePing = alerts.getBoolean("include.ping", true);
+                    boolean includeTps = alerts.getBoolean("include.tps", true);
+                    line = ConsoleAlertFormatter.formatDetection(playerName, signal, violationTotal,
+                            ping, tps, includePing, includeTps);
+                } else {
+                    line = AlertMessageFormatter.console(playerName, signal);
+                }
+                plugin.getLogger().info(line);
             }
         }
 
-        // Staff notifications are separately permission-gated and rate-limited. A lack of
-        // online staff members can never suppress the console observation above.
-        if (!staffEnabled) return;
-        String permission = alerts.getString("staff-permission", "apexac.alerts");
-        if (permission == null || permission.isBlank()) permission = "apexac.alerts";
-
-        if (alerts.getBoolean("rate-limit.enabled", true)) {
-            long cooldown = Math.max(0L, alerts.getLong("rate-limit.cooldown-ms", 750L));
-            int maximum = Math.max(1, Math.min(60,
-                    alerts.getInt("rate-limit.max-per-player-per-minute", 6)));
-            if (!staffRateLimiter.allow(signal.playerId(), System.nanoTime(), cooldown, maximum)) return;
+        // Staff chat has its own limiter. A rejected staff message must not suppress Discord.
+        if (staffEnabled) {
+            String permission = alerts.getString("staff-permission", "apexac.alerts");
+            if (permission == null || permission.isBlank()) permission = "apexac.alerts";
+            boolean allowed = true;
+            if (alerts.getBoolean("rate-limit.enabled", true)) {
+                long cooldown = Math.max(0L, alerts.getLong("rate-limit.cooldown-ms", 750L));
+                int maximum = Math.max(1, Math.min(60,
+                        alerts.getInt("rate-limit.max-per-player-per-minute", 6)));
+                allowed = staffRateLimiter.allow(signal.playerId(), System.nanoTime(), cooldown, maximum);
+            }
+            if (allowed) {
+                String message = AlertMessageFormatter.staff(playerName, signal);
+                if (detailed) {
+                    message += ChatColor.DARK_GRAY + " [confidence=" + format(signal.confidence(), 2)
+                            + ", VL=" + format(violationTotal, 2)
+                            + ", ping=" + (ping < 0 ? "unknown" : ping + "ms")
+                            + ", TPS=" + format(tps, 1) + "]";
+                    if (!signal.detail().isBlank()) message += ChatColor.GRAY + " Evidence: " + signal.detail();
+                }
+                for (Player staff : Bukkit.getOnlinePlayers()) {
+                    if (staff.hasPermission(permission)) staff.sendMessage(message);
+                }
+            }
         }
 
-        String message = ChatColor.DARK_PURPLE + "[APEX] " + ChatColor.GRAY + playerName
-                + ChatColor.WHITE + " flagged " + ChatColor.YELLOW + signal.checkName()
-                + ChatColor.GRAY + " (confidence " + format(signal.confidence(), 2)
-                + ", VL " + format(violationTotal, 2) + ")";
-        if (alerts.getBoolean("include.ping", true)) message += ChatColor.DARK_GRAY + " ping=" + ping;
-        if (alerts.getBoolean("include.tps", true)) message += ChatColor.DARK_GRAY + " tps=" + format(tps, 1);
-        message += ChatColor.GRAY + " — " + ChatColor.WHITE + signal.detail();
-
-        for (Player staff : Bukkit.getOnlinePlayers()) {
-            if (staff.hasPermission(permission)) staff.sendMessage(message);
-        }
-
-        var integrations = configs.get("integrations.yml");
-        if (discord != null && integrations != null
-                && integrations.getBoolean("discord.enabled", false)
-                && integrations.getBoolean("discord.send-alerts", false)) {
-            String webhook = integrations.getString("discord.webhook-url", "");
-            String username = integrations.getString("discord.username", "APEX AC");
-            discord.send(webhook, username, "[APEX AC] " + playerName + " flagged " + signal.checkName()
-                    + " (confidence " + format(signal.confidence(), 2)
-                    + ", VL " + format(violationTotal, 2) + ") — " + signal.detail());
+        // Discord is independent from both the console and staff-chat switches/limits.
+        if (discordEnabled) {
+            boolean allowDiscord = true;
+            if (alerts == null || alerts.getBoolean("discord.rate-limit.enabled", true)) {
+                long cooldown = alerts == null ? 750L : Math.max(0L,
+                        alerts.getLong("discord.rate-limit.cooldown-ms", 750L));
+                int maximum = alerts == null ? 6 : Math.max(1, Math.min(60,
+                        alerts.getInt("discord.rate-limit.max-per-player-per-minute", 6)));
+                allowDiscord = discordRateLimiter.allow(signal.playerId(), System.nanoTime(), cooldown, maximum);
+            }
+            if (allowDiscord) {
+                String webhook = integrations.getString("discord.webhook-url", "");
+                String username = integrations.getString("discord.username", "APEX AC");
+                String discordMessage = AlertMessageFormatter.discord(playerName, signal);
+                if (detailed) discordMessage += " [confidence=" + format(signal.confidence(), 2)
+                        + ", VL=" + format(violationTotal, 2) + "] Evidence: " + signal.detail();
+                discord.send(webhook, username, discordMessage);
+            }
         }
     }
 
@@ -134,10 +155,12 @@ public final class AlertService {
     public void remove(UUID playerId) {
         staffRateLimiter.remove(playerId);
         consoleRateLimiter.remove(playerId);
+        discordRateLimiter.remove(playerId);
     }
     public void clear() {
         staffRateLimiter.clear();
         consoleRateLimiter.clear();
+        discordRateLimiter.clear();
     }
 
     private static String format(double value, int decimals) {

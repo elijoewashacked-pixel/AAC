@@ -25,6 +25,8 @@ public final class MultiAuraCheck extends AbstractDetectionCheck {
         super("multiaura", "MultiAura Target Burst", CheckCategory.COMBAT, sink);
     }
 
+    @Override public boolean handlesConfirmedHit() { return true; }
+
     @Override
     public void onConfirmedHit(Player attacker, Entity target, CombatAction action) {
         if (attacker == null || !(target instanceof Player victim) || action == null || action.projectile()) return;

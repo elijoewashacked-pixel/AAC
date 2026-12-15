@@ -24,6 +24,8 @@ public final class AutoClickerCheck extends AbstractDetectionCheck {
         super("autoclicker", "AutoClicker Rate Pattern", CheckCategory.COMBAT, sink);
     }
 
+    @Override public boolean handlesPacket() { return true; }
+
     @Override
     public synchronized void onPacket(Player player, PacketSample sample) {
         if (player == null || sample == null || !sample.attack()) return;

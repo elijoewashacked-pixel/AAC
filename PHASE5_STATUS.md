@@ -1,42 +1,35 @@
-# Phase 5 — Testing, Optimization and Release Status
+# Phase 5 — Testing, Optimization and Release Status (0.5.4-alpha)
 
-**Status: static/core checks performed; production verification incomplete.**
+**Status: partial local validation only. Not production accepted.**
 
-## 0.5.2-alpha additions
+## Executed in this environment
 
-- Added four JUnit tests for alert rate limiting, cooldown, per-minute cap, player isolation/cleanup and bounded memory.
-- Full Maven/JUnit execution is still pending because Maven is not installed in the current build environment.
+- Java runtime: OpenJDK 21.0.12.
+- Selected dependency-free core classes compiled with `javac --release 21`.
+- Pure-Java core, helper-window, and alert-format simulations passed:
+  1. Normal finite movement packet accepted.
+  2. NaN and infinite coordinates rejected.
+  3. Out-of-range pitch rejected.
+  4. Unrelated non-movement packet ignored by the movement validator.
+  5. Global evidence returns newest-first and stays capped at 256.
+  6. New signals remain in the global evidence feed when the 1,000-player score table is full.
+  7. The check registry refuses a 2,049th per-player state entry.
+  8. All seven implemented check IDs receive plain-language alert wording that does not claim proof.
+  9. Console output is sanitized to one line.
+- `CheckManager` actual source compiled with minimal Bukkit entity stubs; the dispatch smoke test confirmed only declared event handlers execute and counters match.
+- `ApexAssistant` compiled against focused project/Bukkit stubs after the latest named-player evidence fallback and query-routing changes.
+- `CustomizeMenu` compiled against focused Bukkit/Adventure/project stubs after the latest sorting and search changes.
+- `AlertService` compiled against minimal stubs; smoke tests confirmed console delivery while staff alerts are off and Discord delivery is independent of staff cooldowns.
+- `pom.xml` parsed as XML; all 13 YAML resources parsed; Maven and plugin versions match.
 
-## Completed in this environment
+## Not executed / outstanding
 
-- Java 21 compilation of pure Java core and registry classes.
-- Executed a custom core smoke harness for movement ring bounds/resize, impulse timing/future-tick rejection, teleport windows, combat ring ordering, packet ring overflow/draining, violation/evidence accumulation, signal bounds, registry saturation and null safety.
-- XML parsing of the Maven POM.
-- YAML parsing of all 13 bundled YAML resources (12 config files plus plugin.yml).
-- Consistency checks for ConfigManager resources, plugin main class/version and CI artifact version.
-- ZIP integrity check on the final source archive.
-- Added JUnit test sources for player sessions, registry, movement, combat, packet tracker and violation engine.
-- Added GitHub Actions workflow running `mvn clean verify` on Java 21.
-
-## 0.5.2-alpha source changes being evaluated
-
-- Added the `/apexac customize` GUI source and permission wiring.
-- Added rollback-aware staged saving for grouped boolean settings.
-- Added regression fixtures for swing correlation, multi-target burst windows, and movement packet-rate windows.
-- Tightened AutoClicker activation so the Packet module must be enabled as well as PacketEvents.
-- These additions have not yet passed a Maven build or live Paper test in this environment.
-
-## Not executed
-
-- Maven `clean verify` and JUnit: Maven is not installed and outbound DNS/dependency resolution is unavailable in this environment.
-- Full compile against actual Paper 1.21.11 and PacketEvents artifacts.
-- Live Paper 1.21.11 startup, shutdown, reload, permissions or plugin-conflict testing.
-- PacketEvents on a live 1.21.11 server.
-- SQLite concurrency/restart/retention runtime tests.
-- Discord webhook delivery test.
-- MSPT, CPU, allocation, heap/GC and concurrent player benchmarks.
-- Controlled false-positive study across movement/combat/vehicle scenarios.
+- `mvn --batch-mode -U clean verify` and JUnit: Maven is unavailable in this environment.
+- Full compile against Paper 1.21.11, Adventure, and PacketEvents 2.11.1 dependencies.
+- Live Paper startup, lifecycle, reload, GUI clicks/drags, LuckPerms permissions, console/staff/Discord delivery, and packet reception/cancellation.
+- SQLite persistence/restart/concurrency, Discord HTTP delivery, MSPT/CPU/heap/GC profiling, and controlled legitimate-player false-positive tests.
+- Full positive/negative cheat scenarios for every planned check.
 
 ## Release decision
 
-The project is packaged as **0.5.2-alpha source**, not a production JAR. It is not approved for automatic enforcement. Do not call Phase 5 complete until the Maven workflow passes and live-server/performance/false-positive testing has been recorded.
+This is **source-only alpha**. Seven registered checks remain review-oriented and disabled by default. The optional malformed-packet guard is narrow and disabled by default. Broad combat/movement/vehicle checks and movement setbacks are not implemented. Automated punishment is not appropriate until build, live runtime, and legitimate-player testing pass. No system can be guaranteed false-positive-proof.

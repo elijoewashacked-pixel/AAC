@@ -32,6 +32,8 @@ public final class ReachCheck extends AbstractDetectionCheck {
         super("reach", "Reach", CheckCategory.COMBAT, sink);
     }
 
+    @Override public boolean handlesConfirmedHit() { return true; }
+
     @Override
     public void onConfirmedHit(Player attacker, Entity target, CombatAction action) {
         if (attacker == null || target == null || action == null || action.projectile()) return;

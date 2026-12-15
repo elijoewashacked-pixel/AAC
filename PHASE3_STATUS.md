@@ -1,4 +1,4 @@
-# Phase 3 — Detection Checks Status (0.5.2-alpha)
+# Phase 3 — Detection Checks Status (0.5.4-alpha)
 
 **Status: expanded but still partial.** Seven real checks are registered. The remainder are deferred in `docs/DEFERRED_CHECKS.md`. The project is not production-ready.
 
@@ -12,7 +12,7 @@
 6. `packet-sanity` — malformed movement packet validation.
 7. `timer` — sustained active movement-packet rate heuristic over a bounded five-second window.
 
-All checks remain opt-in and emit review evidence only. The `/apexac customize` GUI exposes each real check and displays unimplemented config entries as non-interactive. Packet-dependent checks additionally require the Packet module and a live PacketEvents bridge. No current check cancels packets, alters movement, or punishes players.
+All checks remain opt-in and emit review evidence only. The `/apexac customize` GUI exposes each real check and displays unimplemented config entries as non-interactive. Packet-dependent checks additionally require the Packet module and a live PacketEvents bridge. Each check declares which event types it consumes; the dispatcher skips irrelevant no-op calls so per-check counters are meaningful. Detection checks themselves do not cancel packets, alter movement, or punish players. A separate optional PacketEvents mitigation guard can cancel only clearly malformed position/rotation packets; movement setbacks remain unimplemented.
 
 ## Defensive validation specification
 

@@ -27,6 +27,8 @@ public final class TimerCheck extends AbstractDetectionCheck {
         super("timer", "Sustained Movement Packet Rate", CheckCategory.MOVEMENT, sink);
     }
 
+    @Override public boolean handlesPacket() { return true; }
+
     @Override
     public void onPacket(Player player, PacketSample sample) {
         if (player == null || sample == null || !sample.movementPacket()) return;

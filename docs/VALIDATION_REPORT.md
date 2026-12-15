@@ -1,40 +1,35 @@
-# Validation Report — 0.5.3-alpha Source Package
+# Validation Report — APEX AC 0.5.4-alpha
 
-## Executed in this session
+## Executed locally
 
-- Original 0.5.1-alpha ZIP integrity checked before editing; the final 0.5.3-alpha ZIP is checked again at packaging time.
-- Java 21 pure-core simulation compiled and passed the eight assertions/results documented in `LOCAL_SIMULATION_REPORT.md`.
-- Maven `pom.xml` parsed as valid XML.
-- All 13 bundled YAML resources parsed successfully (12 configuration files plus `plugin.yml`).
-- `plugin.yml` version, `/apexac customize` usage declaration, and `apexac.admin` child permission were consistency-checked.
-- `javac` was invoked on the changed plugin files as a parser check; it could not type-check/compile them because Paper/Bukkit/Adventure dependencies are not installed. No syntax-form diagnostics were found, but this is not a successful build.
+- Java runtime: OpenJDK 21.0.12.
+- Selected dependency-free Java classes compiled with `javac --release 21`.
+- Pure-Java core simulation passed: normal movement packet acceptance; NaN/infinite-coordinate and invalid-pitch rejection; non-movement packet exclusion; bounded newest-first evidence; global-feed behavior at the per-player cap; and the 2,048-player registry cap.
+- Separate detection-helper simulation passed: ordinary 20/s Timer control, sustained 30/s review fixture, duplicate/out-of-order timestamp rejection, MultiAura target de-duplication/window reset, and swing/hit correlation in either callback order.
+- Alert-format simulation passed for all seven concrete checks, plain-language non-guilt wording, sanitized one-line detailed console output, and the console alert test marker.
+- `CustomizeMenu` compiled against focused minimal Bukkit/Adventure/project stubs.
+- `ApexAssistant` compiled against focused minimal Bukkit/project stubs after the latest named-player evidence fallback and query-routing changes.
+- `CheckManager` dispatcher and `AlertService` delivery paths were previously type-flow smoke-tested against minimal API stubs. Stub tests do not prove actual Paper/PacketEvents binary compatibility.
+- A full-source Java parser pass reported no syntax or duplicate-method diagnostics. Type compilation still requires external dependencies.
+- `pom.xml` parsed as XML, all 13 YAML resources parsed, and the Maven/plugin version declarations matched `0.5.4-alpha`.
+- Plugin version, command declarations, and key permission nodes were checked.
 
-## Source changes in 0.5.3-alpha
+## Not executed
 
-- Added paginated `/apexac customize` inventory GUI.
-- Added `apexac.customize` permission, tab completion and command help.
-- GUI shows all config check entries. Only the seven concrete registered checks are clickable; unimplemented entries are clearly marked and cannot be enabled.
-- Added master-module toggles and grouped YAML staging/rollback.
-- Packet-dependent check activation now also requires the Packet module.
-- Added JUnit source tests for swing correlation, multi-target windows, and movement packet-rate controls. JUnit itself was not run here.
+- Maven/JUnit: Maven is unavailable in this environment. Full `mvn --batch-mode -U clean verify` was not run.
+- Full compile against actual Paper 1.21.11, Adventure, and PacketEvents 2.11.1 artifacts.
+- Live Paper startup, commands, permissions, GUI clicks/drags, reload/shutdown, packet reception, or malformed-packet cancellation.
+- SQLite persistence/restart/concurrency, real Discord webhook HTTP delivery, performance profiling, or controlled legitimate-player false-positive trials.
+- Full modified-client cheat simulation or comprehensive movement/combat physics simulation.
 
-## Not verified
+## Source scope
 
-- `mvn --batch-mode -U clean verify` and JUnit. Maven is not installed; outbound DNS resolution failed.
-- Full compilation against Paper 1.21.11, Adventure and PacketEvents 2.11.1 artifacts.
-- Live Paper startup, command permission behavior, inventory GUI clicks/drag behavior, reload, shutdown and plugin interaction.
-- PacketEvents packet callbacks and client attack/movement observations.
-- SQLite persistence/restart/retention and Discord webhook delivery.
-- Real combat/movement physics, legitimate-player false-positive rate, or comparative Grim testing.
-- CPU/MSPT, allocations, heap/GC and player-load benchmarks.
+- Seven concrete registered checks: Reach, AutoClicker, NoSwing, MultiAura, WallHit, PacketSanity, and Timer.
+- Other check keys are planning placeholders, read-only in the GUI, and do not detect anything.
+- Alerts are simple by default and state that a signal is not proof.
+- `/apexac ai` is a deterministic local evidence assistant, not a remote generative AI.
+- Optional mitigation can cancel only clearly malformed movement packet values when PacketEvents is available and the operator enables it. General movement setbacks and combat correction are not implemented.
 
-## Release qualification
+## Qualification
 
-This is **source-only alpha**, not a verified plugin JAR. The checks are review-only. No automatic movement setback or packet cancellation is wired. Do not enable automatic punishments in production based on this source. “False-flag-proof” cannot be guaranteed; controlled live-server testing is required.
-
-## 0.5.3-alpha console alert channel update
-
-- Added independent console alert delivery and a separate bounded limiter.
-- Added `/apexac alerts console on|off`, status output, and a console test marker.
-- Java 21 standalone compilation and smoke execution passed for `CheckSignal` + `ConsoleAlertFormatter`.
-- Full Maven/JUnit and live Paper validation remain pending; see `docs/CONSOLE_ALERT_TEST_REPORT.md`.
+This is a source-only alpha package, not a built or live-tested JAR. Zero false positives cannot be guaranteed. Phase 5 remains open until Maven/JUnit, live integration, performance, and legitimate-player tests pass.

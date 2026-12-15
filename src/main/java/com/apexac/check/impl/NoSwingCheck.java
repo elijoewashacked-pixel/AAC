@@ -25,6 +25,9 @@ public final class NoSwingCheck extends AbstractDetectionCheck {
         super("noswing", "NoSwing", CheckCategory.COMBAT, sink);
     }
 
+    @Override public boolean handlesSwing() { return true; }
+    @Override public boolean handlesConfirmedHit() { return true; }
+
     @Override
     public void onSwing(Player player, CombatAction action) {
         if (player == null || action == null) return;

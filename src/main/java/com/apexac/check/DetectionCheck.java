@@ -9,6 +9,10 @@ import java.util.UUID;
 
 /** Event-driven detection contract. Implementations must be conservative and side-effect free. */
 public interface DetectionCheck extends Check {
+    /** Event capabilities keep dispatch counters meaningful and avoid calling no-op handlers. */
+    default boolean handlesSwing() { return false; }
+    default boolean handlesConfirmedHit() { return false; }
+    default boolean handlesPacket() { return false; }
     default void onSwing(Player player, CombatAction action) { }
     default void onConfirmedHit(Player attacker, Entity target, CombatAction action) { }
     default void onPacket(Player player, PacketSample sample) { }

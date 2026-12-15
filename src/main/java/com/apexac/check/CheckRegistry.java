@@ -11,8 +11,10 @@ import java.util.concurrent.atomic.DoubleAccumulator;
 
 /** Registry and bounded-by-player/check violation totals; contains no detection or punishment logic. */
 public final class CheckRegistry {
+    private static final int MAX_TRACKED_PLAYERS = 2048;
     private final Map<String, Check> checks = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, DoubleAccumulator>> violations = new ConcurrentHashMap<>();
+    private final Object violationCreationLock = new Object();
 
     public void register(Check check) {
         Objects.requireNonNull(check, "check");
@@ -34,9 +36,19 @@ public final class CheckRegistry {
         String normalized = normalize(checkId);
         // Only registered checks may accrue totals, keeping each player's map bounded by registry size.
         if (!checks.containsKey(normalized)) return;
-        violations.computeIfAbsent(playerId, ignored -> new ConcurrentHashMap<>())
-                .computeIfAbsent(normalized, ignored -> new DoubleAccumulator(
-                        (current, added) -> Math.min(1_000_000.0, current + added), 0.0))
+        Map<String, DoubleAccumulator> perCheck = violations.get(playerId);
+        if (perCheck == null) {
+            synchronized (violationCreationLock) {
+                perCheck = violations.get(playerId);
+                if (perCheck == null) {
+                    if (violations.size() >= MAX_TRACKED_PLAYERS) return;
+                    perCheck = new ConcurrentHashMap<>();
+                    violations.put(playerId, perCheck);
+                }
+            }
+        }
+        perCheck.computeIfAbsent(normalized, ignored -> new DoubleAccumulator(
+                (current, added) -> Math.min(1_000_000.0, current + added), 0.0))
                 .accumulate(Math.min(100.0, amount));
     }
 

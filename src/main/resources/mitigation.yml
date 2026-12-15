@@ -1,7 +1,10 @@
-# No automated movement correction or interaction cancellation is enabled in this alpha.
+# Only deterministic protocol-invalid packet blocking is available in this build.
+# Movement physics setbacks remain disabled until a verified 1.21.11 simulator exists.
 enabled: false
 mode: REVIEW
-activation-threshold: 10.0
+packets:
+  enabled: false
+  cancel-malformed: false
 movement:
   enabled: false
   setback: false
