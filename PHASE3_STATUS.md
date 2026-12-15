@@ -1,35 +1,37 @@
-# Phase 3 — Detection Checks Status
+# Phase 3 — Detection Checks Status (0.5.2-alpha)
 
-**Status: intentionally partial. The full planned detection catalogue is not implemented.**
+**Status: expanded but still partial.** Seven real checks are registered. The remainder are deferred in `docs/DEFERRED_CHECKS.md`. The project is not production-ready.
 
-Only three concrete checks are registered by `CheckBootstrap`, and all three are disabled by default.
+## Concrete registered checks
 
-## Implemented checks
+1. `reach` — repeated server-confirmed direct-hit AABB distance outliers; no `getPing()` allowance.
+2. `autoclicker` — narrow PacketEvents attack-attempt cadence heuristic; review-only.
+3. `noswing` — accepted PvP hit / arm animation correlation with bounded two-tick ordering tolerance.
+4. `multiaura` — three distinct accepted PvP targets within two server ticks, with sword/spear/mace/projectile exclusions.
+5. `wallhit` — repeated direct PvP hits where the current view ray intersects the target but a precise block ray trace finds an occluding block first.
+6. `packet-sanity` — malformed movement packet validation.
+7. `timer` — sustained active movement-packet rate heuristic over a bounded five-second window.
 
-1. **Reach** — conservative distance-to-target-AABB heuristic on server-confirmed direct hits. Excludes projectiles, vehicles and spear items; does not implement full rewind, view-angle, or target interpolation. Review evidence only.
-2. **AutoClicker** — experimental high-rate, highly regular attack-packet cadence heuristic. It can be influenced by network jitter and scheduling; review evidence only.
-3. **Packet Sanity** — narrow malformed movement packet checks for non-finite/out-of-range positions and invalid pitch. Requires PacketEvents; does not cover general movement exploits.
+All checks remain opt-in and emit review evidence only. The `/apexac customize` GUI exposes each real check and displays unimplemented config entries as non-interactive. Packet-dependent checks additionally require the Packet module and a live PacketEvents bridge. No current check cancels packets, alters movement, or punishes players.
 
-## Planned work that remains deferred
+## Defensive validation specification
 
-### Combat
+See `docs/PHASE3_TEST_PLAN.md` for the exact positive fixtures, legitimate-negative controls, observability limits and acceptance requirements for implemented and deferred categories. `docs/PHASE3_OBSERVABILITY.md` explains why client-only block ESP and private crosshair/TriggerBot state cannot be read directly by a server. Modern 1.21.11 attack attempts must be distinguished from accepted hits; raw 1.8-style CPS is not a reliable modern-PvP verdict.
 
-- KillAura, MultiAura, AimAssist, Aimbot, TriggerBot, Hitbox, Criticals, NoSwing, AutoBlock.
-- Velocity, AntiKnockback, Backtrack, FakeLag, PingSpoof, FastAttack, NoCooldown, WallHit, InvalidInteract.
-- ProjectileAim, AutoTotem and AutoPotion.
+## Required test cases
 
-### Movement
+- Reach: normal 3-block-range attacks; target AABB edge; high latency/jitter; target moving toward/away; spear Jab; projectile; vehicle; attack range attribute changes.
+- AutoClicker: varied click attempts, regular attempts, high attempted CPS with no accepted hits, normal modern cooldown-limited hits, packet bursts after network delay.
+- NoSwing: normal attack+animation packets in either callback order; missing animations; delayed animation; spear Jab; projectile; sweeping/area hits.
+- MultiAura: three non-area direct PvP hits in one/two ticks; sword sweep; spear multi-hit; duplicate target IDs; multiple ticks; target churn.
+- WallHit: unobstructed target; full solid block; glass; leaves/tall grass; slabs/stairs/fences; edge-of-AABB view; target or attacker moving during event processing.
+- Timer: sustained 20 packets/s; sustained 30 packets/s; 1-second burst followed by normal rate; packet gaps; jitter and server scheduling delays.
+- Packet sanity: finite normal coordinates/rotation; NaN/infinity; invalid pitch; large but legal world coordinates.
 
-- Fly, Speed, Timer, Jesus, Spider, Step, HighJump, LongJump, BunnyHop, Strafe.
-- NoFall, Phase, Noclip, AirJump, NoSlow, InventoryMove, ElytraFly, WaterWalk, Blink, InvalidMovement, PositionSpoof and RotationSpoof.
+## Not implemented
 
-### Vehicles and special mechanics
+KillAura, AimAssist, Aimbot, TriggerBot, Hitbox, Criticals, AutoBlock, velocity/antiknockback, backtrack/fakelag/pingspoof, movement physics checks, vehicle checks, full spear validation and server-observable freecam checks remain deferred.
 
-- BoatFly, VehicleFly and EntityFly.
-- Mount-specific movement for boats/ice, horses, camels, Happy Ghasts, Nautilus and Zombie Nautilus.
-- Spear Jab/Charge/Lunge and mounted spear combat.
-- Freecam-related server-observable interaction validation.
+## Acceptance gate
 
-These are not omitted accidentally: they require accurate 1.21.11 movement/combat simulation, special-case handling, packet semantics, and controlled false-positive testing. Registering a class with a planned name but no defensible detection logic would be misleading and unsafe for server moderation.
-
-All deferred configuration flags remain false and are not registered as fake checks. Phase 3 cannot be marked complete until each check has actual implementation, reproducible tests, and live validation.
+Phase 3 cannot be marked complete until every planned category has defensible detection logic, unit tests, real Paper/PacketEvents compilation, controlled legitimate-player test cases and false-positive validation. No production punishments should be enabled during this work.
