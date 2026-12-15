@@ -1,4 +1,13 @@
-# APEX AC — AI Handoff (0.5.2-alpha work-in-progress)
+## 0.5.3-alpha console alert channel
+
+- `AlertService` now routes each `CheckSignal` to the server logger using `ConsoleAlertFormatter`, independently of staff chat enablement and permission checks.
+- Console output is enabled by default (including old `alerts.yml` files, using a default-true fallback).
+- Console has an independent bounded rate limiter (default maximum 60 per player per minute, zero cooldown). Staff alert throttling remains separate.
+- `/apexac alerts test` writes an `ALERT_TEST` console line; `/apexac alerts console on|off` controls console output; status/tab completion were updated.
+- Added `ConsoleAlertFormatterTest` for searchable fields, one-line formatting, unknown ping and test marker.
+- Java 21 compiler is present but Maven is not installed and dependency jars are not cached in this environment; no full Maven build or live Paper test was executed.
+
+# APEX AC — AI Handoff (0.5.3-alpha work-in-progress)
 
 Continue from the **current project ZIP** and preserve the `com.apexac` namespace. Do not use older `dev.apexac` foundation archives.
 
@@ -10,7 +19,7 @@ Continue from the **current project ZIP** and preserve the `com.apexac` namespac
 - Maven
 - The user's server has 11 GB total RAM allocation; it is not a plugin memory target.
 
-## 0.5.2-alpha alert work
+## 0.5.3-alpha alert work
 
 - Staff alerts default to enabled on fresh installs; detection checks still default to disabled until explicitly enabled through `/apexac customize` or YAML.
 - `/apexac alerts status|on|off|test` was added. `on`/`off` persists to `alerts.yml`.
@@ -38,7 +47,7 @@ Continue from the **current project ZIP** and preserve the `com.apexac` namespac
 6. Do not enable punishment or automated setbacks by default.
 7. Return complete files and exact paths; update PROJECT_STATUS.md and phase docs.
 
-## 0.5.2-alpha source changes
+## 0.5.3-alpha source changes
 
 - Added `CustomizeMenu` GUI, `apexac.customize` permission, command/tab completion, module toggles and concrete-check toggles. Permission is rechecked on inventory clicks/drags. Inventory open/close transitions are scheduled on the next tick and verify the same menu is still open. The GUI currently toggles activation only; it does not expose numeric thresholds.
 - Added grouped configuration persistence with staged files and rollback backups.

@@ -6,7 +6,7 @@
 
     <groupId>com.apexac</groupId>
     <artifactId>apex-ac</artifactId>
-    <version>0.5.2-alpha</version>
+    <version>0.5.3-alpha</version>
     <packaging>jar</packaging>
 
     <name>APEX AC</name>

@@ -95,7 +95,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (sender.hasPermission("apexac.checks")) sender.sendMessage(ChatColor.YELLOW + "/apexac checks" + ChatColor.GRAY + " - list implemented checks");
         if (sender.hasPermission("apexac.evidence")) sender.sendMessage(ChatColor.YELLOW + "/apexac evidence <online-player> [limit]" + ChatColor.GRAY + " - recent evidence");
         if (sender.hasPermission("apexac.report")) sender.sendMessage(ChatColor.YELLOW + "/apexac report <online-player> [limit]" + ChatColor.GRAY + " - evidence report");
-        if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts <status|on|off|test>" + ChatColor.GRAY + " - manage and test staff alerts");
+        if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts <status|on|off|test|console on|off>" + ChatColor.GRAY + " - manage staff and console alerts");
         if (sender.hasPermission("apexac.customize")) sender.sendMessage(ChatColor.YELLOW + "/apexac customize" + ChatColor.GRAY + " - open the check configuration GUI");
     }
 
@@ -182,16 +182,23 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
     }
 
     private void alerts(CommandSender sender, String[] args) {
-        if (args.length == 1 || args[1].equalsIgnoreCase("status")) {
-            if (args.length > 2) {
-                sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test>");
-                return;
-            }
+        if (args.length == 1 || (args.length == 2 && args[1].equalsIgnoreCase("status"))) {
             sendAlertStatus(sender);
             return;
         }
+        if (args.length == 3 && args[1].equalsIgnoreCase("console")
+                && (args[2].equalsIgnoreCase("on") || args[2].equalsIgnoreCase("off"))) {
+            boolean enabled = args[2].equalsIgnoreCase("on");
+            if (!plugin.configs().setBooleanAndSave("alerts.yml", "console.enabled", enabled)) {
+                sender.sendMessage(prefix() + ChatColor.RED + "Could not save alerts.yml. Check the console.");
+                return;
+            }
+            sender.sendMessage(prefix() + ChatColor.GREEN + "Console alerts "
+                    + (enabled ? "enabled" : "disabled") + ChatColor.GRAY + " (saved to alerts.yml).");
+            return;
+        }
         if (args.length != 2) {
-            sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test>");
+            sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test|console on|off>");
             return;
         }
         if (args[1].equalsIgnoreCase("on") || args[1].equalsIgnoreCase("off")) {
@@ -206,15 +213,17 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         }
         if (args[1].equalsIgnoreCase("test")) {
             int recipients = plugin.alerts().sendTestAlert();
+            boolean consoleSent = plugin.alerts().areConsoleAlertsEnabled();
             if (recipients == 0) {
-                sender.sendMessage(prefix() + ChatColor.YELLOW
-                        + "No online players currently have the configured staff alert permission.");
+                sender.sendMessage(prefix() + (consoleSent ? ChatColor.GREEN + "Console test logged. " : "")
+                        + ChatColor.YELLOW + "No online players currently have the configured staff alert permission.");
             } else {
-                sender.sendMessage(prefix() + ChatColor.GREEN + "Test alert delivered to " + recipients + " staff member(s).");
+                sender.sendMessage(prefix() + ChatColor.GREEN + "Test alert delivered to " + recipients + " staff member(s)."
+                        + (consoleSent ? ChatColor.GRAY + " Console test logged too." : ""));
             }
             return;
         }
-        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test>");
+        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test|console on|off>");
     }
 
     private void sendAlertStatus(CommandSender sender) {
@@ -231,9 +240,12 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         }).count();
         sender.sendMessage(prefix() + ChatColor.AQUA + "Alert status");
         sender.sendMessage(ChatColor.GRAY + "Staff alerts: " + (enabled ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled"));
+        boolean consoleEnabled = plugin.alerts() != null && plugin.alerts().areConsoleAlertsEnabled();
+        sender.sendMessage(ChatColor.GRAY + "Console alerts: " + (consoleEnabled ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled"));
         sender.sendMessage(ChatColor.GRAY + "Online staff recipients: " + ChatColor.WHITE + recipients);
         sender.sendMessage(ChatColor.GRAY + "Discord alerts: " + (discord ? ChatColor.GREEN + "configured" : ChatColor.RED + "disabled / incomplete"));
-        sender.sendMessage(ChatColor.GRAY + "Use /apexac alerts test to verify staff delivery.");
+        sender.sendMessage(ChatColor.GRAY + "Use /apexac alerts test to verify console and staff delivery.");
+        sender.sendMessage(ChatColor.GRAY + "Use /apexac alerts console <on|off> to control console output.");
     }
 
     private boolean noPermission(CommandSender sender) {
@@ -266,8 +278,12 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             return List.of("on", "off").stream().filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("alerts")) {
-            return List.of("status", "on", "off", "test").stream()
+            return List.of("status", "on", "off", "test", "console").stream()
                     .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("alerts") && args[1].equalsIgnoreCase("console")) {
+            return List.of("on", "off").stream()
+                    .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
         }
         return List.of();
     }

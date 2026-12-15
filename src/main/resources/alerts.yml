@@ -1,6 +1,12 @@
-# Staff alerts are enabled by default. Checks remain disabled until explicitly configured.
+# Staff and console alert channels are independent. Detection checks remain separately configured.
 enabled: true
 staff-permission: apexac.alerts
+console:
+  enabled: true
+  rate-limit:
+    enabled: true
+    max-per-player-per-minute: 60
+    cooldown-ms: 0
 include:
   ping: true
   tps: true
