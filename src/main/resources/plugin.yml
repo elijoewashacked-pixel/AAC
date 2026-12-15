@@ -1,4 +1,4 @@
-name: APEX AC
+name: APEXAC
 version: 0.4.0-alpha
 main: com.apexac.ApexAcPlugin
 api-version: '1.21.11'
