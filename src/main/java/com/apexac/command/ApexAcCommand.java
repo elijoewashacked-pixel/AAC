@@ -3,6 +3,7 @@ package com.apexac.command;
 import com.apexac.ApexAcPlugin;
 import com.apexac.check.DetectionCheck;
 import com.apexac.diagnostics.DiagnosticsService;
+import com.apexac.integration.DiscordWebhookService;
 import com.apexac.util.MessageFormatter;
 import com.apexac.violation.CheckSignal;
 import com.apexac.violation.ViolationSnapshot;
@@ -65,7 +66,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             }
             case "alerts" -> {
                 if (!sender.hasPermission("apexac.alerts")) yield noPermission(sender);
-                sendAlertStatus(sender);
+                alerts(sender, args);
                 yield true;
             }
             default -> {
@@ -83,7 +84,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (sender.hasPermission("apexac.checks")) sender.sendMessage(ChatColor.YELLOW + "/apexac checks" + ChatColor.GRAY + " - list implemented checks");
         if (sender.hasPermission("apexac.evidence")) sender.sendMessage(ChatColor.YELLOW + "/apexac evidence <online-player> [limit]" + ChatColor.GRAY + " - recent evidence");
         if (sender.hasPermission("apexac.report")) sender.sendMessage(ChatColor.YELLOW + "/apexac report <online-player> [limit]" + ChatColor.GRAY + " - evidence report");
-        if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts" + ChatColor.GRAY + " - alert configuration status");
+        if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts <status|on|off|test>" + ChatColor.GRAY + " - manage and test staff alerts");
     }
 
     private void sendInfo(CommandSender sender) {
@@ -168,15 +169,59 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void alerts(CommandSender sender, String[] args) {
+        if (args.length == 1 || args[1].equalsIgnoreCase("status")) {
+            if (args.length > 2) {
+                sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test>");
+                return;
+            }
+            sendAlertStatus(sender);
+            return;
+        }
+        if (args.length != 2) {
+            sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test>");
+            return;
+        }
+        if (args[1].equalsIgnoreCase("on") || args[1].equalsIgnoreCase("off")) {
+            boolean enabled = args[1].equalsIgnoreCase("on");
+            if (!plugin.configs().setBooleanAndSave("alerts.yml", "enabled", enabled)) {
+                sender.sendMessage(prefix() + ChatColor.RED + "Could not save alerts.yml. Check the console.");
+                return;
+            }
+            sender.sendMessage(prefix() + ChatColor.GREEN + "Staff alerts "
+                    + (enabled ? "enabled" : "disabled") + ChatColor.GRAY + " (saved to alerts.yml).");
+            return;
+        }
+        if (args[1].equalsIgnoreCase("test")) {
+            int recipients = plugin.alerts().sendTestAlert();
+            if (recipients == 0) {
+                sender.sendMessage(prefix() + ChatColor.YELLOW
+                        + "No online players currently have the configured staff alert permission.");
+            } else {
+                sender.sendMessage(prefix() + ChatColor.GREEN + "Test alert delivered to " + recipients + " staff member(s).");
+            }
+            return;
+        }
+        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test>");
+    }
+
     private void sendAlertStatus(CommandSender sender) {
-        var cfg = plugin.configs().get("alerts.yml");
-        boolean enabled = cfg != null && cfg.getBoolean("enabled", false);
+        boolean enabled = plugin.alerts() != null && plugin.alerts().areStaffAlertsEnabled();
         var integrations = plugin.configs().get("integrations.yml");
+        String webhookUrl = integrations == null ? "" : integrations.getString("discord.webhook-url", "");
         boolean discord = integrations != null && integrations.getBoolean("discord.enabled", false)
-                && integrations.getBoolean("discord.send-alerts", false);
+                && integrations.getBoolean("discord.send-alerts", false)
+                && DiscordWebhookService.isAllowedWebhook(webhookUrl);
+        long recipients = Bukkit.getOnlinePlayers().stream().filter(player -> {
+            var cfg = plugin.configs().get("alerts.yml");
+            String permission = cfg == null ? "apexac.alerts" : cfg.getString("staff-permission", "apexac.alerts");
+            return player.hasPermission(permission == null || permission.isBlank() ? "apexac.alerts" : permission);
+        }).count();
         sender.sendMessage(prefix() + ChatColor.AQUA + "Alert status");
         sender.sendMessage(ChatColor.GRAY + "Staff alerts: " + (enabled ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled"));
-        sender.sendMessage(ChatColor.GRAY + "Discord alerts: " + (discord ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled"));
+        sender.sendMessage(ChatColor.GRAY + "Online staff recipients: " + ChatColor.WHITE + recipients);
+        sender.sendMessage(ChatColor.GRAY + "Discord alerts: " + (discord ? ChatColor.GREEN + "configured" : ChatColor.RED + "disabled / incomplete"));
+        sender.sendMessage(ChatColor.GRAY + "Use /apexac alerts test to verify staff delivery.");
     }
 
     private boolean noPermission(CommandSender sender) {
@@ -206,6 +251,10 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("debug")) {
             return List.of("on", "off").stream().filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("alerts")) {
+            return List.of("status", "on", "off", "test").stream()
+                    .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }
         return List.of();
     }

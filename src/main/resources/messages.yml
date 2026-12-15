@@ -6,4 +6,4 @@ messages:
   reload-failed: "&cConfiguration reload failed. Check the console for details."
   debug-enabled: "&eDebug mode enabled."
   debug-disabled: "&eDebug mode disabled."
-  usage: "&cUsage: /apexac <info|reload|debug|checks|evidence|alerts>"
+  usage: "&cUsage: /apexac <info|reload|debug|checks|evidence|report|alerts>"

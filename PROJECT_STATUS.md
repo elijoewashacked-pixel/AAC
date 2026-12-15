@@ -1,41 +1,55 @@
 # APEX AC — Master Project Status
 
-**Package:** 0.4.0-alpha source candidate  
+**Package:** 0.5.1-alpha source candidate  
 **Target:** Paper 1.21.11, Java 21, 11 GB total server RAM allocation  
-**Overall state:** Core architecture/admin/evidence foundation is present. The broad Phase 3 detection catalogue and all production verification are incomplete.
+**Overall state:** Core architecture/admin/evidence foundation and seven review-oriented detection checks are present. Alert administration and bounded throttling were improved in 0.5.1-alpha. The planned Phase 3 detection catalogue and production verification remain incomplete.
 
 ## Phase summary
 
 | Phase | State | Notes |
 |---|---|---|
-| 1 — Foundation | Source complete; runtime acceptance pending | Four original batches are present in the normalized source. Full Maven build/live Paper test not run. |
-| 2 — Detection Engine | Source implementation present; integration verification pending | Movement/combat/packet telemetry, violations/evidence, check framework and public API are present. |
-| 3 — Detection Checks | Partial | Three concrete checks implemented; most planned checks are explicitly deferred. |
-| 4 — Mitigation and Administration | Framework present; enforcement intentionally inactive | Alerts, optional Discord, SQLite, command dispatcher, public API. No automatic setbacks; punishment disabled by default. |
-| 5 — Testing and Release | Partial; not production-signed | Pure-core smoke tests run; JUnit/Maven and live server/performance/false-positive tests remain. |
+| 1 — Foundation | Source present; runtime acceptance pending | Normalized project structure, configs, commands and lifecycle. Full Maven/live Paper verification remains required. |
+| 2 — Detection Engine | Source present; integration verification pending | Movement/combat/packet telemetry, optional PacketEvents, violation/evidence pipeline, check framework and public API. |
+| 3 — Detection Checks | Expanded but partial | Seven concrete review-only checks: reach, autoclicker, noswing, multiaura, wallhit, packet-sanity and timer. Most planned checks remain explicitly deferred. |
+| 4 — Mitigation and Administration | Source improved; live integration verification pending | Staff alert toggles/test command, bounded rate limiter, Discord delivery diagnostics, SQLite, commands and punishment configuration. Automatic setbacks/punishments remain disabled by default. |
+| 5 — Testing and Release | Partial; not production-signed | Unit tests added; Maven/JUnit, actual Paper/PacketEvents integration, live false-positive tests and performance profiling still required. |
 
 ## Concrete checks in this package
 
-1. `reach` — conservative server-confirmed-hit range heuristic; disabled by default.
-2. `autoclicker` — experimental attack packet cadence heuristic; disabled by default; review-only.
-3. `packet-sanity` — narrow malformed movement packet check; disabled by default; requires PacketEvents.
+1. `reach` — repeated server-confirmed hit distance outliers; does not use Paper `Player#getPing()` for anti-cheat decisions.
+2. `autoclicker` — experimental attack-attempt packet cadence heuristic, not a modern combat cooldown verdict.
+3. `noswing` — accepted direct PvP hit / arm animation correlation.
+4. `multiaura` — narrow multi-target accepted-hit burst, excluding sword/spear/projectile cases.
+5. `wallhit` — repeated view-ray / precise block occlusion correlation on direct PvP hits.
+6. `packet-sanity` — malformed movement packet values.
+7. `timer` — sustained active movement packet rate.
 
-No other planned check is registered. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
+All seven checks are disabled by default and only emit review evidence. No check cancels gameplay or directly punishes. See `docs/IMPLEMENTED_CHECKS.md`, `docs/DEFERRED_CHECKS.md` and `PHASE3_STATUS.md`.
+
+## 0.5.1-alpha changes
+
+- Added `/apexac alerts status|on|off|test`; on/off persists to `alerts.yml`.
+- New installations have staff alerts enabled by default; checks remain disabled by default. Existing installations can enable alerts with `/apexac alerts on`.
+- Replaced the unbounded per-player alert window map with a bounded 2,048-entry LRU rate limiter and added unit tests.
+- Added explicit Discord HTTP failure logging (rate-limited), strict HTTPS webhook URL validation, and tests for accepted/rejected webhook URL forms.
+- Unregister Bukkit API service registrations on plugin shutdown.
 
 ## Verified in this environment
 
-- Pure Java core classes compiled with Java 21 and custom smoke harness executed successfully.
-- Smoke coverage: movement history wrap/resize, impulse timing and future-tick rejection, teleport windows, combat history order, packet ring overrun/drain, violation accumulation/evidence count, signal bounds, registry saturation and null-safe API calls.
-- Maven POM XML and all 13 resource YAML files parsed; 12 ConfigManager resource files and version references checked for consistency.
-- Final ZIP structure/integrity checked when packaged.
+- Java 21 pure-core and Phase 3 helper smoke tests were executed.
+- Detection-check sources were syntax-compiled against temporary Bukkit/Paper API stubs; this does not verify the real server API linkage.
+- POM XML, YAML resources, plugin descriptor and package structure are checked.
+- Java 21 smoke checks passed for the new alert rate limiter and Discord webhook URL allow-list; changed Bukkit-facing classes passed stub-based syntax/type-flow compilation only.
+- New Paper ray-trace signatures and Player#getPing limitations were checked against Paper 1.21.11 Javadocs.
 
 ## Not verified
 
-- Maven `clean verify` and JUnit execution (Maven/dependency resolution unavailable in this environment).
-- Full compilation against actual Paper/PacketEvents artifacts.
-- Live Paper 1.21.11 startup, PacketEvents runtime, SQLite, Discord or reload/permission tests.
-- MSPT/heap/GC/allocation profiling and false-positive validation on controlled clients.
+- Full Maven `clean verify` and JUnit execution if dependency resolution remains unavailable.
+- Full compilation against actual Paper and PacketEvents artifacts.
+- Live Paper 1.21.11 startup, PacketEvents behavior, SQLite, Discord, reload and permissions.
+- False-positive testing with legitimate clients, competitive PvP and modern spear/vehicle interactions.
+- MSPT/heap/GC/allocation profiling.
 
 ## Release decision
 
-This is an **alpha source package**, not a ready-to-install production JAR and not a fully featured anti-cheat. Do not enable detection checks or enforcement on a live production server until the Maven workflow, Paper runtime, and controlled false-positive tests pass.
+This is an **alpha source package**, not a production-ready anti-cheat. Do not enable punishments or use these checks as sole ban criteria. Phase 3 is still partial; no claims are made for client-private ESP/freecam state or unimplemented movement/vehicle/spear checks.

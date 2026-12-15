@@ -1,6 +1,10 @@
 package com.apexac.check;
 
 import com.apexac.check.impl.AutoClickerCheck;
+import com.apexac.check.impl.MultiAuraCheck;
+import com.apexac.check.impl.NoSwingCheck;
+import com.apexac.check.impl.TimerCheck;
+import com.apexac.check.impl.WallHitCheck;
 import com.apexac.check.impl.PacketSanityCheck;
 import com.apexac.check.impl.ReachCheck;
 import com.apexac.config.ConfigManager;
@@ -22,8 +26,13 @@ public final class CheckBootstrap {
         boolean movementMaster = movementModule && movement != null && movement.getBoolean("enabled", false);
         manager.register(new ReachCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.reach.enabled", false));
         manager.register(new AutoClickerCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.autoclicker.enabled", false));
+        manager.register(new NoSwingCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.noswing.enabled", false));
+        manager.register(new MultiAuraCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.multiaura.enabled", false));
+        manager.register(new WallHitCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.wallhit.enabled", false));
         manager.register(new PacketSanityCheck(pipeline::accept), movementMaster && packetModule
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
+        manager.register(new TimerCheck(pipeline::accept), movementMaster && packetModule
+                && movement.getBoolean("checks.timer.enabled", false));
         return manager;
     }
 
@@ -38,7 +47,12 @@ public final class CheckBootstrap {
         boolean movementMaster = movementModule && movement != null && movement.getBoolean("enabled", false);
         manager.setEnabled("reach", combatMaster && combat.getBoolean("checks.reach.enabled", false));
         manager.setEnabled("autoclicker", combatMaster && combat.getBoolean("checks.autoclicker.enabled", false));
+        manager.setEnabled("noswing", combatMaster && combat.getBoolean("checks.noswing.enabled", false));
+        manager.setEnabled("multiaura", combatMaster && combat.getBoolean("checks.multiaura.enabled", false));
+        manager.setEnabled("wallhit", combatMaster && combat.getBoolean("checks.wallhit.enabled", false));
         manager.setEnabled("packet-sanity", movementMaster && packetModule
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
+        manager.setEnabled("timer", movementMaster && packetModule
+                && movement.getBoolean("checks.timer.enabled", false));
     }
 }

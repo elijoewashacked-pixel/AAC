@@ -6,7 +6,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
-import java.util.logging.Level;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
 /** Async Discord webhook sender with strict host allow-list and short payloads. */
@@ -14,6 +14,7 @@ public final class DiscordWebhookService {
     private final HttpClient client;
     private final Logger logger;
     private final Duration timeout;
+    private final AtomicLong lastFailureWarningMillis = new AtomicLong();
 
     public DiscordWebhookService(Logger logger, int timeoutSeconds) {
         this.logger = logger;
@@ -27,6 +28,7 @@ public final class DiscordWebhookService {
 
     public CompletableFuture<Boolean> send(String webhookUrl, String username, String content) {
         if (!isAllowedWebhook(webhookUrl) || content == null || content.isBlank()) {
+            warnFailure("Discord alerts are enabled but the webhook URL or message is invalid; delivery skipped.");
             return CompletableFuture.completedFuture(false);
         }
         StringBuilder payload = new StringBuilder(256);
@@ -44,22 +46,45 @@ public final class DiscordWebhookService {
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();
-        return client.sendAsync(request, HttpResponse.BodyHandlers.discarding())
-                .thenApply(response -> response.statusCode() >= 200 && response.statusCode() < 300)
-                .exceptionally(ex -> {
-                    logger.log(Level.FINE, "Discord webhook delivery failed.", ex);
-                    return false;
-                });
+        try {
+            return client.sendAsync(request, HttpResponse.BodyHandlers.discarding())
+                    .thenApply(response -> {
+                        int status = response.statusCode();
+                        boolean success = status >= 200 && status < 300;
+                        if (!success) warnFailure("Discord webhook returned HTTP " + status + "; check the webhook and Discord response.");
+                        return success;
+                    })
+                    .exceptionally(ex -> {
+                        warnFailure("Discord webhook delivery failed: " + ex.getClass().getSimpleName());
+                        return false;
+                    });
+        } catch (RuntimeException ex) {
+            warnFailure("Discord webhook request could not be submitted: " + ex.getClass().getSimpleName());
+            return CompletableFuture.completedFuture(false);
+        }
     }
 
-    private static boolean isAllowedWebhook(String value) {
+    private void warnFailure(String message) {
+        long now = System.currentTimeMillis();
+        long previous = lastFailureWarningMillis.get();
+        if (now - previous >= 60_000L && lastFailureWarningMillis.compareAndSet(previous, now)) {
+            logger.warning(message + " (further Discord warnings are rate-limited to once per minute)");
+        }
+    }
+
+    public static boolean isAllowedWebhook(String value) {
         if (value == null || value.length() > 500) return false;
         try {
             URI uri = URI.create(value);
             String host = uri.getHost();
+            String[] path = uri.getPath() == null ? new String[0] : uri.getPath().split("/");
+            boolean webhookPath = path.length == 5 && path[1].equals("api") && path[2].equals("webhooks")
+                    && path[3].matches("[0-9]+") && !path[4].isBlank();
             return "https".equalsIgnoreCase(uri.getScheme()) && host != null
+                    && uri.getUserInfo() == null && uri.getFragment() == null
+                    && (uri.getPort() == -1 || uri.getPort() == 443)
                     && (host.equalsIgnoreCase("discord.com") || host.equalsIgnoreCase("discordapp.com"))
-                    && uri.getPath() != null && uri.getPath().startsWith("/api/webhooks/");
+                    && webhookPath;
         } catch (IllegalArgumentException ex) { return false; }
     }
 

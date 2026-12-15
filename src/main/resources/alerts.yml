@@ -1,5 +1,5 @@
-# Staff alerts are opt-in; a check must be enabled before it can emit evidence.
-enabled: false
+# Staff alerts are enabled by default. Checks remain disabled until explicitly configured.
+enabled: true
 staff-permission: apexac.alerts
 include:
   ping: true

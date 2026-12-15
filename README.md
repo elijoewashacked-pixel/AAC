@@ -1,8 +1,8 @@
-# APEX AC — 0.4.0-alpha
+# APEX AC — 0.5.1-alpha
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
-> **Status: alpha source release candidate, not a production-ready full-coverage anti-cheat.** Three concrete checks are implemented. Most planned combat, movement, vehicle, spear, and freecam checks remain explicitly deferred; their configuration switches are disabled and do not imply functionality.
+> **Status: alpha source release candidate, not a production-ready full-coverage anti-cheat.** Seven concrete, review-only checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, and `timer`. Most planned combat, movement, vehicle, spear, and freecam checks remain explicitly deferred; their configuration switches are disabled and do not imply functionality.
 
 ## Requirements
 
@@ -31,14 +31,18 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 | `reach` | Combat | Conservative server-confirmed-hit distance heuristic. Excludes projectile, vehicle, and spear cases; not a full lag-compensated reach simulator. |
 | `autoclicker` | Combat | Experimental high-rate packet cadence heuristic. Review evidence only; not proof of automation. Requires PacketEvents. |
 | `packet-sanity` | Packet/movement | Checks non-finite and out-of-range movement packet values and invalid pitch values. Requires PacketEvents. |
+| `noswing` | Combat | Correlates accepted direct PvP hits with server-observed arm-swing events; review-only. |
+| `multiaura` | Combat | Corroborative burst of accepted hits on several distinct players in a short server-tick window; excludes common area-hit cases. |
+| `wallhit` | Combat | Repeated direct-hit/view-ray correlation with a precise block ray trace finding an obstruction first; review-only and conservative. |
+| `timer` | Movement/packets | Experimental sustained active movement-packet arrival-rate heuristic. Requires PacketEvents. |
 
-All three checks are **disabled by default**. They never cancel attacks or packets and do not directly punish players.
+All seven registered checks are **disabled by default**. They never cancel attacks or packets and do not directly punish players.
 
 ### Review and administration
 
 - Bounded violation scores with configurable half-life and bounded recent signals.
 - In-memory evidence plus asynchronous SQLite persistence (single writer, bounded queue, retention cleanup).
-- Staff alerts with per-player cooldown and per-minute limits.
+- Staff alerts enabled by default on new installs, with persistent `/apexac alerts on|off|status` controls, a `/apexac alerts test` delivery check, and bounded per-player cooldown/per-minute limits.
 - Optional asynchronous Discord webhook alerts. Webhook URLs are restricted to Discord HTTPS webhook endpoints; alerts explicitly disable `@everyone`/role mentions.
 - Configurable punishment command dispatcher, disabled by default, requiring confidence, total VL, and multiple distinct checks unless configured otherwise. Default command list is empty.
 - Public Bukkit service API (`ApexAcAPI`) for check registration, custom signal submission, and telemetry/evidence snapshots.
@@ -52,16 +56,16 @@ From the directory containing `pom.xml`:
 mvn --batch-mode -U clean verify
 ```
 
-The expected shaded plugin JAR is `target/apex-ac-0.4.0-alpha.jar`. Paper API and PacketEvents are `provided`; SQLite JDBC is shaded into the plugin. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
+The expected shaded plugin JAR is `target/apex-ac-0.5.1-alpha.jar`. Paper API and PacketEvents are `provided`; SQLite JDBC is shaded into the plugin. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
 
 ## Install and first boot
 
 1. Build the JAR using JDK 21 and Maven.
 2. Back up the server and test on a separate Paper 1.21.11 instance first.
-3. Install `apex-ac-0.4.0-alpha.jar` in `plugins/`.
+3. Install `apex-ac-0.5.1-alpha.jar` in `plugins/`.
 4. For packet-dependent telemetry/checks, also install a PacketEvents build compatible with Minecraft 1.21.11.
 5. Start the test server and review the console. Confirm SQLite initialization and whether PacketEvents was detected.
-6. Review `plugins/APEX AC/` configuration files. Back up this directory before upgrading.
+6. Review `plugins/APEXAC/` configuration files. Back up this directory before upgrading.
 
 Do not enable checks until you've reviewed their limitations and tested them on a replica server.
 
@@ -69,27 +73,27 @@ Do not enable checks until you've reviewed their limitations and tested them on 
 
 Checks have layered master switches. All relevant switches must be true.
 
-**Reach and AutoClicker** require:
+**Reach, AutoClicker, NoSwing, MultiAura, and WallHit** require:
 
 - `checks.yml`: `modules.combat.enabled: true`
 - `combat.yml`: `enabled: true`
-- `combat.yml`: `checks.reach.enabled: true` and/or `checks.autoclicker.enabled: true`
+- `combat.yml`: enable the individual switches for the desired checks: `checks.reach.enabled`, `checks.autoclicker.enabled`, `checks.noswing.enabled`, `checks.multiaura.enabled`, and/or `checks.wallhit.enabled`
 
-AutoClicker additionally requires PacketEvents to be installed and active.
+AutoClicker additionally requires PacketEvents to be installed and active. NoSwing, MultiAura, and WallHit use Bukkit/Paper events and do not require PacketEvents.
 
-**Packet Sanity** requires:
+**Packet Sanity and Timer** require:
 
 - `checks.yml`: `modules.movement.enabled: true`
 - `checks.yml`: `modules.packets.enabled: true`
 - `movement.yml`: `enabled: true`
-- `movement.yml`: `checks.packet-sanity.enabled: true`
+- `movement.yml`: enable `checks.packet-sanity.enabled: true` and/or `checks.timer.enabled: true`
 - PacketEvents installed and active.
 
-The other listed check keys are placeholders for future checks and do not register or activate detection logic. Debug file/logging sub-options not described as active are also reserved scaffolding.
+The remaining listed check keys are placeholders for future checks and do not register or activate detection logic. `checks.noswing`, `checks.multiaura`, and `checks.wallhit` are in `combat.yml`; `checks.timer` is in `movement.yml`. Debug file/logging sub-options not described as active are also reserved scaffolding.
 
 ## Commands and permissions
 
-`/apexac <info|reload|debug|checks|evidence|alerts>`
+`/apexac <info|reload|debug|checks|evidence|report|alerts>`
 
 | Command | Permission | Purpose |
 |---|---|---|
@@ -99,7 +103,9 @@ The other listed check keys are placeholders for future checks and do not regist
 | `/apexac checks` | `apexac.checks` | Lists registered concrete checks and enabled state. |
 | `/apexac evidence <online-player> [limit]` | `apexac.evidence` | Shows recent in-memory evidence for an online player (1–20 entries). |
 | `/apexac report <online-player> [limit]` | `apexac.report` | Evidence-report alias. |
-| `/apexac alerts` | `apexac.alerts` | Shows staff/Discord alert configuration state. |
+| `/apexac alerts status` | `apexac.alerts` | Shows staff/Discord alert state and online staff recipient count. |
+| `/apexac alerts on` / `off` | `apexac.alerts` | Enables/disables staff alerts and saves the setting to `alerts.yml`. |
+| `/apexac alerts test` | `apexac.alerts` | Sends a test message to online players with the configured staff permission. |
 
 `apexac.admin` inherits all administrative child permissions. `apexac.exempt` exempts a player from the future punishment dispatcher. Commands support separately granted child permissions too.
 
@@ -114,7 +120,7 @@ The other listed check keys are placeholders for future checks and do not regist
 | `vehicles.yml` | Vehicle check scaffold; no vehicle detection is implemented. |
 | `mitigation.yml` | Review/mitigation policy scaffold; no automatic setbacks or cancellations are applied. |
 | `punishments.yml` | Enforcement policy and command templates; disabled by default, with no default commands. |
-| `alerts.yml` | Staff alert settings and rate limits; disabled by default. |
+| `alerts.yml` | Staff alert settings and rate limits; enabled by default on new installations. |
 | `messages.yml` | Command prefix/messages; legacy `&` colors are translated. |
 | `database.yml` | SQLite file, bounded write queue, WAL/busy timeout and retention. |
 | `integrations.yml` | PacketEvents and Discord webhook settings. |
@@ -140,7 +146,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - The Reach check is heuristic and not a full rewind/target-history model. It remains disabled by default.
 - AutoClicker cadence is a weak statistical signal and can be affected by packet jitter, input hardware, and server scheduling. It remains disabled by default and is review-only.
 - Packet Sanity validates a narrow set of malformed values. It is not a general movement anti-cheat.
-- No KillAura, AimAssist, Aimbot, TriggerBot, Criticals, NoSwing, Velocity, AntiKnockback, Backtrack, FakeLag, PingSpoof, Fly, Speed, Timer, NoFall, Phase, vehicle, spear, or freecam check is implemented in this alpha.
+- No KillAura, AimAssist, Aimbot, TriggerBot, Hitbox, Criticals, AutoBlock, Velocity, AntiKnockback, Backtrack, FakeLag, PingSpoof, Fly, Speed, NoFall, Phase, vehicle, spear, or freecam check is implemented in this alpha. NoSwing, MultiAura, WallHit and Timer are implemented as narrow review signals; they are not broad coverage checks.
 - The server cannot directly read a modified client's private freecam camera coordinates. Any future freecam-related logic must validate server-observable interactions only.
 - Spear Jab/Charge/Lunge and mounted spear combat require separate verified models; the current Reach check excludes spear items.
 - Mitigation policy is currently non-operative. There are no automatic setbacks or interaction cancellations.
@@ -156,3 +162,10 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - Live Paper 1.21.11 startup, PacketEvents integration, SQLite runtime, Discord delivery, MSPT/GC profiling, false-positive study: **not run**.
 
 Treat this as an **alpha source package**. The 25-batch source/acceptance breakdown is in `docs/PHASE_COMPLETION_MATRIX.md`. Run the included GitHub Actions build and then test on an isolated Paper 1.21.11 server before any production use.
+
+
+## Phase 3 implementation status
+
+This release registers seven concrete review-oriented checks: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, and `timer`. They are all disabled by default. The remaining roadmap checks are explicitly deferred; no placeholder check is advertised as functional. `wallhit` uses Paper ray tracing against precise collision shapes and is still a corroborative signal, not a punishment basis.
+
+Paper documents that `Player#getPing()` is an application-layer estimate and must not be used for anti-cheat decisions. Reach therefore does not use it as a latency allowance. See `docs/PHASE3_OBSERVABILITY.md` for the limits of ESP/TriggerBot observability, modern combat timing, and test design.

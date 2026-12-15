@@ -36,9 +36,11 @@ public final class CombatTrackerListener implements Listener {
     public void onSwing(PlayerAnimationEvent event) {
         if (event.getAnimationType() != PlayerAnimationType.ARM_SWING) return;
         Player player = event.getPlayer();
-        tracking.record(player.getUniqueId(), new CombatAction(
+        CombatAction action = new CombatAction(
                 CombatActionType.SWING, Bukkit.getCurrentTick(), System.nanoTime(), null, -1,
-                player.getInventory().getItemInMainHand().getType().name(), -1.0, false));
+                player.getInventory().getItemInMainHand().getType().name(), -1.0, false);
+        tracking.record(player.getUniqueId(), action);
+        checkManager.onSwing(player, action);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

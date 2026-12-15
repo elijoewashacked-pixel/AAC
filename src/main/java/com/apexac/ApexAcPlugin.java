@@ -45,6 +45,7 @@ public final class ApexAcPlugin extends JavaPlugin {
     private PacketObservationService packetObservationService;
     private PacketEventsBridge packetEventsBridge;
     private PacketDrainTask packetDrainTask;
+    private boolean packetIntegrationAvailable;
     private ViolationEngine violationEngine;
     private DatabaseManager databaseManager;
     private EvidenceService evidenceService;
@@ -148,8 +149,14 @@ public final class ApexAcPlugin extends JavaPlugin {
         }
         packetEventsBridge = new PacketEventsBridge(this, packetObservationService);
         if (packetEventsBridge.start()) {
+            packetIntegrationAvailable = true;
             packetDrainTask = new PacketDrainTask(this, packetObservationService, checkManager);
             packetDrainTask.start();
+            // Packet-backed checks are enabled only after the adapter is actually running.
+            CheckBootstrap.applyEnabledStates(checkManager, configManager);
+        } else {
+            packetIntegrationAvailable = false;
+            applyPacketDependencyGate();
         }
     }
 
@@ -166,8 +173,11 @@ public final class ApexAcPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // Remove the public service registration even when startup aborts part-way through.
+        getServer().getServicesManager().unregisterAll(this);
         if (packetDrainTask != null) packetDrainTask.stop();
         if (packetEventsBridge != null) packetEventsBridge.stop();
+        packetIntegrationAvailable = false;
         if (databaseManager != null) databaseManager.close();
         if (packetObservationService != null) packetObservationService.clearAll();
         if (combatTrackingService != null) combatTrackingService.clearAll();
@@ -193,7 +203,17 @@ public final class ApexAcPlugin extends JavaPlugin {
             mitigationPolicy.setMitigationActive(cfg != null && cfg.getBoolean("enabled", false));
             if (cfg != null) mitigationPolicy.setActivationThreshold(cfg.getDouble("activation-threshold", 10.0));
         }
-        if (checkManager != null) CheckBootstrap.applyEnabledStates(checkManager, configManager);
+        if (checkManager != null) {
+            CheckBootstrap.applyEnabledStates(checkManager, configManager);
+            applyPacketDependencyGate();
+        }
+    }
+
+    private void applyPacketDependencyGate() {
+        if (checkManager == null || packetIntegrationAvailable) return;
+        checkManager.setEnabled("autoclicker", false);
+        checkManager.setEnabled("packet-sanity", false);
+        checkManager.setEnabled("timer", false);
     }
 
     public ConfigManager configs() { return configManager; }

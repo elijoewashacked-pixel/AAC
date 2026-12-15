@@ -1,27 +1,27 @@
-# Deferred Detection Checks
+# Deferred Detection Checks — 0.5.1-alpha
 
-The configuration scaffold intentionally lists future checks, but the following are **not implemented or registered**. Their config keys are inert while false.
+The following configuration switches are scaffolding only. They remain false and are **not registered** by `CheckBootstrap`. Do not describe them as implemented.
 
 ## Combat
 
-- KillAura, MultiAura, AimAssist, Aimbot, TriggerBot, Hitbox, Criticals, NoSwing, AutoBlock.
-- Velocity, AntiKnockback, Backtrack, FakeLag, PingSpoof, FastAttack, NoCooldown, WallHit, InvalidInteract.
-- ProjectileAim, AutoTotem, AutoPotion.
+- KillAura, AimAssist, Aimbot, TriggerBot, Hitbox, Criticals, AutoBlock.
+- Velocity, AntiKnockback, Backtrack, FakeLag, PingSpoof, FastAttack, NoCooldown.
+- InvalidInteract, ProjectileAim, AutoTotem, AutoPotion.
 
 ## Movement
 
-- Fly, Speed, Timer, Jesus, Spider, Step, HighJump, LongJump, BunnyHop, Strafe.
+- Fly, Speed, Jesus, Spider, Step, HighJump, LongJump, BunnyHop, Strafe.
 - NoFall, Phase, Noclip, AirJump, NoSlow, InventoryMove, ElytraFly, WaterWalk, Blink, InvalidMovement, PositionSpoof, RotationSpoof.
 
-## Vehicles and special behavior
+## Vehicles and special mechanics
 
-- BoatFly, VehicleFly, EntityFly.
-- Mount-specific physics for boats on ice, horses, camels, Happy Ghasts, Nautilus and Zombie Nautilus.
+- BoatFly, VehicleFly and EntityFly.
+- Mount-specific simulation for boats/ice boats, horses, camels, Happy Ghasts, Nautilus and Zombie Nautilus.
 - Spear Jab/Charge/Lunge and mounted spear combat.
-- Freecam-related interaction validation.
+- Freecam-related server-observable interaction validation.
 
-## Why these are deferred
+## Why these remain deferred
 
-A robust implementation needs exact target-version mechanics, a server-observable state model, latency/TPS/collision/environment exemptions, packet semantics where appropriate, controlled legitimate-player scenarios, repeatable cheat test scenarios, and regression tests. Adding a class with a familiar check ID but no defensible detection logic would falsely imply capability and could lead to unjustified flags or punishments.
+These checks need a verified 1.21.11 movement/combat simulator, carefully correlated packet and event histories, environmental and collision exclusions, reproducible legitimate-player scenarios, and controlled false-positive testing. A simplistic single-threshold implementation would misclassify ordinary gameplay.
 
-The package does not claim detection of client-private camera coordinates. Freecam can only be approached through server-observable interaction validation.
+The server cannot directly observe a client's private ESP overlay or freecam camera coordinates. It can only validate server-observable interactions and other consequences. TriggerBot automation is also not directly observable; the server can correlate view/attack packet timing and accepted hits, but timing alone is not reliable proof.

@@ -23,6 +23,12 @@ public final class CheckManager {
         checks.add(check);
     }
 
+    public void onSwing(Player player, CombatAction action) {
+        for (DetectionCheck check : checks) {
+            if (check.isEnabled()) check.onSwing(player, action);
+        }
+    }
+
     public void onConfirmedHit(Player attacker, Entity target, CombatAction action) {
         for (DetectionCheck check : checks) {
             if (check.isEnabled()) check.onConfirmedHit(attacker, target, action);
@@ -52,6 +58,7 @@ public final class CheckManager {
     }
 
     public void clear() {
+        for (DetectionCheck check : checks) check.clear();
         checks.clear();
     }
 }

@@ -17,7 +17,7 @@ mvn --batch-mode -U clean verify
 Expected output artifact:
 
 ```text
-target/apex-ac-0.4.0-alpha.jar
+target/apex-ac-0.5.1-alpha.jar
 ```
 
 The JAR should include SQLite JDBC and the project's classes/resources. Paper API and PacketEvents remain provided by the server/plugin dependency and should not be shaded into APEX AC.

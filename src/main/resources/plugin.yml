@@ -1,5 +1,5 @@
 name: APEXAC
-version: 0.4.0-alpha
+version: 0.5.1-alpha
 main: com.apexac.ApexAcPlugin
 api-version: '1.21.11'
 author: APEX AC Team
@@ -9,7 +9,7 @@ softdepend: [PacketEvents]
 commands:
   apexac:
     description: Main APEX AC administration command.
-    usage: /apexac <info|reload|debug|checks|evidence|alerts>
+    usage: /apexac <info|reload|debug|checks|evidence|report|alerts>
 
 permissions:
   apexac.admin:

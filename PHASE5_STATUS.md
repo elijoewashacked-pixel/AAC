@@ -2,6 +2,11 @@
 
 **Status: static/core checks performed; production verification incomplete.**
 
+## 0.5.1-alpha additions
+
+- Added four JUnit tests for alert rate limiting, cooldown, per-minute cap, player isolation/cleanup and bounded memory.
+- Full Maven/JUnit execution is still pending because Maven is not installed in the current build environment.
+
 ## Completed in this environment
 
 - Java 21 compilation of pure Java core and registry classes.
@@ -26,4 +31,4 @@
 
 ## Release decision
 
-The project is packaged as **0.4.0-alpha source**, not a production JAR. It is not approved for automatic enforcement. Do not call Phase 5 complete until the Maven workflow passes and live-server/performance/false-positive testing has been recorded.
+The project is packaged as **0.5.1-alpha source**, not a production JAR. It is not approved for automatic enforcement. Do not call Phase 5 complete until the Maven workflow passes and live-server/performance/false-positive testing has been recorded.

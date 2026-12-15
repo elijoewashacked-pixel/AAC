@@ -13,17 +13,17 @@ This matrix separates **source implementation** from **acceptance testing**. A b
 | 7 | PacketEvents integration | Present, optional | Full compile and live PacketEvents test pending |
 | 8 | Violation and evidence engine | Present | JUnit and SQLite runtime tests pending |
 | 9 | Detection framework and API | Present | Full Paper integration test pending |
-| 10 | Combat I: KillAura, MultiAura, AimAssist, Aimbot | Deferred | Not implemented |
-| 11 | Combat II: TriggerBot, AutoClicker, FastAttack, NoCooldown, NoSwing | AutoClicker only | AutoClicker experimental/review-only; others deferred |
-| 12 | Combat III: Reach, Hitbox, InvalidInteract, WallHit, AutoBlock | Reach only | Reach heuristic/review-only; others deferred |
+| 10 | Combat I: KillAura, MultiAura, AimAssist, Aimbot | MultiAura only | KillAura/AimAssist/Aimbot deferred; MultiAura is a narrow corroborative review signal |
+| 11 | Combat II: TriggerBot, AutoClicker, FastAttack, NoCooldown, NoSwing | AutoClicker and NoSwing | AutoClicker experimental/review-only; TriggerBot/FastAttack/NoCooldown deferred |
+| 12 | Combat III: Reach, Hitbox, InvalidInteract, WallHit, AutoBlock | Reach and WallHit | Both heuristic/review-only; Hitbox/InvalidInteract/AutoBlock deferred |
 | 13 | Combat IV: Criticals, Velocity, AntiKnockback, Backtrack, FakeLag, PingSpoof | Deferred | Not implemented |
 | 14 | Combat V: ProjectileAim, AutoTotem, AutoPotion | Deferred | Not implemented |
-| 15 | Movement I: Fly, Speed, Timer, InvalidMovement, PositionSpoof | Packet Sanity only | Narrow packet sanity/review-only; others deferred |
+| 15 | Movement I: Fly, Speed, Timer, InvalidMovement, PositionSpoof | Timer and Packet Sanity | Both narrow packet review signals; Fly/Speed/InvalidMovement/PositionSpoof deferred |
 | 16 | Movement II: Jesus, Spider, Step, HighJump, LongJump, BunnyHop, Strafe | Deferred | Not implemented |
 | 17 | Movement III: NoFall, Phase, Noclip, AirJump, NoSlow, InventoryMove, ElytraFly, WaterWalk, Blink, RotationSpoof | Deferred | Not implemented |
 | 18 | Vehicles, spear mechanics and freecam-related validation | Telemetry groundwork only | Detection deferred |
 | 19 | Safe mitigation | Policy/config framework present | No automatic setbacks or action cancellation |
-| 20 | Alerts and staff administration | Alerts, reports/evidence, command permissions present | Live command/permission testing pending |
+| 20 | Alerts and staff administration | Persistent alert toggles/test command, bounded rate limiting, Discord delivery diagnostics, reports/evidence and permissions present | Live command/permission/Discord testing pending |
 | 21 | Punishment system | Configurable dispatcher present | Disabled by default; no default commands; live tests pending |
 | 22 | Integrations and API | SQLite, Discord, PacketEvents and Bukkit service API present | Live integration tests pending |
 | 23 | Detection validation | Smoke tests and unit-test sources present | Controlled client corpus/false-positive study not run |
@@ -32,13 +32,17 @@ This matrix separates **source implementation** from **acceptance testing**. A b
 
 ## Current concrete checks
 
-Only three checks are registered in `CheckBootstrap`:
+Seven checks are registered in `CheckBootstrap`:
 
 - `reach`
 - `autoclicker`
+- `noswing`
+- `multiaura`
+- `wallhit`
 - `packet-sanity`
+- `timer`
 
-All three are disabled by default. The remaining names in configuration files are scaffolding only and do not represent implemented checks.
+All seven are disabled by default and emit review evidence only. Remaining names in configuration files are scaffolding only and do not represent implemented checks. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md` for exact scope.
 
 ## What is needed to close the project
 

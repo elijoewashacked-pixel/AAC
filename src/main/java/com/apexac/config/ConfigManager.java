@@ -9,6 +9,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -71,6 +74,39 @@ public final class ConfigManager {
     }
 
     public boolean reloadAll() { return loadAll(); }
+
+    /** Persists a boolean setting for a known bundled configuration file. */
+    public synchronized boolean setBooleanAndSave(String fileName, String path, boolean value) {
+        if (fileName == null || !CONFIG_FILES.contains(fileName) || path == null || path.isBlank()) return false;
+        FileConfiguration config = loadedConfigs.get(fileName);
+        if (config == null) return false;
+        Object previous = config.get(path);
+        config.set(path, value);
+        Path root = plugin.getDataFolder().toPath().toAbsolutePath().normalize();
+        Path target = root.resolve(fileName).normalize();
+        Path temporary = null;
+        try {
+            Files.createDirectories(root);
+            if (!target.startsWith(root)) throw new IOException("Configuration path escaped the plugin data folder.");
+            temporary = Files.createTempFile(root, ".apexac-config-", ".tmp");
+            config.save(temporary.toFile());
+            try {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
+        } catch (IOException ex) {
+            config.set(path, previous);
+            plugin.getLogger().log(Level.SEVERE, "Could not save " + fileName + " setting " + path + ".", ex);
+            return false;
+        } finally {
+            if (temporary != null) {
+                try { Files.deleteIfExists(temporary); }
+                catch (IOException ex) { plugin.getLogger().log(Level.FINE, "Could not remove temporary configuration file.", ex); }
+            }
+        }
+    }
 
     public FileConfiguration get(String fileName) {
         return fileName == null ? null : loadedConfigs.get(fileName);
