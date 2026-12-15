@@ -156,7 +156,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         for (DetectionCheck check : checks) {
             ChatColor state = check.isEnabled() ? ChatColor.GREEN : ChatColor.GRAY;
             var metric = runtime.get(check.id());
-            long callbacks = metric == null ? 0L : metric.swingEvents() + metric.hitEvents() + metric.packetEvents();
+            long callbacks = metric == null ? 0L : metric.swingEvents() + metric.hitEvents() + metric.packetEvents() + metric.movementEvents();
             long failures = metric == null ? 0L : metric.failures();
             sender.sendMessage(state + check.id() + ChatColor.DARK_GRAY + " [" + check.category().name() + "] "
                     + (check.isEnabled() ? "enabled" : "disabled") + ChatColor.GRAY

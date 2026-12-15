@@ -6,6 +6,8 @@ import com.apexac.check.impl.NoSwingCheck;
 import com.apexac.check.impl.TimerCheck;
 import com.apexac.check.impl.WallHitCheck;
 import com.apexac.check.impl.PacketSanityCheck;
+import com.apexac.check.impl.SpeedCheck;
+import com.apexac.check.impl.FlyCheck;
 import com.apexac.check.impl.ReachCheck;
 import com.apexac.config.ConfigManager;
 import com.apexac.violation.ViolationPipeline;
@@ -39,6 +41,10 @@ public final class CheckBootstrap {
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
         manager.register(new TimerCheck(pipeline::accept), movementMaster && packetModule
                 && movement.getBoolean("checks.timer.enabled", false));
+        manager.register(new SpeedCheck(pipeline::accept), movementMaster
+                && movement.getBoolean("checks.speed.enabled", false));
+        manager.register(new FlyCheck(pipeline::accept), movementMaster
+                && movement.getBoolean("checks.fly.enabled", false));
         return manager;
     }
 
@@ -61,5 +67,7 @@ public final class CheckBootstrap {
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
         manager.setEnabled("timer", movementMaster && packetModule
                 && movement.getBoolean("checks.timer.enabled", false));
+        manager.setEnabled("speed", movementMaster && movement.getBoolean("checks.speed.enabled", false));
+        manager.setEnabled("fly", movementMaster && movement.getBoolean("checks.fly.enabled", false));
     }
 }

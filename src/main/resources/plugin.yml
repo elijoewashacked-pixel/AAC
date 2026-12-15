@@ -1,10 +1,10 @@
 name: APEXAC
-version: 0.5.4-alpha
+version: 0.5.5-alpha
 main: com.apexac.ApexAcPlugin
 api-version: '1.21.11'
 author: APEX AC Team
 description: Review-first Minecraft Paper anti-cheat with bounded telemetry and evidence.
-softdepend: [PacketEvents]
+softdepend: [ProtocolLib, ProtocolSupport, ViaVersion, ViaBackwards, ViaRewind, Geyser-Spigot]
 
 commands:
   apexac:

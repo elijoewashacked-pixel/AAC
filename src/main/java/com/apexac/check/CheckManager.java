@@ -2,6 +2,7 @@ package com.apexac.check;
 
 import com.apexac.combat.CombatAction;
 import com.apexac.packet.PacketSample;
+import com.apexac.movement.MovementStateSnapshot;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
@@ -61,6 +62,15 @@ public final class CheckManager {
         }
     }
 
+    public void onMovement(Player player, MovementStateSnapshot previous, MovementStateSnapshot current) {
+        for (DetectionCheck check : checks) if (check.isEnabled() && check.handlesMovement()) {
+            CheckStats metric = stats.get(check.id());
+            metric.movements.increment();
+            try { check.onMovement(player, previous, current); metric.successes.increment(); metric.lastCallMillis = System.currentTimeMillis(); }
+            catch (RuntimeException ex) { disableAfterFailure(check, metric, ex); }
+        }
+    }
+
     public void onQuit(UUID playerId) {
         for (DetectionCheck check : checks) {
             try { check.onQuit(playerId); }
@@ -87,7 +97,7 @@ public final class CheckManager {
             CheckStats metric = stats.get(check.id());
             if (metric == null) continue;
             result.add(new RuntimeSnapshot(check.id(), check.isEnabled(), metric.swings.sum(), metric.hits.sum(),
-                    metric.packets.sum(), metric.successes.sum(), metric.failures.sum(), metric.lastCallMillis));
+                    metric.packets.sum(), metric.movements.sum(), metric.successes.sum(), metric.failures.sum(), metric.lastCallMillis));
         }
         return List.copyOf(result);
     }
@@ -104,12 +114,13 @@ public final class CheckManager {
     }
 
     public record RuntimeSnapshot(String checkId, boolean enabled, long swingEvents, long hitEvents,
-                                  long packetEvents, long successfulCalls, long failures, long lastCallMillis) { }
+                                  long packetEvents, long movementEvents, long successfulCalls, long failures, long lastCallMillis) { }
 
     private static final class CheckStats {
         private final LongAdder swings = new LongAdder();
         private final LongAdder hits = new LongAdder();
         private final LongAdder packets = new LongAdder();
+        private final LongAdder movements = new LongAdder();
         private final LongAdder successes = new LongAdder();
         private final LongAdder failures = new LongAdder();
         private final AtomicBoolean failureLogged = new AtomicBoolean();

@@ -1,0 +1,50 @@
+package com.apexac.check;
+
+import com.apexac.check.impl.AutoClickerCheck;
+import com.apexac.check.impl.MultiAuraCheck;
+import com.apexac.check.impl.NoSwingCheck;
+import com.apexac.check.impl.PacketSanityCheck;
+import com.apexac.check.impl.ReachCheck;
+import com.apexac.check.impl.TimerCheck;
+import com.apexac.check.impl.WallHitCheck;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CheckCapabilityTest {
+    @Test
+    void concreteChecksDeclareOnlyTheEventsTheyConsume() {
+        var sink = (java.util.function.Consumer<com.apexac.violation.CheckSignal>) signal -> { };
+        var reach = new ReachCheck(sink);
+        assertTrue(reach.handlesConfirmedHit());
+        assertFalse(reach.handlesSwing());
+        assertFalse(reach.handlesPacket());
+
+        var autoclicker = new AutoClickerCheck(sink);
+        assertTrue(autoclicker.handlesPacket());
+        assertFalse(autoclicker.handlesSwing());
+        assertFalse(autoclicker.handlesConfirmedHit());
+
+        var noSwing = new NoSwingCheck(sink);
+        assertTrue(noSwing.handlesSwing());
+        assertTrue(noSwing.handlesConfirmedHit());
+        assertFalse(noSwing.handlesPacket());
+
+        var multiAura = new MultiAuraCheck(sink);
+        assertTrue(multiAura.handlesConfirmedHit());
+        assertFalse(multiAura.handlesPacket());
+
+        var wallHit = new WallHitCheck(sink);
+        assertTrue(wallHit.handlesConfirmedHit());
+        assertFalse(wallHit.handlesPacket());
+
+        var packetSanity = new PacketSanityCheck(sink);
+        assertTrue(packetSanity.handlesPacket());
+        assertFalse(packetSanity.handlesSwing());
+
+        var timer = new TimerCheck(sink);
+        assertTrue(timer.handlesPacket());
+        assertFalse(timer.handlesConfirmedHit());
+    }
+}

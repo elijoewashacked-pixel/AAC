@@ -120,7 +120,7 @@ public final class ApexAssistant {
                 .collect(java.util.stream.Collectors.toMap(CheckManager.RuntimeSnapshot::checkId, snapshot -> snapshot));
         for (DetectionCheck check : checks) {
             var stats = snapshots.get(check.id());
-            long callbacks = stats == null ? 0L : stats.swingEvents() + stats.hitEvents() + stats.packetEvents();
+            long callbacks = stats == null ? 0L : stats.swingEvents() + stats.hitEvents() + stats.packetEvents() + stats.movementEvents();
             long errors = stats == null ? 0L : stats.failures();
             sender.sendMessage((check.isEnabled() ? ChatColor.GREEN + "ON " : ChatColor.RED + "OFF ")
                     + ChatColor.WHITE + friendlyCheck(check.id()) + ChatColor.DARK_GRAY

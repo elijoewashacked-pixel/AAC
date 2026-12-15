@@ -2,6 +2,7 @@ package com.apexac.check;
 
 import com.apexac.combat.CombatAction;
 import com.apexac.packet.PacketSample;
+import com.apexac.movement.MovementStateSnapshot;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
@@ -13,9 +14,11 @@ public interface DetectionCheck extends Check {
     default boolean handlesSwing() { return false; }
     default boolean handlesConfirmedHit() { return false; }
     default boolean handlesPacket() { return false; }
+    default boolean handlesMovement() { return false; }
     default void onSwing(Player player, CombatAction action) { }
     default void onConfirmedHit(Player attacker, Entity target, CombatAction action) { }
     default void onPacket(Player player, PacketSample sample) { }
+    default void onMovement(Player player, MovementStateSnapshot previous, MovementStateSnapshot current) { }
     default void onQuit(UUID playerId) { }
     default void clear() { }
 }

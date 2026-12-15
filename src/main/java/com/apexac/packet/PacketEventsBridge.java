@@ -87,6 +87,15 @@ public final class PacketEventsBridge {
             plugin.getLogger().info("PacketEvents adapter registered; packet observations are enabled.");
             return true;
         } catch (LinkageError | RuntimeException ex) {
+            // If registration failed part-way through, make a best-effort cleanup before
+            // allowing the plugin to continue without packet-dependent checks.
+            if (listener != null) {
+                try {
+                    if (PacketEvents.getAPI() != null) PacketEvents.getAPI().getEventManager().unregisterListener(listener);
+                } catch (LinkageError | RuntimeException cleanupError) {
+                    plugin.getLogger().log(Level.WARNING, "Could not roll back a partially registered PacketEvents listener.", cleanupError);
+                }
+            }
             plugin.getLogger().log(Level.WARNING, "PacketEvents integration could not start; continuing without packet features.", ex);
             listener = null;
             started = false;

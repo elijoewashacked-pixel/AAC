@@ -6,6 +6,6 @@ discord:
   timeout-seconds: 5
   send-alerts: false
 
-# Install a PacketEvents release compatible with Paper 1.21.11 for packet telemetry.
+# PacketEvents is bundled into APEX AC. Set false only to disable packet telemetry.
 packetevents:
   enabled: true

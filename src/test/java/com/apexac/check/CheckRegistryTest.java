@@ -42,6 +42,21 @@ class CheckRegistryTest {
     }
 
     @Test
+    void violationStateIsBoundedByTrackedPlayerLimit() {
+        CheckRegistry registry = new CheckRegistry();
+        registry.register(new TestCheck("Reach"));
+        UUID lastAccepted = null;
+        for (int i = 0; i < 2048; i++) {
+            lastAccepted = UUID.randomUUID();
+            registry.recordViolation(lastAccepted, "Reach", 1.0);
+        }
+        UUID overflow = UUID.randomUUID();
+        registry.recordViolation(overflow, "Reach", 1.0);
+        assertEquals(1.0, registry.getViolationLevel(lastAccepted, "Reach"), 0.00001);
+        assertEquals(0.0, registry.getViolationLevel(overflow, "Reach"), 0.00001);
+    }
+
+    @Test
     void violationTotalsSaturateInsteadOfOverflowing() {
         CheckRegistry registry = new CheckRegistry();
         UUID player = UUID.randomUUID();

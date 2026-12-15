@@ -27,6 +27,8 @@ import com.apexac.punishment.PunishmentManager;
 import com.apexac.storage.DatabaseManager;
 import com.apexac.violation.ViolationEngine;
 import com.apexac.violation.ViolationPipeline;
+import com.github.retrooper.packetevents.PacketEvents;
+import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.ServicePriority;
@@ -49,6 +51,9 @@ public final class ApexAcPlugin extends JavaPlugin {
     private PacketEventsBridge packetEventsBridge;
     private PacketDrainTask packetDrainTask;
     private boolean packetIntegrationAvailable;
+    private boolean bundledPacketEventsLoaded;
+    private boolean bundledPacketEventsInitialized;
+    private boolean externalPacketEventsDetected;
     private volatile boolean malformedPacketMitigationEnabled;
     private ViolationEngine violationEngine;
     private DatabaseManager databaseManager;
@@ -60,6 +65,31 @@ public final class ApexAcPlugin extends JavaPlugin {
     private ApexAcAPI api;
     private CustomizeMenu customizeMenu;
 
+
+    @Override
+    public void onLoad() {
+        // Bundled mode: APEX owns this PacketEvents instance. Do not start a second copy
+        // when the standalone PacketEvents plugin is also installed.
+        if (getServer().getPluginManager().getPlugin("packetevents") != null) {
+            externalPacketEventsDetected = true;
+            return;
+        }
+        try {
+            PacketEvents.setAPI(SpigotPacketEventsBuilder.build(this));
+            // Set this as soon as the API object exists so partial load failures can still be terminated.
+            bundledPacketEventsLoaded = true;
+            PacketEvents.getAPI().getSettings().checkForUpdates(false).debug(false).reEncodeByDefault(false);
+            PacketEvents.getAPI().load();
+            bundledPacketEventsLoaded = true;
+        } catch (LinkageError | RuntimeException ex) {
+            getLogger().log(java.util.logging.Level.SEVERE,
+                    "Could not load bundled PacketEvents. Packet-dependent checks will stay unavailable.", ex);
+            // Do not clear bundledPacketEventsLoaded here: it is set immediately after
+            // setAPI succeeds. If load() fails part-way through, onDisable must still
+            // attempt terminate() on the partially loaded instance.
+        }
+    }
+
     @Override
     public void onEnable() {
         configManager = new ConfigManager(this);
@@ -68,6 +98,7 @@ public final class ApexAcPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        initializeBundledPacketEvents();
 
         playerTracker = new PlayerTracker(configManager.getMaxHistorySamples());
         checkRegistry = new CheckRegistry();
@@ -126,10 +157,36 @@ public final class ApexAcPlugin extends JavaPlugin {
                 + ". Use /apexac customize to configure implemented checks. Punishments remain REVIEW/off by default.");
     }
 
+    private void initializeBundledPacketEvents() {
+        var integrations = configManager.get("integrations.yml");
+        boolean enabled = integrations == null || integrations.getBoolean("packetevents.enabled", true);
+        if (!enabled) {
+            getLogger().info("Bundled PacketEvents is disabled by integrations.yml.");
+            return;
+        }
+        if (externalPacketEventsDetected) {
+            getLogger().severe("PacketEvents integration is disabled because a standalone PacketEvents plugin is installed. Remove that JAR and restart.");
+            return;
+        }
+        if (!bundledPacketEventsLoaded) {
+            getLogger().warning("Bundled PacketEvents did not load; packet-dependent checks will remain unavailable.");
+            return;
+        }
+        try {
+            PacketEvents.getAPI().init();
+            bundledPacketEventsInitialized = true;
+            getLogger().info("Bundled PacketEvents initialized.");
+        } catch (LinkageError | RuntimeException ex) {
+            getLogger().log(java.util.logging.Level.SEVERE,
+                    "Could not initialize bundled PacketEvents; packet checks are unavailable.", ex);
+            bundledPacketEventsInitialized = false;
+        }
+    }
+
     private void registerListeners() {
         getServer().getPluginManager().registerEvents(
                 new PlayerLifecycleListener(playerTracker, checkRegistry, mitigationPolicy), this);
-        getServer().getPluginManager().registerEvents(new MovementTrackerListener(this, movementTrackingService), this);
+        getServer().getPluginManager().registerEvents(new MovementTrackerListener(this, movementTrackingService, checkManager), this);
         getServer().getPluginManager().registerEvents(new CombatTrackerListener(combatTrackingService, checkManager), this);
         getServer().getPluginManager().registerEvents(new PacketLifecycleListener(packetObservationService), this);
         getServer().getPluginManager().registerEvents(
@@ -153,8 +210,12 @@ public final class ApexAcPlugin extends JavaPlugin {
     private void startPacketIntegration() {
         var packetConfig = configManager.get("integrations.yml");
         boolean packetEnabled = packetConfig == null || packetConfig.getBoolean("packetevents.enabled", true);
-        if (!packetEnabled || !getServer().getPluginManager().isPluginEnabled("packetevents")) {
-            getLogger().warning("PacketEvents is unavailable/disabled. Packet-dependent checks will remain unavailable.");
+        if (externalPacketEventsDetected) {
+            // initializeBundledPacketEvents already emitted the one actionable conflict warning.
+            return;
+        }
+        if (!packetEnabled || !bundledPacketEventsInitialized) {
+            getLogger().warning("Bundled PacketEvents is unavailable/disabled. Packet-dependent checks will remain unavailable.");
             return;
         }
         packetEventsBridge = new PacketEventsBridge(this, packetObservationService, this::isMalformedPacketMitigationEnabled);
@@ -188,6 +249,12 @@ public final class ApexAcPlugin extends JavaPlugin {
         if (packetDrainTask != null) packetDrainTask.stop();
         if (packetEventsBridge != null) packetEventsBridge.stop();
         packetIntegrationAvailable = false;
+        if (bundledPacketEventsLoaded) {
+            try { PacketEvents.getAPI().terminate(); }
+            catch (LinkageError | RuntimeException ex) { getLogger().log(java.util.logging.Level.WARNING, "Could not terminate bundled PacketEvents cleanly.", ex); }
+            bundledPacketEventsInitialized = false;
+            bundledPacketEventsLoaded = false;
+        }
         if (databaseManager != null) databaseManager.close();
         if (packetObservationService != null) packetObservationService.clearAll();
         if (combatTrackingService != null) combatTrackingService.clearAll();
@@ -328,6 +395,8 @@ public final class ApexAcPlugin extends JavaPlugin {
     }
 
     public boolean isPacketIntegrationAvailable() { return packetIntegrationAvailable; }
+    public boolean isExternalPacketEventsDetected() { return externalPacketEventsDetected; }
+    public boolean isBundledPacketEventsLoaded() { return bundledPacketEventsLoaded; }
     public CustomizeMenu customizeMenu() { return customizeMenu; }
 
     public ConfigManager configs() { return configManager; }

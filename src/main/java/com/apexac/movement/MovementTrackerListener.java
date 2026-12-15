@@ -13,6 +13,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.util.Vector;
+import com.apexac.check.CheckManager;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Objects;
@@ -21,10 +22,12 @@ import java.util.Objects;
 public final class MovementTrackerListener implements Listener {
     private final Plugin plugin;
     private final MovementTrackingService trackingService;
+    private final CheckManager checkManager;
 
-    public MovementTrackerListener(Plugin plugin, MovementTrackingService trackingService) {
+    public MovementTrackerListener(Plugin plugin, MovementTrackingService trackingService, CheckManager checkManager) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.trackingService = Objects.requireNonNull(trackingService, "trackingService");
+        this.checkManager = Objects.requireNonNull(checkManager, "checkManager");
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -39,7 +42,11 @@ public final class MovementTrackerListener implements Listener {
         if (event instanceof PlayerTeleportEvent) return;
         Location to = event.getTo();
         if (to == null) return;
-        trackingService.captureFromPlayer(event.getPlayer(), Bukkit.getCurrentTick(), to);
+        Player player = event.getPlayer();
+        var tracker = trackingService.getOrCreate(player.getUniqueId());
+        MovementStateSnapshot previous = tracker.getLatestSnapshot();
+        MovementStateSnapshot current = trackingService.captureFromPlayer(player, Bukkit.getCurrentTick(), to);
+        checkManager.onMovement(player, previous, current);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

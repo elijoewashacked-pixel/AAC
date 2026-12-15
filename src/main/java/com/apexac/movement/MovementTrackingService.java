@@ -72,6 +72,13 @@ public final class MovementTrackingService {
         int blockY = Math.max(world.getMinHeight(), location.getBlockY() - 1);
         int blockZ = location.getBlockZ();
         Block blockBelow = world.getBlockAt(blockX, blockY, blockZ);
+        // For half-height blocks, the collision/support block can occupy the player's
+        // feet block rather than floorY-1. Prefer it only near the half-block surface.
+        Block feetBlock = world.getBlockAt(blockX, location.getBlockY(), blockZ);
+        double yFraction = location.getY() - Math.floor(location.getY());
+        if (yFraction >= 0.35 && yFraction <= 0.65 && feetBlock.getType().isSolid()) {
+            blockBelow = feetBlock;
+        }
 
         MovementStateSnapshot snapshot = new MovementStateSnapshot(
                 serverTick,
