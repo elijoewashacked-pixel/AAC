@@ -1,6 +1,6 @@
 # APEX AC — Project Status (0.5.9-alpha)
 
-**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. `mvn clean verify` passed in GitHub Actions run #27 (commit `a4d53a1`, 2026-12-16); the shaded JAR has not been inspected or run on a server. Nineteen concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Live Paper 1.21.11 validation remains required.
+**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. `mvn clean verify` passed in GitHub Actions run #44 (commit `30cbaec`, 2026-12-16); the shaded JAR has not been inspected or run on a server. Nineteen concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Live Paper 1.21.11 validation remains required.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source-only alpha. It is not production-ready; a live Paper acceptance test has not been run.
@@ -77,7 +77,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 |---|---|
 | 1 — Foundation | Source present; build and Paper runtime acceptance pending. |
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
-| 3 — Detection | Partial: seventeen concrete review checks; the broader catalogue remains deferred. |
+| 3 — Detection | Partial: nineteen concrete review checks; the broader catalogue remains deferred. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence assistant, and narrow malformed-packet guard present; general setbacks not implemented. |
 | 5 — Verification/release | CI Maven build passes as of `a4d53a1`; live integration, false-positive and performance gates remain open. |
 
