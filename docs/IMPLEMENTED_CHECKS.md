@@ -1,6 +1,6 @@
 # Implemented Checks — APEX AC 0.5.9-alpha detection expansion
 
-The registry contains **17 concrete checks**. Only these checks can emit detection evidence. Other YAML keys are planning entries only and are not detectors, even if someone edits their setting directly.
+The registry contains **19 concrete checks**. Only these checks can emit detection evidence. Other YAML keys are planning entries only and are not detectors, even if someone edits their setting directly.
 
 ## Combat
 
@@ -10,6 +10,8 @@ The registry contains **17 concrete checks**. Only these checks can emit detecti
 - `multiaura` — Corroborative burst signal for several distinct accepted direct PvP targets in a short server-tick window; common area-hit/projectile cases are excluded.
 - `wallhit` — Repeated direct-hit/view-ray correlation where a precise block ray trace appears to obstruct the target first. Partial blocks and event timing require review.
 - `fastattack` — Review-only signal for repeated accepted direct hits when the server attack-cooldown power is low. Vanilla permits weakened early attacks, so this is not proof of a cooldown bypass.
+- `velocity` — Narrow review signal for a sufficiently strong server-observed velocity event followed by almost no net movement over four ticks in a clear lane. Plugin velocity and client counter-input can create legitimate cases.
+- `antiknockback` — Narrow review signal for a sufficiently strong combat knockback event followed by almost no net movement over four ticks in a clear lane. It is not a full knockback simulation and is never punishment evidence by itself.
 
 ## Movement and packets
 
@@ -31,4 +33,4 @@ All checks default OFF. Enable a check through `/apexac customize` or its YAML k
 
 ## Explicit limitations
 
-No check is false-flag-proof. Speed, Fly, NoFall, NoSlow, WaterWalk, Phase, FastAttack and AutoClicker are review heuristics, not standalone punishment evidence. No validated full 1.21.11 movement simulator, lag-compensated combat rewind, broad aim model, or vehicle simulator is included. General movement setbacks and velocity correction are not implemented. Do not enable automatic punishments for these signals.
+No check is false-flag-proof. Speed, Fly, NoFall, NoSlow, WaterWalk, Phase, FastAttack and AutoClicker are review heuristics, not standalone punishment evidence. No validated full 1.21.11 movement simulator, lag-compensated combat rewind, broad aim model, or vehicle simulator is included. The new velocity/antiknockback checks are narrow review heuristics, not verified response physics. General movement setbacks and velocity correction are not implemented. Do not enable automatic punishments for these signals.
