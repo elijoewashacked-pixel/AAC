@@ -19,6 +19,8 @@ import com.apexac.check.impl.SpiderCheck;
 import com.apexac.check.impl.InventoryMoveCheck;
 import com.apexac.check.impl.ImpulseResponseCheck;
 import com.apexac.check.impl.MovementBurstCheck;
+import com.apexac.check.impl.InvalidInteractCheck;
+import com.apexac.check.impl.BlinkCheck;
 import com.apexac.movement.ImpulseRecord;
 import com.apexac.config.ConfigManager;
 import com.apexac.violation.ViolationPipeline;
@@ -55,6 +57,8 @@ public final class CheckBootstrap {
         manager.register(new ImpulseResponseCheck("antiknockback", "Knockback Response",
                 ImpulseRecord.ImpulseSource.KNOCKBACK, pipeline::accept),
                 combatMaster && combat.getBoolean("checks.antiknockback.enabled", false));
+        manager.register(new InvalidInteractCheck(pipeline::accept), combatMaster && packetModule
+                && combat.getBoolean("checks.invalidinteract.enabled", false));
         manager.register(new PacketSanityCheck(pipeline::accept), movementMaster && packetModule
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
         manager.register(new TimerCheck(pipeline::accept), movementMaster && packetModule
@@ -79,6 +83,8 @@ public final class CheckBootstrap {
         manager.register(new MovementBurstCheck("longjump", "Long Jump Outlier",
                 MovementBurstCheck.Mode.LONG_JUMP, pipeline::accept),
                 movementMaster && movement.getBoolean("checks.longjump.enabled", false));
+        manager.register(new BlinkCheck(pipeline::accept), movementMaster && packetModule
+                && movement.getBoolean("checks.blink.enabled", false));
         return manager;
     }
 
@@ -100,6 +106,8 @@ public final class CheckBootstrap {
         manager.setConfiguredEnabled("fastattack", combatMaster && combat.getBoolean("checks.fastattack.enabled", false));
         manager.setConfiguredEnabled("velocity", combatMaster && combat.getBoolean("checks.velocity.enabled", false));
         manager.setConfiguredEnabled("antiknockback", combatMaster && combat.getBoolean("checks.antiknockback.enabled", false));
+        manager.setConfiguredEnabled("invalidinteract", combatMaster && packetModule
+                && combat.getBoolean("checks.invalidinteract.enabled", false));
         manager.setConfiguredEnabled("packet-sanity", movementMaster && packetModule
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
         manager.setConfiguredEnabled("timer", movementMaster && packetModule
@@ -116,5 +124,7 @@ public final class CheckBootstrap {
         manager.setConfiguredEnabled("step", movementMaster && movement.getBoolean("checks.step.enabled", false));
         manager.setConfiguredEnabled("highjump", movementMaster && movement.getBoolean("checks.highjump.enabled", false));
         manager.setConfiguredEnabled("longjump", movementMaster && movement.getBoolean("checks.longjump.enabled", false));
+        manager.setConfiguredEnabled("blink", movementMaster && packetModule
+                && movement.getBoolean("checks.blink.enabled", false));
     }
 }
