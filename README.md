@@ -8,7 +8,7 @@ Forty-nine concrete review-model checks are registered: `reach`, `autoclicker`, 
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
-> **Status: 1.0.0-beta review release candidate; not production-certified.** All 49 catalogue entries have concrete registered models and can emit bounded review evidence when their requirements are available. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
+> **Status: 1.0.0-beta review release candidate; not production-certified.** All 49 catalogue entries have concrete registered models; PingSpoof is intentionally inert, and the remaining models emit bounded review evidence only when their requirements are available. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
 
 ## Requirements
 
