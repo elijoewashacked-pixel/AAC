@@ -81,7 +81,7 @@ public final class ImpulseResponseCheck extends AbstractDetectionCheck {
     public void onImpulseWindowComplete(Player player, ImpulseRecord impulse) {
         if (player == null || impulse == null) return;
         PendingImpulse state = pending.get(player.getUniqueId());
-        if (state == null || !state.impulse().equals(impulse)) return;
+        if (state == null || state.impulse() != impulse) return;
         pending.remove(player.getUniqueId());
 
         if (!isEnabled() || !player.isOnline() || !eligible(player)
