@@ -73,6 +73,30 @@ class FlagReviewEngineTest {
         assertEquals(0, r.signalCount());
     }
 
+    @Test void risingRecentEvidenceProducesActivityForecast() {
+        var r = engine.review(player, List.of(
+            s("reach","COMBAT",1,.78,55,20,now-25_000),
+            s("wallhit","COMBAT",2,.68,55,20,now-20_000),
+            s("speed","MOVEMENT",3,.56,55,20,now-15_000),
+            s("reach","COMBAT",4,.78,55,20,now-10_000),
+            s("wallhit","COMBAT",5,.68,55,20,now-5_000),
+            s("speed","MOVEMENT",6,.56,55,20,now-55_000)), now);
+        assertEquals("RISING", r.prediction().trend());
+        assertEquals(5, r.prediction().recentWindowSignals());
+        assertTrue(r.prediction().predictedNextWindowSignals() > 0);
+        assertTrue(r.prediction().momentumScore() > 0);
+    }
+
+    @Test void coolingEvidenceDoesNotProduceRisingForecast() {
+        var r = engine.review(player, List.of(
+            s("reach","COMBAT",11,.78,55,20,now-5_000),
+            s("wallhit","COMBAT",12,.68,55,20,now-35_000),
+            s("speed","MOVEMENT",13,.56,55,20,now-40_000),
+            s("reach","COMBAT",14,.78,55,20,now-45_000),
+            s("wallhit","COMBAT",15,.68,55,20,now-50_000)), now);
+        assertEquals("COOLING", r.prediction().trend());
+    }
+
     private CheckSignal s(String id,String category,long tick,double confidence,int ping,double tps,long time) {
         return new CheckSignal(player,id,id,category,tick,time,confidence,1,"synthetic test",ping,tps);
     }
