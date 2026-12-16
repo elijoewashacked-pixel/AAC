@@ -1,5 +1,5 @@
 name: APEXAC
-version: 0.5.9-alpha
+version: 1.0.0-beta
 main: com.apexac.ApexAcPlugin
 api-version: '1.21.11'
 author: APEX AC Team
