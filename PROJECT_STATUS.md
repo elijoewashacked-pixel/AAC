@@ -19,6 +19,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 - Console, staff, and Discord delivery use independent switches/limits. A staff cooldown must not suppress Discord or console delivery.
 - Detailed console mode (`detailed-messages: true`) adds structured fields; simple mode remains the default.
 - `/apexac ai <question>` is a deterministic local evidence assistant, not a remote generative model. It can explain recent observations, recorded details, player evidence, active checks, and mitigation state. It does not upload player data.
+- `/apexac ai review <player>` now has an implemented player-specific review path. It summarizes recent evidence, independent check/category support and reasons, then forecasts near-term signal activity from two rolling 30-second windows. The forecast is a signal-volume trend, not a cheating probability or intent classifier.
 - Every accepted signal is now passed through the automatic flag reviewer before staff/Discord delivery. Only `LIKELY_GENUINE` episodes can broadcast; console shows held/approved review decisions. Review recomputation is limited to 2.5 Hz per player and 100 Hz globally, short event bursts receive one deferred review, and state is capped at 1,024 players.
 - `/apexac checks` reports running state, relevant event dispatches, accepted signals, and handler failures.
 
@@ -29,8 +30,9 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 ### Mitigation
 
 - Optional PacketEvents receive-time validation can cancel movement packets containing non-finite or clearly out-of-range position/rotation values. It is disabled by default and requires a running PacketEvents bridge.
-- Commands: `/apexac mitigation status` and `/apexac mitigation packet-validation on|off`.
-- General movement setbacks, collision correction, velocity correction, and broad combat interaction cancellation are not implemented. No validated 1.21.11 movement simulator is included; this is not Grim-equivalent enforcement.
+- Optional block-collision correction can revert a short move only when the translated server hitbox newly overlaps an already-loaded block collision shape. It skips teleports, recent external impulses, flight/vehicle/glide/swim/climb/riptide/liquid contexts, exempt players and unknown/unloaded chunks. The guard is separately disabled by default.
+- Commands: `/apexac mitigation status`, `/apexac mitigation packet-validation on|off`, and `/apexac mitigation collision-correction on|off`.
+- General movement setbacks, full velocity correction and broad combat interaction cancellation are not implemented. No validated 1.21.11 movement simulator is included; this is not Grim-equivalent enforcement. The collision guard requires live testing before operational use.
 - Punishments remain disabled by default and have no default commands.
 
 ## 0.5.7-alpha correctness improvements
@@ -69,7 +71,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 ## Not verified
 
 - Live Paper startup, packet callbacks/cancellation, GUI clicks/drags, command permissions, reload/shutdown, SQLite, or Discord webhook delivery.
-- Movement physics, collision correction, combat correction, MSPT/heap profiling, or legitimate-player false-positive trials.
+- Live behavior of the new block-collision correction, movement physics, combat correction, MSPT/heap profiling, and legitimate-player false-positive trials.
 
 ## Phase status
 
@@ -78,7 +80,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 | 1 — Foundation | Source present; build and Paper runtime acceptance pending. |
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
 | 3 — Detection | All 49 catalogue IDs have registered review models; direct client-intent observability and complete version-specific physics remain limited and require live validation. |
-| 4 — Administration/mitigation | Alerts, GUI, local evidence assistant, and narrow malformed-packet guard present; general setbacks not implemented. |
+| 4 — Administration/mitigation | Alerts, GUI, local evidence review/forecast, malformed-packet guard and opt-in narrow block-collision correction present; general physics setbacks remain unimplemented. |
 | 5 — Verification/release | CI Maven build passes in run #64 (`f68444f`); live integration, false-positive and performance gates remain open. |
 
 Do not call this production-ready or false-positive-proof. Do not use a single signal as a ban decision.
