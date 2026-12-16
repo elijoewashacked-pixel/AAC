@@ -85,13 +85,17 @@ public final class MovementTrackerListener implements Listener {
     public void onPlayerVelocity(PlayerVelocityEvent event) {
         Vector velocity = event.getVelocity();
         Player player = event.getPlayer();
+        long tick = Bukkit.getCurrentTick();
+        boolean followsKnockback = hasRecentNonVelocityImpulse(player.getUniqueId(), tick);
         ImpulseRecord impulse = trackingService.recordImpulse(
                 player.getUniqueId(),
                 ImpulseRecord.ImpulseSource.VELOCITY_EVENT,
-                Bukkit.getCurrentTick(),
+                tick,
                 velocity.getX(), velocity.getY(), velocity.getZ()
         );
-        dispatchImpulseReview(player, impulse);
+        // Paper can expose one physical knockback through both knockback and player-velocity
+        // events. Keep the telemetry, but do not count that same motion twice.
+        if (!followsKnockback) dispatchImpulseReview(player, impulse);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -108,6 +112,21 @@ public final class MovementTrackerListener implements Listener {
                 knockback.getX(), knockback.getY(), knockback.getZ()
         );
         dispatchImpulseReview(player, impulse);
+    }
+
+    private boolean hasRecentNonVelocityImpulse(java.util.UUID playerId, long tick) {
+        PlayerMovementTracker tracker = trackingService.get(playerId);
+        if (tracker == null) return false;
+        ImpulseRecord[] history = tracker.snapshotImpulses();
+        for (int i = history.length - 1; i >= 0; i--) {
+            ImpulseRecord previous = history[i];
+            if (previous == null) continue;
+            long age = tick - previous.appliedTick();
+            if (age < 0L) continue;
+            if (age > 1L) break;
+            if (previous.source() != ImpulseRecord.ImpulseSource.VELOCITY_EVENT) return true;
+        }
+        return false;
     }
 
     private void dispatchImpulseReview(Player player, ImpulseRecord impulse) {
