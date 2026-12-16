@@ -80,7 +80,7 @@ public final class ViolationPipeline {
                 accepted.playerId(), () -> engine.getRecentSignals(accepted.playerId(), 128),
                 nowMillis, nowNanos);
         if (alerts != null) {
-            boolean delivered = alerts.publishReviewed(accepted, total, ping, tps,
+            alerts.publishReviewed(accepted, total, ping, tps,
                     decision.review(), decision.shouldAttemptStaffBroadcast());
         }
         // If more signals arrived inside the review throttle, schedule one coalesced review
@@ -163,7 +163,7 @@ public final class ViolationPipeline {
             AutomaticFlagReviewer.Decision deferredDecision = automaticReviewer.evaluate(
                     playerId, () -> recent, System.currentTimeMillis(), System.nanoTime());
             if (alerts != null) {
-                boolean delivered = alerts.publishReviewed(latest, total, ping, tps,
+                alerts.publishReviewed(latest, total, ping, tps,
                         deferredDecision.review(), deferredDecision.shouldAttemptStaffBroadcast());
             }
             if (!deferredDecision.reviewedNow()) scheduleDeferredReview(playerId,
