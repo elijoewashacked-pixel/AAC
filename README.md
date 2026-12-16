@@ -178,9 +178,10 @@ Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, In
 | `/apexac alerts test` | `apexac.alerts` | Writes a console test line and sends a test message to online players with the configured staff permission. |
 | `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. All 49 registered review models can be toggled; packet-dependent models require PacketEvents. |
 | `/apexac ai <question>` | `apexac.assistant` | Explains recorded observations and check status. |
-| `/apexac ai review <player>` | `apexac.assistant` | Classifies recent evidence as likely genuine, likely false positive, or inconclusive, with reasons. It never decides guilt or punishes. |
+| `/apexac ai review <player>` | `apexac.assistant` | Reviews recent evidence, reports verdict reasons and a 30-second signal-activity trend/forecast. The forecast is not a cheating probability and never punishes. |
 | `/apexac mitigation status` | `apexac.mitigation` | Shows the active mitigation state and PacketEvents connection. |
-| `/apexac mitigation packet-validation on|off` | `apexac.mitigation` | Enables/disables cancellation of clearly malformed movement packet values. Requires the bundled PacketEvents bridge; off by default. |
+| `/apexac mitigation packet-validation on|off` | `apexac.mitigation` | Enables/disables cancellation of clearly malformed movement packet values. Requires PacketEvents; off by default. |
+| `/apexac mitigation collision-correction on|off` | `apexac.mitigation` | Enables/disables narrow correction when a short move newly intersects an already-loaded block collision shape. Off by default; not a general physics setback. |
 
 `apexac.admin` inherits all administrative child permissions. `apexac.exempt` exempts a player from the future punishment dispatcher. Commands support separately granted child permissions too.
 
@@ -193,7 +194,7 @@ Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, In
 | `combat.yml` | Combat module and individual combat-check switches. |
 | `movement.yml` | Movement module and individual movement-check switches. |
 | `vehicles.yml` | Vehicle module switch and per-mount review-model settings. |
-| `mitigation.yml` | Review policy and optional strict malformed movement-packet cancellation; no movement setbacks are applied. |
+| `mitigation.yml` | Optional malformed-packet blocking and narrow block-collision correction; both are off by default. General movement physics setbacks are not implemented. |
 | `punishments.yml` | Enforcement policy and command templates; disabled by default, with no default commands. |
 | `alerts.yml` | Independent staff and console alert settings/rate limits; both enabled by default on new installations. |
 | `messages.yml` | Command prefix/messages; legacy `&` colors are translated. |
@@ -224,7 +225,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - All 49 catalogue entries have registered review models. The additional combat models correlate target switching, view alignment, rotation-to-attack timing, attack-time ground claims, blocking state, action cooldown, packet gaps and projectile outcomes. Movement models observe jump cadence, lateral movement, gliding rise, packet/world bounds and server/packet disagreement. Vehicle models inspect repeated vertical movement while mounted. These signals do not directly expose client-side aim code, triggerbot intent, actual ping manipulation, private ESP/freecam rendering, or a version-complete vehicle/movement physics state. See `docs/DEFERRED_CHECKS.md` for the remaining observability limits.
 - The server cannot directly read a modified client's private freecam camera coordinates. Any future freecam-related logic must validate server-observable interactions only.
 - Spear Jab/Charge/Lunge and mounted spear combat require separate verified models; the current Reach check excludes spear items.
-- Mitigation is narrow: with `/apexac mitigation packet-validation on`, PacketEvents can cancel movement packets with non-finite or clearly out-of-range protocol position/rotation values. This is separate from the detection checks. No movement physics setbacks or general interaction cancellation are implemented.
+- Mitigation is narrow and opt-in. `/apexac mitigation packet-validation on` lets PacketEvents cancel clearly malformed movement packet values. `/apexac mitigation collision-correction on` reverts only a short move whose translated server hitbox newly overlaps an already-loaded block collision shape. It skips teleports, recent impulses, special movement modes, exempt players and unknown/unloaded chunks. This limited collision guard is not a full physics simulator, general setback engine or combat cancellation system; it is disabled by default and needs live Paper 1.21.11 testing.
 - Punishments are disabled by default, have no default commands, and are not recommended for production until controlled validation is complete.
 - SQLite persistence and Discord delivery have not been tested against a live Paper server in this environment.
 
@@ -247,6 +248,7 @@ Paper documents that `Player#getPing()` is an application-layer estimate and mus
 - `/apexac ai review PlayerName` classifies recent evidence as likely genuine, likely false positive, or inconclusive.
 - The review is an explainable local rule score, not a trained ML model or a probability of guilt. It uses APEX-recorded signals and coarse ping/TPS context captured when each signal was accepted. No data is uploaded.
 - The reviewer requires corroborated observations before returning likely genuine; degraded context and low-specificity isolated signals can produce likely false positive; all other cases remain inconclusive.
+- The reviewer includes a bounded trend forecast comparing the latest 30 seconds with the preceding 30 seconds and estimates the next 30-second signal count if the recent rate continues. It predicts APEX signal activity only, not cheating or intent.
 - The reviewer does not ban, kick, setback or cancel actions. Staff must inspect raw evidence and perform live-server validation.
 - Every accepted detection signal is automatically reviewed before staff/Discord delivery. Only a `LIKELY_GENUINE` episode is eligible for those channels; other outcomes stay in evidence and appear as rate-limited `AUTO_REVIEW` console lines. Full reviews are capped at 2.5/player/second and 100/server/second, use bounded histories/state, and defer work when the global budget is full; see `docs/AUTOMATIC_REVIEW_GATE.md` and `docs/FLAG_REVIEW_CALIBRATION.md`.
 
@@ -258,7 +260,7 @@ Paper documents that `Player#getPing()` is an application-layer estimate and mus
 - `/apexac checks` reports event-dispatch counts, per-check signal totals, internal errors and the total signal count.
 - Recent global signal history and the check registry now have explicit player/signal bounds; the assistant feed continues recording globally even when the per-player score table is full.
 
-Movement setbacks are not implemented: this source does not include a validated 1.21.11 physics simulator. Do not enable or advertise them. No zero-false-positive guarantee is possible; the build remains review-first and is not production-ready.
+General movement physics setbacks remain unimplemented because this source does not include a validated 1.21.11 physics simulator. A separate opt-in collision guard can reject only short moves that newly intersect loaded block collision shapes; it is not equivalent to a physics setback system and has not yet been validated on a live Paper server. No zero-false-positive guarantee is possible; the build remains review-first and is not production-ready.
 
 
 ## 0.5.5-alpha changes
