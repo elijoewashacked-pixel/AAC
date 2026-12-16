@@ -13,13 +13,13 @@ The checks below are **not implemented detectors**. The matching config entries,
 - `velocity` / `antiknockback` now have narrow review-only event-response checks. They wait four ticks after a strong server-observed impulse and only report near-zero displacement when the sampled lane is clear. They do not model knockback resistance, full collision physics, all plugins, or client counter-input; they are not safe for punishment or correction.
 - `backtrack`, `fakelag`, `pingspoof`: packet arrival and estimated ping are not reliable proof of a player's claimed network delay or client history manipulation. Network jitter and proxies are legitimate causes.
 - `nocooldown`: overlaps with `fastattack`; vanilla may accept early attacks with reduced attack power. The current signal is review-only, not a cooldown bypass verdict.
-- `invalidinteract`: normal server event delivery already applies protocol/game validation; an extra detector needs a carefully specified server-observable invalid state, not just a long distance heuristic.
+- `invalidinteract` now has a narrow PacketEvents review check for repeated attacks against nearby players outside the server interaction range. It skips missing/stale target IDs and does not cancel packets.
 - `projectileaim`, `autototem`, `autopotion`: accuracy and fast inventory actions are not enough to distinguish assistance/macros from legitimate player skill and input.
 
 ## Movement checks awaiting a verified 1.21.11 simulator
 
-- `jesus` (beyond the narrow water-surface review signal), `step`, `highjump`, `longjump`, `bunnyhop`, `strafe`, `noclip` (beyond the narrow collision-overlap review signal), `elytrafly`, `blink`, `invalidmovement` (beyond malformed-field validation), `positionspoof`, and `rotationspoof`.
-- `spider`, `airjump`, and `inventorymove` now have narrow review-only implementations. They are not complete physics proofs: Spider uses a bounded adjacent-wall observation, AirJump uses server-observed velocity/displacement transitions, and InventoryMove correlates movement with an open container. Each requires controlled Paper tests and plugin-compatibility review before any enforcement use.
+- `jesus` (beyond the narrow water-surface review signal), `bunnyhop`, `strafe`, `noclip` (beyond the narrow collision-overlap review signal), `elytrafly`, `invalidmovement` (beyond malformed-field validation), `positionspoof`, and `rotationspoof`.
+`step`, `highjump`, `longjump`, and `blink` also have narrow review-only implementations; they are not a versioned physics simulation. - `spider`, `airjump`, and `inventorymove` now have narrow review-only implementations. They are not complete physics proofs: Spider uses a bounded adjacent-wall observation, AirJump uses server-observed velocity/displacement transitions, and InventoryMove correlates movement with an open container. Each requires controlled Paper tests and plugin-compatibility review before any enforcement use.
 - These require tick-accurate prediction of collision shapes, movement attributes/modifiers, effects, fluids, block friction, client input, knockback, teleports, and version-specific mechanics. Simple thresholds are not safe replacements.
 
 ## Vehicles and special mechanics
