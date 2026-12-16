@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import com.apexac.packet.MovementInputState;
 
 /**
  * Immutable pair of observed movement states plus explicit prediction-quality metadata.
@@ -24,6 +25,7 @@ public record MovementFrame(
         double deltaPitch,
         long firstPacketSequence,
         long lastPacketSequence,
+        MovementInputState input,
         Set<Uncertainty> uncertainties
 ) {
     public enum Uncertainty {
@@ -43,6 +45,7 @@ public record MovementFrame(
     public MovementFrame {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(current, "current");
+        input = input == null ? MovementInputState.UNKNOWN : input;
         EnumSet<Uncertainty> copy = uncertainties == null || uncertainties.isEmpty()
                 ? EnumSet.noneOf(Uncertainty.class)
                 : EnumSet.copyOf(uncertainties);
@@ -72,9 +75,21 @@ public record MovementFrame(
                                         long firstPacketSequence,
                                         long lastPacketSequence,
                                         boolean packetHistoryGap) {
+        return observe(playerId, previous, current, firstPacketSequence, lastPacketSequence,
+                MovementInputState.UNKNOWN, packetHistoryGap);
+    }
+
+    public static MovementFrame observe(UUID playerId,
+                                        MovementStateSnapshot previous,
+                                        MovementStateSnapshot current,
+                                        long firstPacketSequence,
+                                        long lastPacketSequence,
+                                        MovementInputState input,
+                                        boolean packetHistoryGap) {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(current, "current");
         EnumSet<Uncertainty> reasons = EnumSet.noneOf(Uncertainty.class);
+        MovementInputState safeInput = input == null ? MovementInputState.UNKNOWN : input;
 
         if (previous == null) {
             reasons.add(Uncertainty.FIRST_SAMPLE);
@@ -91,9 +106,9 @@ public record MovementFrame(
             reasons.add(Uncertainty.SPECIAL_MOVEMENT_MODE);
         }
 
-        // PacketSample currently records movement positions/rotations and attacks, not
-        // the complete input state (jump, strafe, forward, use-item, sprint transitions).
-        reasons.add(Uncertainty.CLIENT_INPUT_NOT_CAPTURED);
+        // Input packets carry button states and remain effective until the next update.
+        // Frames before the first decoded input packet remain prediction-ineligible.
+        if (!safeInput.isKnown()) reasons.add(Uncertainty.CLIENT_INPUT_NOT_CAPTURED);
         // No per-player, packet-ordered block-state replica exists yet.
         reasons.add(Uncertainty.COLLISION_WORLD_NOT_CAPTURED);
         // Player.isOnGround is client-controlled and cannot establish collision support.
@@ -112,7 +127,7 @@ public record MovementFrame(
         }
 
         return new MovementFrame(playerId, current.serverTick(), previous, current,
-                dx, dy, dz, dyaw, dpitch, firstPacketSequence, lastPacketSequence, reasons);
+                dx, dy, dz, dyaw, dpitch, firstPacketSequence, lastPacketSequence, safeInput, reasons);
     }
 
     private static double wrapDegrees(double degrees) {
