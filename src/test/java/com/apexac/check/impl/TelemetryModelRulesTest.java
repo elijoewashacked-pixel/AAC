@@ -5,11 +5,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TelemetryModelRulesTest {
-    @Test void separatesLargePacketGapsAndPingDiscrepancy() {
+    @Test void packetArrivalGapsNeverBecomePingSpoofEvidence() {
         assertTrue(TelemetryModelRules.isLargePacketGap(400_000_000L, 350_000_000L));
         assertFalse(TelemetryModelRules.isLargePacketGap(100_000_000L, 350_000_000L));
-        assertTrue(TelemetryModelRules.isPingGapMismatch(70, 600_000_000L));
+        assertFalse(TelemetryModelRules.isPingGapMismatch(70, 600_000_000L));
         assertFalse(TelemetryModelRules.isPingGapMismatch(250, 600_000_000L));
+        assertFalse(TelemetryModelRules.isPingGapMismatch(0, 10_000_000_000L));
     }
 
     @Test void boundsRotationToAttackAndRotationDiscontinuityRules() {
