@@ -72,28 +72,30 @@ public final class PlayerMovementTracker {
         historyWriteIndex = keep % capacity;
     }
 
-    public synchronized void recordImpulse(ImpulseRecord.ImpulseSource source,
-                                           long tick,
-                                           long millis,
-                                           double x,
-                                           double y,
-                                           double z) {
-        recordImpulse(source, tick, millis, x, y, z, DEFAULT_IMPULSE_WINDOW_TICKS);
+    public synchronized ImpulseRecord recordImpulse(ImpulseRecord.ImpulseSource source,
+                                                        long tick,
+                                                        long millis,
+                                                        double x,
+                                                        double y,
+                                                        double z) {
+        return recordImpulse(source, tick, millis, x, y, z, DEFAULT_IMPULSE_WINDOW_TICKS);
     }
 
-    public synchronized void recordImpulse(ImpulseRecord.ImpulseSource source,
-                                           long tick,
-                                           long millis,
-                                           double x,
-                                           double y,
-                                           double z,
-                                           int lifetimeTicks) {
+    public synchronized ImpulseRecord recordImpulse(ImpulseRecord.ImpulseSource source,
+                                                           long tick,
+                                                           long millis,
+                                                           double x,
+                                                           double y,
+                                                           double z,
+                                                           int lifetimeTicks) {
         Objects.requireNonNull(source, "source");
         long lifetime = Math.max(0, lifetimeTicks);
         long expiry = tick > Long.MAX_VALUE - lifetime ? Long.MAX_VALUE : tick + lifetime;
-        impulseBuffer[impulseWriteIndex] = new ImpulseRecord(source, tick, millis, x, y, z, expiry);
+        ImpulseRecord record = new ImpulseRecord(source, tick, millis, x, y, z, expiry);
+        impulseBuffer[impulseWriteIndex] = record;
         impulseWriteIndex = (impulseWriteIndex + 1) % impulseBuffer.length;
         if (impulseSize < impulseBuffer.length) impulseSize++;
+        return record;
     }
 
     public synchronized boolean hasActiveImpulse(long currentTick, int maxAgeTicks) {
