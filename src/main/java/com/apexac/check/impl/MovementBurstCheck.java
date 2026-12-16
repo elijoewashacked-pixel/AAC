@@ -105,7 +105,7 @@ public final class MovementBurstCheck extends AbstractDetectionCheck {
 
         // A landing or a clear descent after the jump episode ends the window.
         if (!MovementDetectorRules.isAirMaterial(current.blockBelowMaterialName())
-                && current.serverTick() > state.startTick) {
+                && current.serverTick() > state.startTick && current.velocityY() <= 0.05) {
             windows.remove(id);
         } else if (current.velocityY() < -0.12 && elapsed > 8L) {
             windows.remove(id);
