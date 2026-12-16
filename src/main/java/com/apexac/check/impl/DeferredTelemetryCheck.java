@@ -470,8 +470,10 @@ public final class DeferredTelemetryCheck extends AbstractDetectionCheck {
 
     private static boolean isPacketModel(String id) {
         return switch (id) {
+            // PingSpoof is intentionally excluded: packet arrival gaps plus Player#getPing()
+            // cannot distinguish deliberate manipulation from ordinary network scheduling.
             case "killaura", "aimassist", "aimbot", "triggerbot", "hitbox", "backtrack", "fakelag",
-                    "pingspoof", "invalidmovement", "positionspoof", "rotationspoof", "criticals", "strafe" -> true;
+                    "invalidmovement", "positionspoof", "rotationspoof", "criticals", "strafe" -> true;
             default -> false;
         };
     }
