@@ -4,11 +4,11 @@
 
 Use `/apexac customize` to open the paginated check configuration GUI. The GUI lists every check key present in the bundled combat, movement, and vehicle configuration files. Green/red dyes toggle settings for concrete registered checks; enabling one also enables its parent module. Barriers identify planned checks that do not have detection code and cannot be enabled. Use the category buttons to pause/resume the Combat, Movement, or Packet master modules without clearing individual check settings. Vehicle detection is shown as read-only because no vehicle detector is registered. A check can be configured ON but still show `Currently running: NO` when its parent module is paused or a required dependency (PacketEvents) is unavailable. The GUI toggles check/module switches; it does not expose numeric threshold tuning yet.
 
-Nineteen concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR. Detection remains evidence/review-only. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
+Twenty-four concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `invalidinteract`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, `inventorymove`, `step`, `highjump`, `longjump`, and `blink`. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR. Detection remains evidence/review-only. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
-> **Status: alpha source release candidate, not a production-ready full-coverage anti-cheat.** Nineteen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. Several movement and timing checks are review heuristics, not proof. Most planned combat, movement, vehicle, spear, and freecam checks remain explicitly deferred; their configuration switches are disabled and do not imply functionality.
+> **Status: alpha source release candidate, not a production-ready full-coverage anti-cheat.** Twenty-four concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. Several movement and timing checks are review heuristics, not proof. Most planned combat, movement, vehicle, spear, and freecam checks remain explicitly deferred; their configuration switches are disabled and do not imply functionality.
 
 ## Requirements
 
@@ -40,6 +40,8 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 | `multiaura` | Combat | Corroborative burst of accepted hits on distinct players; excludes common area-hit cases. |
 | `wallhit` | Combat | Direct-hit and block-ray obstruction correlation; review-only. |
 | `fastattack` | Combat | Repeated accepted hits at low server cooldown power; vanilla permits weakened early attacks, so this is not proof of a bypass. |
+| `velocity` / `antiknockback` | Combat | Weak review heuristics for limited response to strong server-observed velocity or knockback. |
+| `invalidinteract` | Combat/packets | Repeated packet attacks against nearby players outside interaction range; stale targets can resemble it. |
 | `packet-sanity` | Packet/movement | Checks unambiguous malformed movement packet values; requires bundled PacketEvents. |
 | `timer` | Movement/packets | Sustained movement-packet arrival-rate heuristic; requires bundled PacketEvents. |
 | `speed` | Movement | Preliminary 20-tick horizontal displacement heuristic. |
@@ -51,8 +53,12 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 | `airjump` | Movement | New upward movement after a descending airborne phase without a tracked impulse; untracked plugin velocity can resemble it. |
 | `spider` | Movement | Sustained upward movement beside a solid wall without a climbing state; bounded queries in loaded chunks only. |
 | `inventorymove` | Movement | Sustained, directionally consistent movement while a non-player container is open; plugin GUIs can cause legitimate cases. |
+| `step` | Movement | Single-sample large step-height outlier with support at both ends. |
+| `highjump` | Movement | Large observed jump-height outlier with common effects excluded. |
+| `longjump` | Movement | Very long airborne path/net movement in a bounded window. |
+| `blink` | Packet | Repeated large single-packet position discontinuities; requires PacketEvents. |
 
-All nineteen registered checks are **disabled by default**. They emit review evidence only; they do not generally cancel attacks, correct movement, or directly punish players.
+All twenty-four registered checks are **disabled by default**. They emit review evidence only; they do not generally cancel attacks, correct movement, or directly punish players.
 
 ### Review and administration
 
