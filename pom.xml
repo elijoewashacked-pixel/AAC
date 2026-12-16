@@ -38,6 +38,14 @@
             <id>grimac-public-releases</id>
             <url>https://maven.grim.ac/public/releases</url>
         </repository>
+        <repository>
+            <id>grimac-public-snapshots</id>
+            <url>https://maven.grim.ac/public/snapshots</url>
+        </repository>
+        <repository>
+            <id>grimac-legacy-snapshots</id>
+            <url>https://repo.grim.ac/snapshots</url>
+        </repository>
     </repositories>
 
     <dependencies>
