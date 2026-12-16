@@ -61,7 +61,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 
 ## Patch-local validation actually performed
 
-- Verified the 17 registry entries against the concrete check classes and config keys for the current local detection-expansion working tree.
+- Verified the 24 registry entries against the concrete check classes and config keys for the current local detection-expansion working tree.
 - Added deterministic JUnit regression tests for movement-rule predicates (fall reset, normal landing disarm, distinct observed ticks, water-surface sample bounds, and item-use speed thresholds). The JUnit suite was not executable in this environment because Maven and resolved test dependencies are unavailable.
 - OpenJDK 21 pure-Java checks are run against the dependency-free movement-rule helper; results are recorded in the accompanying patch report.
 - Parsed `pom.xml` as XML and parsed all bundled YAML resources; duplicate keys and plugin/POM version mismatches are checked before packaging.
@@ -79,7 +79,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
 | 3 — Detection | Partial: twenty-four concrete review checks; the broader catalogue remains deferred. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence assistant, and narrow malformed-packet guard present; general setbacks not implemented. |
-| 5 — Verification/release | CI Maven build passes as of `a4d53a1`; live integration, false-positive and performance gates remain open. |
+| 5 — Verification/release | CI Maven build passes in run #61 (`3a88293`); live integration, false-positive and performance gates remain open. |
 
 Do not call this production-ready or false-positive-proof. Do not use a single signal as a ban decision.
 
