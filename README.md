@@ -1,4 +1,4 @@
-# APEX AC — 0.5.9-alpha
+# APEX AC — 1.0.0-beta
 
 ## Configure detection in-game
 
@@ -8,7 +8,7 @@ Forty-nine concrete review-model checks are registered: `reach`, `autoclicker`, 
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
-> **Status: expanded review alpha, not production-ready.** All 49 catalogue entries have concrete registered models and can emit bounded review evidence when their requirements are available. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
+> **Status: 1.0.0-beta review release candidate; not production-certified.** All 49 catalogue entries have concrete registered models and can emit bounded review evidence when their requirements are available. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
 
 ## Requirements
 
@@ -66,7 +66,7 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 | `criticals` | Combat/packets | Correlates client ground claims with server support/vertical context; does not prove an invalid critical modifier. |
 | `autoblock` | Combat | Correlates accepted hits with server-reported blocking; legitimate shield timing is possible. |
 | `backtrack` | Combat/packets | Correlates attack packets, packet gaps and extended hit distance; cannot inspect client target history. |
-| `fakelag` / `pingspoof` | Network/packets | Reviews packet-arrival gaps and coarse reported-ping consistency; not ground-truth network timing. |
+| `fakelag` | Network/packets | Reviews repeated packet-arrival gaps; network jitter and scheduling can resemble this. `pingspoof` remains registered but intentionally does not emit evidence because packet gaps and `Player#getPing()` cannot prove ping manipulation. |
 | `nocooldown` | Combat | Reviews adjacent-tick hits while server attack cooldown is low; overlaps FastAttack evidence and vanilla weak hits. |
 | `projectileaim` | Combat | Tracks projectile launches, impacts and entity hits; accuracy is not proof of automated aim. |
 | `autototem` | Combat | Correlates totem pops and rapid hand swaps; cannot distinguish manual macros from normal input. |
@@ -84,12 +84,12 @@ All forty-nine registered checks are **disabled by default**. They emit review e
 
 - Bounded violation scores with configurable half-life and bounded recent signals.
 - In-memory evidence plus asynchronous SQLite persistence (single writer, bounded queue, retention cleanup).
-- Console and staff alert channels are enabled by default on new installs. Console records automatic review outcomes; staff and Discord alerts are gated to likely-genuine review episodes. Channels have independent rate limits. Use `/apexac alerts console on|off`, `/apexac alerts status`, and `/apexac alerts test`.
+- Console and staff alert channels are enabled by default on new installs. Console records automatic review outcomes; staff receive one rate-limited, clearly-labelled notice for likely-genuine or inconclusive episodes. Discord remains limited to likely-genuine episodes. Channels have independent rate limits. Use `/apexac alerts console on|off`, `/apexac alerts status`, and `/apexac alerts test`.
 - Optional asynchronous Discord webhook alerts. Webhook URLs are restricted to Discord HTTPS webhook endpoints; alerts explicitly disable `@everyone`/role mentions.
 - Configurable punishment command dispatcher, disabled by default, requiring confidence, total VL, and multiple distinct checks unless configured otherwise. Default command list is empty.
 - Public Bukkit service API (`ApexAcAPI`) for check registration, custom signal submission, and telemetry/evidence snapshots.
 - Admin commands and permission nodes. `/apexac customize` rechecks its permission on inventory interactions and shows configured versus currently running check state. Each check declares which event types it consumes, so `/apexac checks` reports relevant dispatch counts rather than no-op callbacks.
-- `/apexac ai <question>` opens a local evidence assistant. It can explain observations and run an evidence-quality review with `/apexac ai review PlayerName`. The same reviewer now runs automatically before staff/Discord alerts are eligible: only **LIKELY GENUINE FLAG** episodes are broadcast; **LIKELY FALSE POSITIVE** and **INCONCLUSIVE** signals remain in evidence and appear as held decisions in the console review log. It is deterministic and local, not a cloud or trained ML model.
+- `/apexac ai <question>` opens a local evidence assistant. It can explain observations and run an evidence-quality review with `/apexac ai review PlayerName`. The same reviewer now runs automatically before staff/Discord alerts are eligible: staff receive one **CORROBORATED REVIEW** notice for likely-genuine episodes or **NEEDS REVIEW** notice for inconclusive episodes; likely-false-positive episodes remain held. Discord receives only likely-genuine episodes. It is deterministic and local, not a cloud or trained ML model.
 
 ## AI flag review
 
@@ -103,7 +103,7 @@ The result is one of three outcomes:
 - **LIKELY FALSE POSITIVE** — evidence is limited to low-specificity checks and most observations coincide with high reported ping or reduced TPS.
 - **INCONCLUSIVE** — there is not enough independent evidence, server context is missing, or the observations do not meet either rule set.
 
-The review also lists the checks that contributed to the result. The 0–100 value is **evidence support, not a probability that the player is cheating**. The reviewer is deterministic, local and explainable. It is not a trained machine-learning model and does not call an external AI service. Automatic review is mandatory before staff/Discord broadcast: only a likely-genuine result can pass, and it sends one staff alert per evidence episode. Recalculation is rate-limited to at most 2.5 times per second per player, with a single deferred review after short bursts and a 1,024-player LRU cap; raw signals are still kept in bounded evidence. Inconclusive and likely-false-positive signals are held from staff instead of being silently discarded. The rules must never be used as an automatic ban decision and require labelled live-server calibration before thresholds are trusted. See `docs/AI_FLAG_REVIEW.md` and `docs/AUTOMATIC_REVIEW_GATE.md`.
+The review also lists the checks that contributed to the result. The 0–100 value is **evidence support, not a probability that the player is cheating**. The reviewer is deterministic, local and explainable. It is not a trained machine-learning model and does not call an external AI service. Automatic review is mandatory before notifications: staff receive at most one notice for a likely-genuine or inconclusive episode; Discord requires likely-genuine. Likely-false-positive episodes are held. Recalculation is rate-limited to at most 2.5 times per second per player, with a single deferred review after short bursts and a 1,024-player LRU cap; raw signals are still kept in bounded evidence. Inconclusive and likely-false-positive signals are held from staff instead of being silently discarded. The rules must never be used as an automatic ban decision and require labelled live-server calibration before thresholds are trusted. See `docs/AI_FLAG_REVIEW.md` and `docs/AUTOMATIC_REVIEW_GATE.md`.
 
 ## Build
 
@@ -113,13 +113,13 @@ From the directory containing `pom.xml`:
 mvn --batch-mode -U clean verify
 ```
 
-The expected shaded plugin JAR is `target/apex-ac-0.5.9-alpha.jar`. Paper API is `provided`; the POM configures PacketEvents 2.15.1 and SQLite JDBC for shading. PacketEvents packages are configured for relocation and its lifecycle is managed by APEX AC. The output JAR should still be inspected and tested on a Paper server. A standalone PacketEvents plugin must not be installed alongside the bundled copy. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
+The expected shaded plugin JAR is `target/apex-ac-1.0.0-beta.jar`. Paper API is `provided`; the POM configures PacketEvents 2.15.1 and SQLite JDBC for shading. PacketEvents packages are configured for relocation and its lifecycle is managed by APEX AC. The output JAR should still be inspected and tested on a Paper server. A standalone PacketEvents plugin must not be installed alongside the bundled copy. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
 
 ## Install and first boot
 
 1. Build the JAR using JDK 21 and Maven.
 2. Back up the server and test on a separate Paper 1.21.11 instance first.
-3. Install `apex-ac-0.5.9-alpha.jar` in `plugins/`. Remove any standalone PacketEvents JAR; APEX AC bundles its own copy.
+3. Install `apex-ac-1.0.0-beta.jar` in `plugins/`. Remove any standalone PacketEvents JAR; APEX AC bundles its own copy.
 4. Start the test server and review the console. Confirm SQLite initialization and the `Bundled PacketEvents initialized` / adapter-connected messages.
 5. Review `plugins/APEXAC/` configuration files. Back up this directory before upgrading.
 
@@ -243,7 +243,7 @@ This release registers 49 concrete review models; see `docs/IMPLEMENTED_CHECKS.m
 
 Paper documents that `Player#getPing()` is an application-layer estimate and must not be used for anti-cheat decisions. Reach therefore does not use it as a latency allowance. See `docs/PHASE3_OBSERVABILITY.md` for the limits of ESP/TriggerBot observability, modern combat timing, and test design.
 
-## 0.5.9-alpha evidence review
+## 1.0.0-beta evidence review
 
 - `/apexac ai review PlayerName` classifies recent evidence as likely genuine, likely false positive, or inconclusive.
 - The review is an explainable local rule score, not a trained ML model or a probability of guilt. It uses APEX-recorded signals and coarse ping/TPS context captured when each signal was accepted. No data is uploaded.
