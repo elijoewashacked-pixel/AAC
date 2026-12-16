@@ -1,48 +1,17 @@
-# APEX AC — Project Handoff (0.5.4-alpha)
+# APEX AC — Project Handoff (0.5.9-alpha)
 
-## Fixed targets
+- Target: Minecraft Java 1.21.11, Paper 1.21.11, Java 21, Maven.
+- PacketEvents 2.15.1 is configured as a compile-scope dependency with APEX-specific Shade relocations. The final shaded JAR still needs a successful Maven build and inspection. Remove a standalone PacketEvents JAR when using the bundled copy.
+- The local `FlagReviewEngine` and `/apexac ai review <player>` classify recent signals as likely genuine / likely false positive / inconclusive. This is a deterministic evidence-quality heuristic, not trained ML or a guilt verdict; the score is not a cheating probability.
+- 0.5.9 wires `AutomaticFlagReviewer` into `ViolationPipeline`: every accepted signal is recorded and automatically reviewed before alert delivery. Staff/Discord only receive LIKELY_GENUINE episodes; INCONCLUSIVE/LIKELY_FALSE_POSITIVE remain in evidence and console `AUTO_REVIEW` diagnostics. Recalculation is at most 2.5/sec/player and 100/sec globally; review state LRU cap 1,024.
+- Calibration status: only synthetic labelled fixtures have been run. No trained ML model exists and no real-server labelled corpus is available. Real legitimate and controlled test sessions are required to estimate false-positive/false-negative rates before production reliance.
+- Fourteen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, and `phase`.
+- All checks remain disabled by default. Several movement/combat checks are review-only heuristics and must not drive automatic punishment or movement setbacks.
+- The 0.5.7 patch adds fault-latch-compatible registrations for five movement/combat checks, bounded no-allocation FastAttack hit-window pruning, NoFall normal-landing reset, WaterWalk observed-tick counting/cooldown retention, NoSlow sprint/slipperiness exclusions, and deterministic rule tests.
+- General movement setbacks, velocity correction, vehicle physics, complete spear simulation, advanced aim/automation detection and client-only ESP/freecam detection remain deferred. See `docs/DEFERRED_CHECKS.md`.
+- PacketEvents is GPL-3.0-only. Retain the license and `THIRD_PARTY_NOTICES.md` and comply with redistribution obligations.
+- This patch received local source/config and pure-rule checks only. Full Maven/JUnit compilation and live Paper 1.21.11 validation remain mandatory.
 
-- Minecraft Java Edition 1.21.11
-- Paper 1.21.11
-- Java 21
-- Maven
-- Server allocation: 11 GB total RAM
-- Artifact: `com.apexac:apex-ac:0.5.4-alpha`
+## Required validation
 
-## Actual source state
-
-- Phase 1 foundation and Phase 2 tracking/pipeline source are present; full dependency build and server acceptance remain pending.
-- Phase 3 has seven concrete registered review checks: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, and `timer`. Other configured check names are planning entries, not working detectors. All checks are disabled by default.
-- Check implementations explicitly declare swing/hit/packet event capabilities. `CheckManager` dispatches only supported event types so counters represent the events a check can actually consume.
-- Phase 4 includes plain-language alerts, SQLite evidence, optional Discord, searchable/sortable GUI, local evidence assistant, and narrow optional malformed-packet cancellation. Movement setbacks and broad combat/movement mitigation are not implemented.
-- Phase 5 includes selected pure-Java core/helper/alert simulations and focused stub compilations for the GUI and local evidence assistant, plus earlier dispatcher/alert stub smoke tests. Maven/JUnit, full Paper/PacketEvents compilation, live runtime, false-positive trials and performance profiling remain outstanding.
-
-## 0.5.4-alpha additions
-
-- Plain-language console/staff/Discord alerts by default; alert-channel switches and rate limiters are independent.
-- `/apexac customize [search]` supports category filters, pagination, Name A-Z / actually-enabled-first / Category sorting, and concrete check/module toggles. Planned entries remain read-only.
-- `/apexac ai <question>` is a local evidence analyst, not a generative LLM. It reports real recent signals, recorded details and runtime status without remote upload.
-- `/apexac checks` shows runtime check state, relevant event dispatches, per-check accepted-signal count and errors.
-- `/apexac mitigation packet-validation on|off` optionally cancels malformed movement-packet fields using PacketEvents. This is narrow protocol validation, not a movement setback simulator.
-- Global recent-signal retention is independent of the per-player score cap; all per-player histories/score maps remain bounded.
-
-## First build/test step on a machine with Maven/network access
-
-```bash
-mvn --batch-mode -U clean verify
-```
-
-Resolve actual compile/JUnit failures against Paper 1.21.11 / PacketEvents 2.11.1 before testing on an isolated Paper server.
-
-## Non-negotiable engineering rules
-
-1. Preserve package `com.apexac`; inspect source before every change.
-2. Verify exact Paper/PacketEvents API signatures before using them.
-3. Never register placeholder or empty checks.
-4. Keep checks, packet cancellation and punishments disabled by default.
-5. Never use `Player.isOnGround()` as authoritative ground truth.
-6. Never use `Player#getPing()` as an anti-cheat RTT correction.
-7. Model latency/jitter, TPS, teleport, knockback, collision, attributes, effects, fluids, mounts and world changes before movement enforcement.
-8. Keep player buffers, signal history, queues and persistence bounded.
-9. Keep Bukkit operations on the primary thread; database and HTTP I/O off-thread.
-10. No zero-false-positive or production-readiness claim without controlled live testing.
+Run `mvn --batch-mode -U clean verify` using JDK 21 and network access. Then test a clean Paper 1.21.11 server without a standalone PacketEvents plugin. Verify plugin startup, packet bridge startup, ordinary movement negatives, controlled positive fixtures, menu toggles, alerts, reload, restart and shutdown. Keep automatic punishments disabled during alpha testing.

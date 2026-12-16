@@ -158,14 +158,27 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             var metric = runtime.get(check.id());
             long callbacks = metric == null ? 0L : metric.swingEvents() + metric.hitEvents() + metric.packetEvents() + metric.movementEvents();
             long failures = metric == null ? 0L : metric.failures();
+            boolean faulted = metric != null && metric.faulted();
             sender.sendMessage(state + check.id() + ChatColor.DARK_GRAY + " [" + check.category().name() + "] "
-                    + (check.isEnabled() ? "enabled" : "disabled") + ChatColor.GRAY
+                    + (check.isEnabled() ? "enabled" : faulted ? "FAULTED / safely disabled" : "disabled") + ChatColor.GRAY
                     + " | event-dispatches=" + callbacks
                     + " | signals=" + plugin.violationPipeline().getAcceptedSignalCount(check.id())
                     + " | errors=" + failures);
+            if (faulted && metric.faultReason() != null && !metric.faultReason().isBlank()) {
+                sender.sendMessage(ChatColor.RED + "  Last error: " + ChatColor.GRAY + metric.faultReason());
+                sender.sendMessage(ChatColor.YELLOW + "  Fix the cause, then toggle this check OFF and ON in /apexac customize to re-arm it.");
+            }
         }
         sender.sendMessage(ChatColor.GRAY + "Signals reaching the alert/evidence pipeline: "
                 + plugin.violationPipeline().getAcceptedSignalCount());
+        var reviewStats = plugin.violationPipeline().getAutomaticReviewStats();
+        sender.sendMessage(ChatColor.AQUA + "Automatic flag review: ACTIVE" + ChatColor.GRAY
+                + " | reviews=" + reviewStats.totalReviews()
+                + " | held=" + reviewStats.heldReviews()
+                + " | genuine-candidates=" + reviewStats.approvedReviews()
+                + " | global-limited=" + reviewStats.globallyThrottledReviews()
+                + " | tracked=" + reviewStats.trackedPlayers());
+        sender.sendMessage(ChatColor.GRAY + "Staff/Discord alerts require a LIKELY GENUINE review. Held signals remain in evidence and the console review log.");
         sender.sendMessage(ChatColor.GRAY + "Unlisted planned checks are not implemented and cannot flag players.");
     }
 
@@ -328,6 +341,16 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2 && (args[0].equalsIgnoreCase("evidence") || args[0].equalsIgnoreCase("report"))) {
             return Bukkit.getOnlinePlayers().stream().map(Player::getName)
                     .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT)))
+                    .toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("ai") && sender.hasPermission("apexac.assistant")) {
+            return List.of("review", "help").stream()
+                    .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("ai") && args[1].equalsIgnoreCase("review")
+                && sender.hasPermission("apexac.assistant")) {
+            return Bukkit.getOnlinePlayers().stream().map(Player::getName)
+                    .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(args[2].toLowerCase(Locale.ROOT)))
                     .toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("debug")) {

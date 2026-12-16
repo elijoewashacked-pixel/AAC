@@ -27,6 +27,30 @@ public final class ConsoleAlertFormatter {
         return message.toString();
     }
 
+
+    /** Single-line trace showing why a raw signal was or was not sent to staff. */
+    public static String formatReview(String playerName, CheckSignal signal,
+                                      com.apexac.assistant.FlagReviewEngine.ReviewResult review,
+                                      boolean staffBroadcastEligible) {
+        String verdict = review == null ? "INCONCLUSIVE" : review.verdict().name();
+        int support = review == null ? 0 : review.evidenceSupport();
+        String reason = AlertMessageFormatter.firstReason(review).replace('"', '\'');
+        return new StringBuilder(240)
+                .append("[APEX AC] AUTO_REVIEW status=")
+                .append(review != null && review.verdict() == com.apexac.assistant.FlagReviewEngine.Verdict.LIKELY_GENUINE
+                        ? "APPROVED" : "HELD")
+                .append(" staff_broadcast=")
+                .append(staffBroadcastEligible ? "ATTEMPTED" : "NOT_SENT")
+                .append(" player=").append(oneLine(playerName, 64))
+                .append(" check=").append(oneLine(signal.checkId(), 64))
+                .append(" verdict=").append(verdict)
+                .append(" evidence=").append(support).append("/100")
+                .append(" observations=").append(review == null ? 0 : review.signalCount())
+                .append(" checks=").append(review == null ? 0 : review.distinctChecks())
+                .append(" reason=\"").append(oneLine(reason, 160)).append('\"')
+                .toString();
+    }
+
     public static String formatTest() {
         return "[APEX AC] ALERT_TEST console alert delivery is working.";
     }

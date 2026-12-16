@@ -1,6 +1,7 @@
 package com.apexac.alert;
 
 import com.apexac.config.ConfigManager;
+import com.apexac.assistant.FlagReviewEngine;
 import com.apexac.integration.DiscordWebhookService;
 import com.apexac.violation.CheckSignal;
 import org.bukkit.Bukkit;
@@ -26,16 +27,32 @@ public final class AlertService {
         this.discord = discord;
     }
 
-    /** Safe to call from an API callback; all Bukkit/config/message work is moved to the server thread. */
+    /**
+     * Compatibility entry point. Raw/unreviewed signals are retained in console diagnostics,
+     * but they are never broadcast to staff or Discord through this method.
+     */
     public void publish(CheckSignal signal, double violationTotal, int ping, double tps) {
-        if (signal == null || !plugin.isEnabled()) return;
+        publishReviewed(signal, violationTotal, ping, tps, null, false);
+    }
+
+    /**
+     * Publishes an automatically reviewed signal. Staff and Discord receive only a
+     * LIKELY_GENUINE episode approved by the reviewer; inconclusive and likely-false-positive
+     * signals remain in evidence and can be inspected manually. Console shows the hold reason.
+     *
+     * @return true only when at least one staff player actually received the reviewed alert
+     */
+    public boolean publishReviewed(CheckSignal signal, double violationTotal, int ping, double tps,
+                                   FlagReviewEngine.ReviewResult review, boolean shouldAttemptBroadcast) {
+        if (signal == null || !plugin.isEnabled()) return false;
         if (!Bukkit.isPrimaryThread()) {
             try {
-                Bukkit.getScheduler().runTask(plugin, () -> publish(signal, violationTotal, ping, tps));
+                Bukkit.getScheduler().runTask(plugin,
+                        () -> publishReviewed(signal, violationTotal, ping, tps, review, shouldAttemptBroadcast));
             } catch (RuntimeException ignored) {
                 // Server shutdown can race an externally submitted signal; dropping it is safer.
             }
-            return;
+            return false;
         }
 
         var alerts = configs.get("alerts.yml");
@@ -45,13 +62,17 @@ public final class AlertService {
         boolean discordEnabled = discord != null && integrations != null
                 && integrations.getBoolean("discord.enabled", false)
                 && integrations.getBoolean("discord.send-alerts", false);
-        if (!consoleEnabled && !staffEnabled && !discordEnabled) return;
+        if (!consoleEnabled && !staffEnabled && !discordEnabled) return false;
 
+        boolean reviewerApproved = review != null
+                && review.verdict() == FlagReviewEngine.Verdict.LIKELY_GENUINE;
+        boolean broadcastEligible = reviewerApproved && shouldAttemptBroadcast;
         Player target = Bukkit.getPlayer(signal.playerId());
         String playerName = target == null ? signal.playerId().toString() : target.getName();
         boolean detailed = alerts != null && alerts.getBoolean("detailed-messages", false);
 
-        // Console output is independent of staff permissions and chat alert settings.
+        // Keep the console useful: it shows the automatic review decision and why staff
+        // did or did not receive the alert. This channel remains independent of staff chat.
         if (consoleEnabled) {
             boolean limitConsole = alerts == null || alerts.getBoolean("console.rate-limit.enabled", true);
             int consoleMaximum = alerts == null ? 60 : Math.max(1, Math.min(60,
@@ -60,47 +81,48 @@ public final class AlertService {
                     alerts.getLong("console.rate-limit.cooldown-ms", 0L));
             if (!limitConsole || consoleRateLimiter.allow(signal.playerId(), System.nanoTime(),
                     consoleCooldown, consoleMaximum)) {
-                String line;
+                String line = ConsoleAlertFormatter.formatReview(playerName, signal, review, broadcastEligible);
                 if (detailed) {
-                    boolean includePing = alerts.getBoolean("include.ping", true);
-                    boolean includeTps = alerts.getBoolean("include.tps", true);
-                    line = ConsoleAlertFormatter.formatDetection(playerName, signal, violationTotal,
-                            ping, tps, includePing, includeTps);
-                } else {
-                    line = AlertMessageFormatter.console(playerName, signal);
+                    line += " vl=" + format(violationTotal, 2)
+                            + " ping=" + (ping < 0 ? "unknown" : ping + "ms")
+                            + " tps=" + format(tps, 1)
+                            + " detail=\"" + signal.detail().replace('\n', ' ').replace('\r', ' ') + "\"";
                 }
                 plugin.getLogger().info(line);
             }
         }
 
-        // Staff chat has its own limiter. A rejected staff message must not suppress Discord.
-        if (staffEnabled) {
+        boolean staffDelivered = false;
+        // The reviewer is mandatory for staff broadcast. No raw signal can bypass this gate.
+        if (staffEnabled && broadcastEligible) {
             String permission = alerts.getString("staff-permission", "apexac.alerts");
             if (permission == null || permission.isBlank()) permission = "apexac.alerts";
-            boolean allowed = true;
-            if (alerts.getBoolean("rate-limit.enabled", true)) {
+            java.util.List<Player> recipients = new java.util.ArrayList<>();
+            for (Player staff : Bukkit.getOnlinePlayers()) {
+                if (staff.hasPermission(permission)) recipients.add(staff);
+            }
+            boolean allowed = !recipients.isEmpty();
+            if (allowed && alerts.getBoolean("rate-limit.enabled", true)) {
                 long cooldown = Math.max(0L, alerts.getLong("rate-limit.cooldown-ms", 750L));
                 int maximum = Math.max(1, Math.min(60,
                         alerts.getInt("rate-limit.max-per-player-per-minute", 6)));
                 allowed = staffRateLimiter.allow(signal.playerId(), System.nanoTime(), cooldown, maximum);
             }
             if (allowed) {
-                String message = AlertMessageFormatter.staff(playerName, signal);
+                String message = AlertMessageFormatter.staffReviewed(playerName, signal, review);
                 if (detailed) {
                     message += ChatColor.DARK_GRAY + " [confidence=" + format(signal.confidence(), 2)
                             + ", VL=" + format(violationTotal, 2)
                             + ", ping=" + (ping < 0 ? "unknown" : ping + "ms")
                             + ", TPS=" + format(tps, 1) + "]";
-                    if (!signal.detail().isBlank()) message += ChatColor.GRAY + " Evidence: " + signal.detail();
                 }
-                for (Player staff : Bukkit.getOnlinePlayers()) {
-                    if (staff.hasPermission(permission)) staff.sendMessage(message);
-                }
+                for (Player staff : recipients) staff.sendMessage(message);
+                staffDelivered = true;
             }
         }
 
-        // Discord is independent from both the console and staff-chat switches/limits.
-        if (discordEnabled) {
+        // Discord follows the same automatic-review gate, but retains its own rate limiter.
+        if (discordEnabled && broadcastEligible) {
             boolean allowDiscord = true;
             if (alerts == null || alerts.getBoolean("discord.rate-limit.enabled", true)) {
                 long cooldown = alerts == null ? 750L : Math.max(0L,
@@ -112,12 +134,10 @@ public final class AlertService {
             if (allowDiscord) {
                 String webhook = integrations.getString("discord.webhook-url", "");
                 String username = integrations.getString("discord.username", "APEX AC");
-                String discordMessage = AlertMessageFormatter.discord(playerName, signal);
-                if (detailed) discordMessage += " [confidence=" + format(signal.confidence(), 2)
-                        + ", VL=" + format(violationTotal, 2) + "] Evidence: " + signal.detail();
-                discord.send(webhook, username, discordMessage);
+                discord.send(webhook, username, AlertMessageFormatter.discordReviewed(playerName, signal, review));
             }
         }
+        return staffDelivered;
     }
 
     /** Emits a console test line and sends a separate in-game test to online staff. */

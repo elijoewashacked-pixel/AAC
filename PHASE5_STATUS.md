@@ -1,35 +1,44 @@
-# Phase 5 — Testing, Optimization and Release Status (0.5.4-alpha)
+# Phase 5 — Testing, Optimization and Release Status (0.5.9-alpha)
 
 **Status: partial local validation only. Not production accepted.**
 
-## Executed in this environment
+## Inherited 0.5.7 detection patch validation
 
-- Java runtime: OpenJDK 21.0.12.
-- Selected dependency-free core classes compiled with `javac --release 21`.
-- Pure-Java core, helper-window, and alert-format simulations passed:
-  1. Normal finite movement packet accepted.
-  2. NaN and infinite coordinates rejected.
-  3. Out-of-range pitch rejected.
-  4. Unrelated non-movement packet ignored by the movement validator.
-  5. Global evidence returns newest-first and stays capped at 256.
-  6. New signals remain in the global evidence feed when the 1,000-player score table is full.
-  7. The check registry refuses a 2,049th per-player state entry.
-  8. All seven implemented check IDs receive plain-language alert wording that does not claim proof.
-  9. Console output is sanitized to one line.
-- `CheckManager` actual source compiled with minimal Bukkit entity stubs; the dispatch smoke test confirmed only declared event handlers execute and counters match.
-- `ApexAssistant` compiled against focused project/Bukkit stubs after the latest named-player evidence fallback and query-routing changes.
-- `CustomizeMenu` compiled against focused Bukkit/Adventure/project stubs after the latest sorting and search changes.
-- `AlertService` compiled against minimal stubs; smoke tests confirmed console delivery while staff alerts are off and Discord delivery is independent of staff cooldowns.
-- `pom.xml` parsed as XML; all 13 YAML resources parsed; Maven and plugin versions match.
+- OpenJDK 21 compiled the dependency-free `MovementReviewRules`, `CheckSignal`, `AlertMessageFormatter`, `MovementStateSnapshot`, and `CombatAction` sources with `javac --release 21`.
+- A Java harness passed 15 movement-rule assertions covering fall-reset gating, normal landing disarm, unique observed ticks, water-surface bounds, and item-use movement thresholds.
+- A Java harness checked all 14 registered check IDs for non-empty plain-language alert titles/reasons and a sanitized console line containing the review-only warning.
+- A Java compatibility harness passed 4 assertions for the legacy and new `CombatAction` constructors and the prior `MovementStateSnapshot` constructor shape.
+- Static consistency checks confirmed 14 concrete `CheckBootstrap` registrations, matching POM/plugin descriptor version `0.5.9-alpha`, all explicit per-check switches default OFF, and all 13 YAML resources parse without duplicate keys.
+- `pom.xml` parsed as XML. ZIP integrity was checked after packaging.
+
+## 0.5.8 local flag-review validation (historical; before pre-broadcast gating)
+
+- `javac --release 21` compiled the production `CheckSignal` and `FlagReviewEngine` classes; a local synthetic harness passed 15 assertions.
+- The review harness covered: one-signal inconclusive results; corroboration using confidence values emitted by the current checks; single-behavior-family inconclusive results; high-ping/low-TPS suppression of a likely-genuine verdict; high-confidence malformed protocol observations on separate ticks; same-check/same-tick deduplication; stale-signal exclusion; missing-context behavior; contributing-check reporting; and player-evidence isolation.
+- All 10 `FlagReviewEngineTest` methods were executed by a lightweight local reflection runner against minimal JUnit API stubs. This validates the test assertions and code paths, but it is not a replacement for Maven Surefire/JUnit execution.
+- `ApexAssistant`, `FlagReviewEngine`, `CheckSignal`, and `ViolationPipeline` compiled with `javac --release 21` against temporary API stubs. This checks Java syntax and the exercised method contracts, not compatibility with the actual Paper/PaperEvents artifacts.
+- `pom.xml` parsed as XML. All 13 packaged resource YAML files parsed with duplicate-key detection, the GitHub Actions workflow YAML also parsed, and the POM/plugin descriptor versions matched `0.5.8-alpha`.
+
+## Inherited baseline checks
+
+The 0.5.5/0.5.6 source had separate local smoke tests for alert routing, evidence caps, check dispatch, GUI/assistant stubs, and the runtime fault latch. Those results are historical baseline checks; this patch pass did not rerun every one of those integration harnesses against real Paper/PacketEvents dependencies.
 
 ## Not executed / outstanding
 
 - `mvn --batch-mode -U clean verify` and JUnit: Maven is unavailable in this environment.
-- Full compile against Paper 1.21.11, Adventure, and PacketEvents 2.11.1 dependencies.
-- Live Paper startup, lifecycle, reload, GUI clicks/drags, LuckPerms permissions, console/staff/Discord delivery, and packet reception/cancellation.
+- Full compile against the actual Paper 1.21.11, Adventure, SQLite, JUnit, and PacketEvents 2.15.1 artifacts.
+- Live Paper startup, PacketEvents callback reception, combat cooldown event ordering, movement event timing, GUI interactions, command permissions, console/staff/Discord delivery, reload and shutdown.
 - SQLite persistence/restart/concurrency, Discord HTTP delivery, MSPT/CPU/heap/GC profiling, and controlled legitimate-player false-positive tests.
 - Full positive/negative cheat scenarios for every planned check.
 
 ## Release decision
 
-This is **source-only alpha**. Seven registered checks remain review-oriented and disabled by default. The optional malformed-packet guard is narrow and disabled by default. Broad combat/movement/vehicle checks and movement setbacks are not implemented. Automated punishment is not appropriate until build, live runtime, and legitimate-player testing pass. No system can be guaranteed false-positive-proof.
+This is **source-only alpha**. Fourteen concrete checks are registered, all disabled by default. Several are narrow review heuristics rather than broad cheat detectors. General movement physics simulation, broad combat/aim models, vehicle/spear simulation and general movement setbacks are not implemented. Automated punishment is not appropriate until full build, live runtime, and legitimate-player testing pass. No system can be guaranteed false-positive-proof.
+
+## 0.5.9-alpha automatic pre-broadcast review validation
+
+- `javac --release 21` compiled `CheckSignal`, `FlagReviewEngine`, and the new `AutomaticFlagReviewer`.
+- A local reflection runner executed all 10 inherited `FlagReviewEngineTest` methods and all 6 new `AutomaticFlagReviewerTest` methods: 16/16 passed.
+- Scenarios covered: single-signal hold, repeated corroborated approval, high-ping/low-TPS suppression, review-history snapshot throttling, five-second broadcast retry spacing, delivered-alert deduplication, and the 1,024-player state cap.
+- Alert formatters compiled. `AlertService` and `ViolationPipeline` compiled against temporary Bukkit/APEX API stubs; this validates Java syntax and expected method contracts only.
+- Full Maven build, real Paper API compatibility, live alert delivery, real-player false-positive calibration, CPU/MSPT profiling, and controlled client testing remain outstanding.

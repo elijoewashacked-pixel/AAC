@@ -6,7 +6,7 @@
 - Maven 3.9 or newer.
 - Network access to the repositories in `pom.xml`.
 - Separate Paper 1.21.11 test server.
-- PacketEvents compatible with Minecraft 1.21.11 for packet tests.
+- Do not install a separate PacketEvents plugin; APEX AC embeds PacketEvents 2.15.1.
 
 ## Build
 
@@ -17,10 +17,10 @@ mvn --batch-mode -U clean verify
 Expected output artifact:
 
 ```text
-target/apex-ac-0.5.4-alpha.jar
+target/apex-ac-0.5.9-alpha.jar
 ```
 
-The JAR should include SQLite JDBC and the project's classes/resources. Paper API and PacketEvents remain provided by the server/plugin dependency and should not be shaded into APEX AC.
+The JAR should include SQLite JDBC, PacketEvents 2.15.1 and the project's classes/resources. Paper API remains provided; PacketEvents packages are shaded and relocated into APEX AC.
 
 ## CI
 
@@ -28,9 +28,9 @@ The GitHub Actions workflow uses Temurin Java 21 and executes `mvn --batch-mode 
 
 ## Isolated server test checklist
 
-- Fresh server startup with no PacketEvents installed: APEX AC enables without packet-dependent functionality; console reports PacketEvents unavailable.
-- Startup with PacketEvents compatible build: bridge registers and starts packet draining.
-- Verify 12 config files are created and YAML loads without warning.
+- Fresh Paper 1.21.11 server with no standalone PacketEvents JAR: APEX initializes its bundled PacketEvents instance and starts packet draining.
+- If a separate PacketEvents JAR is present, APEX logs an explicit conflict warning and keeps the packet adapter disabled; remove the standalone JAR and restart.
+- Verify all 13 bundled YAML resource files load without warning. Confirm automatic review reports HELD for isolated/lag-confounded signals and only permits staff/Discord delivery after a LIKELY_GENUINE result.
 - `/apexac info`, `checks`, `alerts`, and `evidence` permission behavior.
 - Test `/apexac reload` with valid and deliberately malformed YAML; malformed reload must retain prior in-memory snapshot.
 - Verify join, move, teleport, world change, knockback, velocity, quit and reconnect cleanup.
@@ -52,4 +52,4 @@ Record false flags per scenario and add a regression test for every discovered c
 
 ## Release gate
 
-Do not mark a production release until Maven/JUnit passes, the actual Paper runtime starts cleanly, optional PacketEvents integration is verified, storage/alerts are exercised, false-positive tests are documented, and MSPT/heap/GC behavior is profiled under representative load.
+Do not mark a production release until Maven/JUnit passes, the actual Paper runtime starts cleanly, bundled PacketEvents integration is verified, storage/alerts are exercised, false-positive tests are documented, and MSPT/heap/GC behavior is profiled under representative load.

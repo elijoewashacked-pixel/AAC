@@ -1,6 +1,54 @@
 # Changelog
 
-## 0.5.4-alpha
+## 0.5.9-alpha — Automatic pre-broadcast flag review
+
+- Wired the local evidence reviewer directly into the ViolationPipeline so every accepted signal is retained and considered automatically before staff/Discord alert delivery.
+- Staff and Discord now receive only a `LIKELY_GENUINE` review episode; `INCONCLUSIVE` and `LIKELY_FALSE_POSITIVE` signals are held from those channels, never deleted from evidence.
+- Console diagnostics show `AUTO_REVIEW` decisions and the reason a signal was held or approved, subject to the existing bounded console rate limiter.
+- Added per-player review throttling (at most 2.5 review calculations/second), a hard global cap of 100 full reviews/second, lazy recent-history snapshots, a 1,024-player LRU state cap, one coalesced deferred review after event bursts, and one staff broadcast per evidence episode with a five-second retry when no eligible staff recipient receives it.
+- Added `/apexac checks` automatic-review counters and player-quit cleanup for reviewer state.
+- Added regression tests for inconclusive gating, likely-false-positive gating, corroborated approval, duplicate-broadcast prevention, per-player and global review throttling, retry spacing, history-provider failure, quiet-window episode reset, and state-cap behavior.
+- The reviewer is still a deterministic heuristic, not a trained ML model. Synthetic fixtures calibrate expected paths; real labelled server sessions are still required to measure false-positive/false-negative rates. No automatic punishment is triggered by reviewer verdicts.
+
+## 0.5.8-alpha — Evidence-based flag review
+
+- Added a local, deterministic `FlagReviewEngine` with three outcomes: likely genuine flag, likely false positive, and inconclusive.
+- Added `/apexac ai review <player>`; player-specific flag explanations and latest-observation summaries also include the review.
+- Captures ping estimate and rolling server TPS when a signal enters the main-thread evidence pipeline; preserves the legacy nine-argument `CheckSignal` constructor.
+- Deduplicates same-check observations from the same server tick and limits reviews to a bounded two-minute evidence window.
+- Uses confidence thresholds matched to the current checks' actual emitted ranges, with repeated independent checks and stable recorded context required for a likely-genuine result; degraded isolated evidence may be marked likely false positive; otherwise defaults to inconclusive.
+- Reports which checks contributed to the review and resolves player names as exact username tokens to avoid reviewing a similarly named player.
+- Added regression coverage for corroboration, lag-confounded evidence, duplicate events, stale signals, missing context, and player isolation.
+- The evidence-support score is not a cheating probability. The reviewer is not a trained ML model, does not upload data, and never punishes.
+
+## 0.5.7-alpha
+
+- Registered five additional concrete review checks: `fastattack`, `nofall`, `noslow`, `waterwalk`, and `phase`.
+- Added fall-distance context to immutable movement snapshots.
+- Fixed NoFall state so normal landings disarm the previous fall episode.
+- Changed WaterWalk to count distinct observed ticks, preserve cooldown after a signal, and reset cleanly across event gaps.
+- Added NoSlow exclusions for sprint transitions and high-slipperiness support blocks.
+- Removed per-hit temporary array allocation from FastAttack's bounded window pruning.
+- Added deterministic movement-rule regression tests and corrected the implemented/deferred check documentation.
+- Added plain-language alert titles and explanations for all fourteen registered check IDs.
+- Preserved source compatibility for the previous `MovementStateSnapshot` constructor shape and strictly capped cooldown-sample storage.
+- All checks remain disabled by default; no general movement setback or automated punishment is enabled.
+
+## 0.5.6-alpha
+
+- Added a runtime fault latch for checks that throw internal exceptions.
+- Prevented config reloads from silently re-enabling faulted checks.
+- Added sanitized fault reasons to `/apexac checks` and the customization GUI.
+- Explicit GUI re-enable clears the fault latch while retaining the historical error counter.
+- Added regression coverage for fault, reload, and explicit re-arm behavior.
+
+## 0.5.5-alpha
+
+- Configured PacketEvents 2.15.1 as a compile dependency with Maven shading and unique APEX relocation namespaces.
+- Added PacketEvents lifecycle management and duplicate standalone-plugin guard.
+- Added opt-in `speed` and `fly` review-only movement checks.
+- Added movement event dispatch and movement callback diagnostics.
+- Kept general movement setbacks and high-uncertainty checks deferred.
 
 ### Detection and diagnostics
 - Checks now declare the event types they actually consume; the dispatcher skips no-op handlers and per-check event counters reflect relevant dispatches only.

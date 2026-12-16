@@ -190,7 +190,7 @@ public final class ApexAcPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new CombatTrackerListener(combatTrackingService, checkManager), this);
         getServer().getPluginManager().registerEvents(new PacketLifecycleListener(packetObservationService), this);
         getServer().getPluginManager().registerEvents(
-                new RuntimeCleanupListener(violationEngine, alertService, punishmentManager), this);
+                new RuntimeCleanupListener(violationEngine, alertService, punishmentManager, violationPipeline), this);
         customizeMenu = new CustomizeMenu(this);
         getServer().getPluginManager().registerEvents(customizeMenu, this);
     }
@@ -263,6 +263,7 @@ public final class ApexAcPlugin extends JavaPlugin {
         if (checkManager != null) checkManager.clear();
         if (checkRegistry != null) checkRegistry.clearAll();
         if (violationEngine != null) violationEngine.clearAll();
+        if (violationPipeline != null) violationPipeline.clearAutomaticReviewState();
         if (alertService != null) alertService.clear();
         if (punishmentManager != null) punishmentManager.clear();
         if (evidenceService != null) evidenceService.clearMemory();
@@ -345,6 +346,8 @@ public final class ApexAcPlugin extends JavaPlugin {
             updates.put("checks.yml", moduleSettings);
             updates.put(file, Map.of("enabled", true, "checks." + check.id() + ".enabled", true));
             if (!configManager.setBooleansAndSave(updates)) return false;
+            // A deliberate GUI enable is the explicit administrator action that re-arms a faulted check.
+            checkManager.rearm(checkId, true);
         }
         applyReloadedSettings();
         return true;

@@ -18,7 +18,14 @@ public final class AlertMessageFormatter {
             case "multiaura" -> "hits on several players almost at once";
             case "wallhit" -> "hits while a solid block is in the way";
             case "timer" -> "movement updates sent too quickly";
+            case "speed" -> "movement faster than the server expected";
+            case "fly" -> "unusual airborne movement";
             case "packet-sanity" -> "invalid movement information";
+            case "fastattack" -> "repeated attacks before the normal cooldown was ready";
+            case "nofall" -> "fall-distance data reset while still falling";
+            case "noslow" -> "moving quickly while using an item";
+            case "waterwalk" -> "moving across the surface of water";
+            case "phase" -> "repeated movement into blocked space";
             default -> safe(signal.checkName());
         };
     }
@@ -32,7 +39,14 @@ public final class AlertMessageFormatter {
             case "multiaura" -> "APEX recorded hits against several different players within two server ticks.";
             case "wallhit" -> "APEX recorded hits while a solid block appeared to be between the two players. Partial blocks and timing can affect this.";
             case "timer" -> "APEX recorded movement updates arriving faster than expected for several seconds. Network timing can affect this.";
+            case "speed" -> "APEX observed horizontal movement above its current review threshold after checking common movement effects and external impulses. This is not a full physics simulation; terrain and server conditions can affect it.";
+            case "fly" -> "APEX observed an unusual sustained airborne movement pattern after checking common flight, vehicle, fluid and impulse states. This is not a full physics simulation.";
             case "packet-sanity" -> "The client sent movement information outside Minecraft's allowed range.";
+            case "fastattack" -> "APEX observed repeated accepted hits while the server-reported attack cooldown was low. Weapon timing and server modifications can affect this.";
+            case "nofall" -> "APEX observed fall-distance tracking reset near zero while the player appeared to still be descending over air. Event timing and plugins can affect this.";
+            case "noslow" -> "APEX observed higher-than-expected movement while the player was using an item that normally slows movement. Custom items, attributes and terrain can affect this.";
+            case "waterwalk" -> "APEX observed repeated level movement over a water block while the player was not swimming. Water mechanics and plugins can affect this.";
+            case "phase" -> "APEX observed several consecutive destinations overlapping collision space. Corrections and unusual block collisions can affect this.";
             default -> "APEX noticed an unusual " + safe(signal.checkName()) + " pattern.";
         };
     }
@@ -50,6 +64,33 @@ public final class AlertMessageFormatter {
     public static String discord(String playerName, CheckSignal signal) {
         return "[APEX AC] Warning for " + safe(playerName) + ": possible " + title(signal)
                 + ". " + reason(signal) + " This is not proof. Check the evidence before taking action.";
+    }
+
+
+    /** Staff alert emitted only after the automatic evidence reviewer approves the episode. */
+    public static String staffReviewed(String playerName, CheckSignal signal,
+                                       com.apexac.assistant.FlagReviewEngine.ReviewResult review) {
+        String reason = firstReason(review);
+        return "§5[APEX] §aReviewed flag for §f" + safe(playerName) + "§7: possible §e"
+                + title(signal) + "§7. Evidence support " + review.evidenceSupport() + "/100 from "
+                + review.signalCount() + " observations across " + review.distinctChecks()
+                + " checks. " + reason + " §8This is not proof; staff should inspect the evidence.";
+    }
+
+    public static String discordReviewed(String playerName, CheckSignal signal,
+                                         com.apexac.assistant.FlagReviewEngine.ReviewResult review) {
+        return "[APEX AC] Reviewed flag for " + safe(playerName) + ": possible " + title(signal)
+                + ". Evidence support " + review.evidenceSupport() + "/100 from "
+                + review.signalCount() + " observations across " + review.distinctChecks()
+                + " checks. " + firstReason(review)
+                + " This is not proof; staff should inspect the evidence.";
+    }
+
+    public static String firstReason(com.apexac.assistant.FlagReviewEngine.ReviewResult review) {
+        if (review == null || review.reasons().isEmpty()) return "The evidence reviewer approved this pattern.";
+        String reason = review.reasons().get(0);
+        reason = reason.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ').trim();
+        return reason.length() <= 160 ? reason : reason.substring(0, 160);
     }
 
     private static String safe(String value) {

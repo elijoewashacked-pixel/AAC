@@ -1,14 +1,14 @@
-# APEX AC — 0.5.5-alpha
+# APEX AC — 0.5.9-alpha
 
 ## Configure detection in-game
 
 Use `/apexac customize` to open the paginated check configuration GUI. The GUI lists every check key present in the bundled combat, movement, and vehicle configuration files. Green/red dyes toggle settings for concrete registered checks; enabling one also enables its parent module. Barriers identify planned checks that do not have detection code and cannot be enabled. Use the category buttons to pause/resume the Combat, Movement, or Packet master modules without clearing individual check settings. Vehicle detection is shown as read-only because no vehicle detector is registered. A check can be configured ON but still show `Currently running: NO` when its parent module is paused or a required dependency (PacketEvents) is unavailable. The GUI toggles check/module switches; it does not expose numeric threshold tuning yet.
 
-Nine concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, `timer`, `speed`, and `fly`. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR; the JAR itself still requires a successful Maven build. Detection remains evidence/review-only. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
+Fourteen concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, and `phase`. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR; the JAR itself still requires a successful Maven build. Detection remains evidence/review-only. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
-> **Status: alpha source release candidate, not a production-ready full-coverage anti-cheat.** Nine concrete, review-only checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, `timer`, `speed`, and `fly`. Most planned combat, movement, vehicle, spear, and freecam checks remain explicitly deferred; their configuration switches are disabled and do not imply functionality.
+> **Status: alpha source release candidate, not a production-ready full-coverage anti-cheat.** Fourteen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, and `phase`. Several movement and timing checks are review heuristics, not proof. Most planned combat, movement, vehicle, spear, and freecam checks remain explicitly deferred; their configuration switches are disabled and do not imply functionality.
 
 ## Requirements
 
@@ -34,28 +34,47 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 
 | Check | Category | Notes |
 |---|---|---|
-| `reach` | Combat | Conservative server-confirmed-hit distance heuristic. Excludes projectile, vehicle, and spear cases; not a full lag-compensated reach simulator. |
-| `autoclicker` | Combat | Experimental high-rate packet cadence heuristic. Review evidence only; not proof of automation. Requires the bundled PacketEvents bridge. |
-| `packet-sanity` | Packet/movement | Checks non-finite and out-of-range movement packet values and invalid pitch values. Requires the bundled PacketEvents bridge. |
-| `noswing` | Combat | Correlates accepted direct PvP hits with server-observed arm-swing events; review-only. |
-| `multiaura` | Combat | Corroborative burst of accepted hits on several distinct players in a short server-tick window; excludes common area-hit cases. |
-| `wallhit` | Combat | Repeated direct-hit/view-ray correlation with a precise block ray trace finding an obstruction first; review-only and conservative. |
-| `timer` | Movement/packets | Experimental sustained active movement-packet arrival-rate heuristic. Requires the bundled packet bridge. |
-| `speed` | Movement | Preliminary 20-tick horizontal travel heuristic with environmental exclusions; review-only. |
-| `fly` | Movement | Preliminary sustained airborne rise/hover heuristic with conservative exclusions; review-only. |
+| `reach` | Combat | Conservative server-confirmed-hit distance heuristic; no rewind or ping-based allowance. |
+| `autoclicker` | Combat | Experimental packet attack-attempt cadence heuristic; requires bundled PacketEvents. |
+| `noswing` | Combat | Correlates accepted PvP hits with arm-swing events. |
+| `multiaura` | Combat | Corroborative burst of accepted hits on distinct players; excludes common area-hit cases. |
+| `wallhit` | Combat | Direct-hit and block-ray obstruction correlation; review-only. |
+| `fastattack` | Combat | Repeated accepted hits at low server cooldown power; vanilla permits weakened early attacks, so this is not proof of a bypass. |
+| `packet-sanity` | Packet/movement | Checks unambiguous malformed movement packet values; requires bundled PacketEvents. |
+| `timer` | Movement/packets | Sustained movement-packet arrival-rate heuristic; requires bundled PacketEvents. |
+| `speed` | Movement | Preliminary 20-tick horizontal displacement heuristic. |
+| `fly` | Movement | Preliminary sustained airborne-rise/hover heuristic. |
+| `nofall` | Movement | Fall-distance reset observation while descending over air; normal landing disarms the episode. |
+| `noslow` | Movement | Movement during active item use compared with a conservative threshold and common exclusions. |
+| `waterwalk` | Movement | Repeated near-level travel over water without swimming/riding/flight context. |
+| `phase` | Movement | Repeated destination collision-overlap observation; not a complete block-physics proof. |
 
-All nine registered checks are **disabled by default**. They never cancel attacks or packets and do not directly punish players.
+All fourteen registered checks are **disabled by default**. They emit review evidence only; they do not generally cancel attacks, correct movement, or directly punish players.
 
 ### Review and administration
 
 - Bounded violation scores with configurable half-life and bounded recent signals.
 - In-memory evidence plus asynchronous SQLite persistence (single writer, bounded queue, retention cleanup).
-- Staff and console alerts are enabled by default on new installs. Each alert uses plain language and says it is not proof. Console, staff and Discord delivery have independent switches/rate limits, so a staff chat cooldown cannot suppress console or Discord notifications. Use `/apexac alerts console on|off`, `/apexac alerts status`, and `/apexac alerts test`.
+- Console and staff alert channels are enabled by default on new installs. Console records automatic review outcomes; staff and Discord alerts are gated to likely-genuine review episodes. Channels have independent rate limits. Use `/apexac alerts console on|off`, `/apexac alerts status`, and `/apexac alerts test`.
 - Optional asynchronous Discord webhook alerts. Webhook URLs are restricted to Discord HTTPS webhook endpoints; alerts explicitly disable `@everyone`/role mentions.
 - Configurable punishment command dispatcher, disabled by default, requiring confidence, total VL, and multiple distinct checks unless configured otherwise. Default command list is empty.
 - Public Bukkit service API (`ApexAcAPI`) for check registration, custom signal submission, and telemetry/evidence snapshots.
 - Admin commands and permission nodes. `/apexac customize` rechecks its permission on inventory interactions and shows configured versus currently running check state. Each check declares which event types it consumes, so `/apexac checks` reports relevant dispatch counts rather than no-op callbacks.
-- `/apexac ai <question>` opens a local, evidence-grounded assistant for questions such as `what did you observe?`, `why was PlayerName flagged?`, `which checks are active?`, and `explain reach`. It explains recorded observations and is not a remote generative AI.
+- `/apexac ai <question>` opens a local evidence assistant. It can explain observations and run an evidence-quality review with `/apexac ai review PlayerName`. The same reviewer now runs automatically before staff/Discord alerts are eligible: only **LIKELY GENUINE FLAG** episodes are broadcast; **LIKELY FALSE POSITIVE** and **INCONCLUSIVE** signals remain in evidence and appear as held decisions in the console review log. It is deterministic and local, not a cloud or trained ML model.
+
+## AI flag review
+
+Automatic pre-broadcast gating details: `docs/AUTOMATIC_REVIEW_GATE.md`. The reviewer runs for each accepted signal, coalesces bursts, and decides whether staff/Discord may be notified. `INCONCLUSIVE` does not mean clean; it means APEX is deliberately withholding an uncorroborated alert.
+
+Use `/apexac ai review PlayerName` (or ask `is PlayerName cheating?`) to review a player's recent APEX signals. The reviewer examines the last two minutes, removes duplicate same-check/same-tick observations, compares independent checks and behavior groups, and considers the ping estimate and rolling server TPS captured when each signal entered the main-thread evidence pipeline. Ping is used only as a coarse warning context; it is not used to add reach allowance or compensate movement.
+
+The result is one of three outcomes:
+
+- **LIKELY GENUINE FLAG** — repeated evidence is corroborated by separate checks under mostly stable recorded conditions, or the same clearly malformed protocol pattern repeats across separate ticks. This means the observed anomaly is more likely real; it does not prove cheating.
+- **LIKELY FALSE POSITIVE** — evidence is limited to low-specificity checks and most observations coincide with high reported ping or reduced TPS.
+- **INCONCLUSIVE** — there is not enough independent evidence, server context is missing, or the observations do not meet either rule set.
+
+The review also lists the checks that contributed to the result. The 0–100 value is **evidence support, not a probability that the player is cheating**. The reviewer is deterministic, local and explainable. It is not a trained machine-learning model and does not call an external AI service. Automatic review is mandatory before staff/Discord broadcast: only a likely-genuine result can pass, and it sends one staff alert per evidence episode. Recalculation is rate-limited to at most 2.5 times per second per player, with a single deferred review after short bursts and a 1,024-player LRU cap; raw signals are still kept in bounded evidence. Inconclusive and likely-false-positive signals are held from staff instead of being silently discarded. The rules must never be used as an automatic ban decision and require labelled live-server calibration before thresholds are trusted. See `docs/AI_FLAG_REVIEW.md` and `docs/AUTOMATIC_REVIEW_GATE.md`.
 
 ## Build
 
@@ -65,13 +84,13 @@ From the directory containing `pom.xml`:
 mvn --batch-mode -U clean verify
 ```
 
-The expected shaded plugin JAR is `target/apex-ac-0.5.5-alpha.jar`. Paper API is `provided`; the POM configures PacketEvents 2.15.1 and SQLite JDBC for shading. PacketEvents packages are configured for relocation and its lifecycle is managed by APEX AC. The output JAR still needs a successful Maven build and inspection. A standalone PacketEvents plugin must not be installed alongside the bundled copy. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
+The expected shaded plugin JAR is `target/apex-ac-0.5.9-alpha.jar`. Paper API is `provided`; the POM configures PacketEvents 2.15.1 and SQLite JDBC for shading. PacketEvents packages are configured for relocation and its lifecycle is managed by APEX AC. The output JAR still needs a successful Maven build and inspection. A standalone PacketEvents plugin must not be installed alongside the bundled copy. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
 
 ## Install and first boot
 
 1. Build the JAR using JDK 21 and Maven.
 2. Back up the server and test on a separate Paper 1.21.11 instance first.
-3. Install `apex-ac-0.5.5-alpha.jar` in `plugins/`. Remove any standalone PacketEvents JAR; APEX AC bundles its own copy.
+3. Install `apex-ac-0.5.9-alpha.jar` in `plugins/`. Remove any standalone PacketEvents JAR; APEX AC bundles its own copy.
 4. Start the test server and review the console. Confirm SQLite initialization and the `Bundled PacketEvents initialized` / adapter-connected messages.
 5. Review `plugins/APEXAC/` configuration files. Back up this directory before upgrading.
 
@@ -81,11 +100,11 @@ Do not enable checks until you've reviewed their limitations and tested them on 
 
 Checks have layered master switches. All relevant switches must be true.
 
-**Reach, AutoClicker, NoSwing, MultiAura, and WallHit** require:
+**Reach, AutoClicker, NoSwing, MultiAura, WallHit, and FastAttack** require:
 
 - `checks.yml`: `modules.combat.enabled: true`
 - `combat.yml`: `enabled: true`
-- `combat.yml`: enable the individual switches for the desired checks: `checks.reach.enabled`, `checks.autoclicker.enabled`, `checks.noswing.enabled`, `checks.multiaura.enabled`, and/or `checks.wallhit.enabled`
+- `combat.yml`: enable the individual switches for the desired checks: `checks.reach.enabled`, `checks.autoclicker.enabled`, `checks.noswing.enabled`, `checks.multiaura.enabled`, `checks.wallhit.enabled`, and/or `checks.fastattack.enabled`
 
 AutoClicker additionally requires the bundled PacketEvents bridge to be initialized. NoSwing, MultiAura, and WallHit use Bukkit/Paper events and do not require PacketEvents.
 
@@ -97,13 +116,13 @@ AutoClicker additionally requires the bundled PacketEvents bridge to be initiali
 - `movement.yml`: enable `checks.packet-sanity.enabled: true` and/or `checks.timer.enabled: true`
 - The bundled PacketEvents bridge is initialized and connected.
 
-**Speed and Fly** require:
+**Speed, Fly, NoFall, NoSlow, WaterWalk, and Phase** require:
 
 - `checks.yml`: `modules.movement.enabled: true`
 - `movement.yml`: `enabled: true`
-- `movement.yml`: set `checks.speed.enabled: true` and/or `checks.fly.enabled: true`
+- `movement.yml`: set the desired `checks.speed.enabled`, `checks.fly.enabled`, `checks.nofall.enabled`, `checks.noslow.enabled`, `checks.waterwalk.enabled`, and/or `checks.phase.enabled` settings to `true`
 
-Speed and Fly are preliminary review heuristics, not a full movement simulator. They do not cancel movement or apply setbacks. The remaining listed check keys are placeholders for future checks and do not register or activate detection logic. `checks.noswing`, `checks.multiaura`, and `checks.wallhit` are in `combat.yml`; `checks.timer`, `checks.speed`, and `checks.fly` are in `movement.yml`. Debug file/logging sub-options not described as active are also reserved scaffolding.
+Speed, Fly, NoFall, NoSlow, WaterWalk, and Phase are review heuristics, not a full movement simulator. They do not cancel movement or apply setbacks. Remaining config keys are planning entries only and cannot be activated as detectors. Debug file/logging sub-options not described as active are reserved scaffolding.
 
 ## Commands and permissions
 
@@ -121,8 +140,9 @@ Speed and Fly are preliminary review heuristics, not a full movement simulator. 
 | `/apexac alerts on` / `off` | `apexac.alerts` | Enables/disables in-game staff alerts and saves the setting to `alerts.yml`. |
 | `/apexac alerts console on` / `off` | `apexac.alerts` | Enables/disables plain-text console detection alerts. |
 | `/apexac alerts test` | `apexac.alerts` | Writes a console test line and sends a test message to online players with the configured staff permission. |
-| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. Category filters and sorting are available; only the nine implemented checks can be toggled. |
-| `/apexac ai <question>` | `apexac.assistant` | Asks the local evidence analyst about recorded alerts, a player's observations, enabled checks, or mitigation status. This is deterministic and local, not a cloud generative AI. |
+| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. Category filters and sorting are available; only the fourteen implemented checks can be toggled. |
+| `/apexac ai <question>` | `apexac.assistant` | Explains recorded observations and check status. |
+| `/apexac ai review <player>` | `apexac.assistant` | Classifies recent evidence as likely genuine, likely false positive, or inconclusive, with reasons. It never decides guilt or punishes. |
 | `/apexac mitigation status` | `apexac.mitigation` | Shows the active mitigation state and PacketEvents connection. |
 | `/apexac mitigation packet-validation on|off` | `apexac.mitigation` | Enables/disables cancellation of clearly malformed movement packet values. Requires the bundled PacketEvents bridge; off by default. |
 
@@ -165,7 +185,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - The Reach check is heuristic and not a full rewind/target-history model. It remains disabled by default.
 - AutoClicker cadence is a weak statistical signal and can be affected by packet jitter, input hardware, and server scheduling. It remains disabled by default and is review-only.
 - Packet Sanity validates a narrow set of malformed values. It is not a general movement anti-cheat.
-- No KillAura, AimAssist, Aimbot, TriggerBot, Hitbox, Criticals, AutoBlock, Velocity, AntiKnockback, Backtrack, FakeLag, PingSpoof, Fly, Speed, NoFall, Phase, vehicle, spear, or freecam check is implemented in this alpha. NoSwing, MultiAura, WallHit and Timer are implemented as narrow review signals; they are not broad coverage checks.
+- Broader KillAura variants, AimAssist/Aimbot, TriggerBot, separate Hitbox/Criticals/AutoBlock, Velocity/AntiKnockback, Backtrack/FakeLag/PingSpoof, advanced movement physics, vehicle and spear simulation, and private ESP/freecam detection remain deferred. The 14 concrete checks are listed in `docs/IMPLEMENTED_CHECKS.md`; several are narrow review heuristics, not broad coverage detectors.
 - The server cannot directly read a modified client's private freecam camera coordinates. Any future freecam-related logic must validate server-observable interactions only.
 - Spear Jab/Charge/Lunge and mounted spear combat require separate verified models; the current Reach check excludes spear items.
 - Mitigation is narrow: with `/apexac mitigation packet-validation on`, PacketEvents can cancel movement packets with non-finite or clearly out-of-range protocol position/rotation values. This is separate from the detection checks. No movement physics setbacks or general interaction cancellation are implemented.
@@ -185,15 +205,22 @@ Treat this as an **alpha source package**. The 25-batch source/acceptance breakd
 
 ## Phase 3 implementation status
 
-This release registers nine concrete review-oriented checks: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `packet-sanity`, `timer`, `speed`, and `fly`. They are all disabled by default. The remaining roadmap checks are explicitly deferred; no placeholder check is advertised as functional. `wallhit` uses Paper ray tracing against precise collision shapes and is still a corroborative signal, not a punishment basis.
+This release registers fourteen concrete checks; see `docs/IMPLEMENTED_CHECKS.md` for exact scope and limits. They are all disabled by default. The remaining roadmap checks are explicitly deferred; no placeholder check is advertised as functional. `wallhit` uses Paper ray tracing against precise collision shapes and is still a corroborative signal, not a punishment basis.
 
 Paper documents that `Player#getPing()` is an application-layer estimate and must not be used for anti-cheat decisions. Reach therefore does not use it as a latency allowance. See `docs/PHASE3_OBSERVABILITY.md` for the limits of ESP/TriggerBot observability, modern combat timing, and test design.
+
+## 0.5.9-alpha evidence review
+
+- `/apexac ai review PlayerName` classifies recent evidence as likely genuine, likely false positive, or inconclusive.
+- The review is an explainable local rule score, not a trained ML model or a probability of guilt. It uses APEX-recorded signals and coarse ping/TPS context captured when each signal was accepted. No data is uploaded.
+- The reviewer requires corroborated observations before returning likely genuine; degraded context and low-specificity isolated signals can produce likely false positive; all other cases remain inconclusive.
+- The reviewer does not ban, kick, setback or cancel actions. Staff must inspect raw evidence and perform live-server validation.
+- Every accepted detection signal is automatically reviewed before staff/Discord delivery. Only a `LIKELY_GENUINE` episode is eligible for those channels; other outcomes stay in evidence and appear as rate-limited `AUTO_REVIEW` console lines. Full reviews are capped at 2.5/player/second and 100/server/second, use bounded histories/state, and defer work when the global budget is full; see `docs/AUTOMATIC_REVIEW_GATE.md` and `docs/FLAG_REVIEW_CALIBRATION.md`.
 
 ## 0.5.5-alpha additions
 
 - Plain-language alerts by default. Set `detailed-messages: true` in `alerts.yml` to include confidence, VL, optional ping/TPS, and raw evidence detail. Ping is display-only; Paper explicitly says `Player#getPing()` is not a suitable anti-cheat measurement.
 - `/apexac customize [search]` opens a search/filter/sort browser. Sort modes are Name A-Z, Actually enabled first, and Category; the category filters and page controls are included. The emerald bulk-enables concrete registered checks only.
-- `/apexac ai <question>` asks a local evidence analyst. Examples: `what did you observe?`, `why was PlayerName flagged?`, `which checks are active?`, and `explain reach`. It summarizes real APEX records and does not upload server/player data; it is not a cloud generative model.
 - `/apexac mitigation status` reports mitigation. `/apexac mitigation packet-validation on|off` optionally cancels only clearly malformed movement packet values and requires the bundled PacketEvents bridge.
 - `/apexac checks` reports event-dispatch counts, per-check signal totals, internal errors and the total signal count.
 - Recent global signal history and the check registry now have explicit player/signal bounds; the assistant feed continues recording globally even when the per-player score table is full.
@@ -208,3 +235,13 @@ Movement setbacks are not implemented: this source does not include a validated 
 - Added movement-event dispatch and diagnostics counters.
 - General setbacks and client-only detection remain out of scope until authoritative simulation or observable server evidence exists.
 - PacketEvents is GPL-3.0-only; see the included license and notices.
+
+
+## 0.5.6-alpha — Runtime check fault latch
+
+- A check that throws an internal runtime exception is immediately disabled and marked `FAULTED`.
+- YAML reloads preserve the fault latch instead of silently re-enabling the failed check.
+- `/apexac checks` displays the sanitized last failure reason and historical failure count.
+- `/apexac customize` displays the fault state and the steps needed to re-arm the check.
+- Explicitly turning a saved check OFF and then ON from the GUI re-arms it after the underlying issue is reviewed.
+- This is a reliability/diagnostics change; it does not add new cheat detections or enable automatic punishments.
