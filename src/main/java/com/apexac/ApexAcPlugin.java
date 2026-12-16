@@ -13,7 +13,6 @@ import com.apexac.config.ConfigManager;
 import com.apexac.diagnostics.DiagnosticsService;
 import com.apexac.evidence.EvidenceService;
 import com.apexac.integration.DiscordWebhookService;
-import com.apexac.integration.CultFlagBridgeListener;
 import com.apexac.listener.PlayerLifecycleListener;
 import com.apexac.listener.RuntimeCleanupListener;
 import com.apexac.mitigation.MitigationPolicy;
@@ -67,7 +66,7 @@ public final class ApexAcPlugin extends JavaPlugin {
     private CheckManager checkManager;
     private ApexAcAPI api;
     private CustomizeMenu customizeMenu;
-    private CultFlagBridgeListener cultFlagBridgeListener;
+    private AutoCloseable cultBridgeRegistration;
 
 
     @Override
@@ -204,9 +203,22 @@ public final class ApexAcPlugin extends JavaPlugin {
             if (getServer().getPluginManager().getPlugin("CultAC") == null) {
                 getLogger().warning("CultAC observer bridge is enabled in integrations.yml, but CultAC is not installed.");
             } else {
-                cultFlagBridgeListener = new CultFlagBridgeListener(violationPipeline, getLogger());
-                getServer().getPluginManager().registerEvents(cultFlagBridgeListener, this);
-                getLogger().info("CultAC observer bridge enabled: upstream flags are copied to APEX evidence only.");
+                try {
+                    Class<?> bootstrap = Class.forName(
+                            "com.apexac.integration.CultFlagBridgeBootstrap", true, getClassLoader());
+                    Object registration = bootstrap.getMethod(
+                                    "register", JavaPlugin.class, ViolationPipeline.class, java.util.logging.Logger.class)
+                            .invoke(null, this, violationPipeline, getLogger());
+                    if (registration instanceof AutoCloseable closeable) {
+                        cultBridgeRegistration = closeable;
+                        getLogger().info("CultAC observer bridge enabled: upstream flags are copied to APEX evidence only.");
+                    } else {
+                        getLogger().warning("CultAC observer bridge bootstrap returned no cleanup handle.");
+                    }
+                } catch (ReflectiveOperationException | LinkageError ex) {
+                    getLogger().log(java.util.logging.Level.WARNING,
+                            "CultAC observer bridge could not be loaded; APEX will continue without it.", ex);
+                }
             }
         }
 
@@ -283,9 +295,13 @@ public final class ApexAcPlugin extends JavaPlugin {
         if (checkRegistry != null) checkRegistry.clearAll();
         if (violationEngine != null) violationEngine.clearAll();
         if (violationPipeline != null) violationPipeline.clearAutomaticReviewState();
-        if (cultFlagBridgeListener != null) {
-            cultFlagBridgeListener.clear();
-            cultFlagBridgeListener = null;
+        if (cultBridgeRegistration != null) {
+            try {
+                cultBridgeRegistration.close();
+            } catch (Exception ex) {
+                getLogger().log(java.util.logging.Level.FINE, "Could not clear CultAC observer bridge state.", ex);
+            }
+            cultBridgeRegistration = null;
         }
         if (alertService != null) alertService.clear();
         if (punishmentManager != null) punishmentManager.clear();
