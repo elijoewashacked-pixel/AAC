@@ -117,6 +117,7 @@ public final class FlagReviewEngine {
         int stressedSamples = 0;
         int moderateSamples = 0;
         int highQualitySamples = 0;
+        int highSpecificitySamples = 0;
         int packetSanitySamples = 0;
         double packetSanityConfidence = 0.0;
         double qualitySum = 0.0;
@@ -135,6 +136,8 @@ public final class FlagReviewEngine {
             // The concrete checks currently emit conservative confidence values (mostly 0.55–0.82).
             // Requiring 0.80 here would make corroboration impossible for most implemented checks.
             if (reliability >= 0.50 && signal.confidence() >= 0.55) highQualitySamples++;
+            // Keep the lag false-positive guard on the stricter, higher-specificity bar.
+            if (reliability >= 0.58 && signal.confidence() >= 0.55) highSpecificitySamples++;
             if (id.equals("packet-sanity")) {
                 packetSanitySamples++;
                 packetSanityConfidence += signal.confidence();
@@ -207,7 +210,7 @@ public final class FlagReviewEngine {
                 && stressRatio >= 0.50
                 && count <= 5
                 && checkCount <= 2
-                && highQualitySamples < 2
+                && highSpecificitySamples < 2
                 && onlyLowSpecificityChecks;
 
         Verdict verdict;
