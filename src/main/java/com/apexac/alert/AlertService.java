@@ -84,7 +84,7 @@ public final class AlertService {
                     alerts.getLong("console.rate-limit.cooldown-ms", 0L));
             if (!limitConsole || consoleRateLimiter.allow(signal.playerId(), System.nanoTime(),
                     consoleCooldown, consoleMaximum)) {
-                String line = ConsoleAlertFormatter.formatReview(playerName, signal, review, broadcastEligible);
+                String line = ConsoleAlertFormatter.formatReview(playerName, signal, review, staffReviewEligible);
                 if (detailed) {
                     line += " vl=" + format(violationTotal, 2)
                             + " ping=" + (ping < 0 ? "unknown" : ping + "ms")
@@ -96,7 +96,7 @@ public final class AlertService {
         }
 
         boolean staffDelivered = false;
-        // The reviewer is mandatory for staff broadcast. No raw signal can bypass this gate.
+        // The reviewer is mandatory for staff review notices. No raw signal can bypass this gate.
         if (staffEnabled && staffReviewEligible) {
             String permission = alerts.getString("staff-permission", "apexac.alerts");
             if (permission == null || permission.isBlank()) permission = "apexac.alerts";
