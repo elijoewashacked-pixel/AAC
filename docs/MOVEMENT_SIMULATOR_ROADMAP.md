@@ -103,7 +103,9 @@ APEX AC must implement its own code and preserve provenance. Do not copy GrimAC 
 - Added explicit per-player packet-ring overflow accounting. When the main-thread consumer falls behind the bounded ring, overwritten sequence numbers are counted rather than silently treated as a complete input stream.
 - Exposed latest, processed, and dropped packet sequence telemetry through `PacketObservationService` so the future frame builder can detect incomplete history and fail open.
 - Added `MovementFrame`, an immutable observation-frame contract with explicit uncertainty reasons, movement deltas, packet sequence bounds, and a hard-false enforcement eligibility gate. It deliberately marks frames incomplete while full client inputs and packet-ordered collision-world data are absent.
-- This is still only a partial M1. The frame contract is present, but lifecycle wiring, full client input capture, protocol identity, world-change ordering, and replayable frame assembly remain outstanding.
+- Added decoding for the 1.21.2+ `PLAYER_INPUT` packet (forward/back/left/right/jump/sneak/sprint) and a persistent per-player latest-input state. The input state is retained between change-only packets and exposed by `PacketObservationService`.
+- Extended `MovementFrame` to carry the decoded input state and only mark client input unavailable until the first input packet is observed.
+- M1 remains incomplete: frames are not yet assembled by a lifecycle-owned builder, client protocol identity and full packet-to-tick ordering are not wired, and no replay harness exists. M2-M6 remain unimplemented.
 
 ## Current enforcement status
 
