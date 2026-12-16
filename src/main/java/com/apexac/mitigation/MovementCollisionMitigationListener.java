@@ -84,7 +84,12 @@ public final class MovementCollisionMitigationListener implements Listener {
                 toCollision == CollisionState.COLLIDES,
                 distanceSquared);
         if (shouldCorrect) {
-            event.setTo(from);
+            // Preserve the player's intended look direction while rejecting only the
+            // colliding position; a wall must not make the player snap their camera.
+            Location corrected = from.clone();
+            corrected.setYaw(to.getYaw());
+            corrected.setPitch(to.getPitch());
+            event.setTo(corrected);
         }
     }
 
