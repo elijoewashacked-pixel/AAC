@@ -8,7 +8,7 @@ That does **not** mean every client-side feature is directly observable or that 
 
 - AimAssist, Aimbot and TriggerBot models correlate server-observed rotations, attack packets and accepted hits. The server cannot inspect the client’s aiming algorithm, crosshair state or human-versus-software input source.
 - KillAura's model correlates rapid target switching and accepted-hit bursts. Legitimate multi-opponent combat can produce similar telemetry.
-- Backtrack, FakeLag and PingSpoof models examine packet-arrival gaps and coarse ping consistency. The server does not have a trustworthy client clock or a ground-truth network path, so latency manipulation cannot be proved from these signals alone.
+- Backtrack and FakeLag may examine packet-arrival gaps as weak context. PingSpoof is intentionally inert in 1.0.0-beta: comparing packet-arrival gaps with Paper's coarse `Player#getPing()` estimate cannot prove deliberate latency manipulation and produced unreliable evidence. Re-enable only after a defensible measurement model and labelled legitimate-network testing exist.
 - Hitbox reviews accepted hits where the latest sampled view ray does not intersect target bounds. Event ordering can make that view sample stale.
 - Criticals checks correlate client-reported ground state with server-side support and vertical motion. They do not observe the internal client critical flag or prove that the server applied an invalid critical modifier.
 - AutoBlock, AutoTotem and AutoPotion models correlate blocking, hand swaps, totem pops, hotbar changes and item-use events. They cannot inspect client macros and do not observe every possible inventory packet sequence.
