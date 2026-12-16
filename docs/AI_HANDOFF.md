@@ -4,7 +4,7 @@
 
 - Minecraft Java 1.21.11 / Paper 1.21.11
 - Java 21 / Maven
-- PacketEvents 2.15.1 compile dependency configured for shading/relocation; full Maven artifact build remains unverified
+- PacketEvents 2.15.1 compile dependency configured for shading/relocation; Maven build passed in GitHub Actions run #27 (commit `a4d53a1`); live Paper validation remains
 - Preserve package namespace `com.apexac`
 
 ## Current concrete check inventory

@@ -4,7 +4,7 @@
 
 Use `/apexac customize` to open the paginated check configuration GUI. The GUI lists every check key present in the bundled combat, movement, and vehicle configuration files. Green/red dyes toggle settings for concrete registered checks; enabling one also enables its parent module. Barriers identify planned checks that do not have detection code and cannot be enabled. Use the category buttons to pause/resume the Combat, Movement, or Packet master modules without clearing individual check settings. Vehicle detection is shown as read-only because no vehicle detector is registered. A check can be configured ON but still show `Currently running: NO` when its parent module is paused or a required dependency (PacketEvents) is unavailable. The GUI toggles check/module switches; it does not expose numeric threshold tuning yet.
 
-Seventeen concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR; the JAR itself still requires a successful Maven build. Detection remains evidence/review-only. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
+Seventeen concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR. Detection remains evidence/review-only. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
@@ -48,6 +48,9 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 | `noslow` | Movement | Movement during active item use compared with a conservative threshold and common exclusions. |
 | `waterwalk` | Movement | Repeated near-level travel over water without swimming/riding/flight context. |
 | `phase` | Movement | Repeated destination collision-overlap observation; not a complete block-physics proof. |
+| `airjump` | Movement | New upward movement after a descending airborne phase without a tracked impulse; untracked plugin velocity can resemble it. |
+| `spider` | Movement | Sustained upward movement beside a solid wall without a climbing state; bounded queries in loaded chunks only. |
+| `inventorymove` | Movement | Sustained, directionally consistent movement while a non-player container is open; plugin GUIs can cause legitimate cases. |
 
 All seventeen registered checks are **disabled by default**. They emit review evidence only; they do not generally cancel attacks, correct movement, or directly punish players.
 
@@ -84,7 +87,7 @@ From the directory containing `pom.xml`:
 mvn --batch-mode -U clean verify
 ```
 
-The expected shaded plugin JAR is `target/apex-ac-0.5.9-alpha.jar`. Paper API is `provided`; the POM configures PacketEvents 2.15.1 and SQLite JDBC for shading. PacketEvents packages are configured for relocation and its lifecycle is managed by APEX AC. The output JAR still needs a successful Maven build and inspection. A standalone PacketEvents plugin must not be installed alongside the bundled copy. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
+The expected shaded plugin JAR is `target/apex-ac-0.5.9-alpha.jar`. Paper API is `provided`; the POM configures PacketEvents 2.15.1 and SQLite JDBC for shading. PacketEvents packages are configured for relocation and its lifecycle is managed by APEX AC. The output JAR should still be inspected and tested on a Paper server. A standalone PacketEvents plugin must not be installed alongside the bundled copy. GitHub Actions runs `mvn clean verify` on pushes and pull requests and uploads the JAR if the build passes.
 
 ## Install and first boot
 
@@ -116,13 +119,13 @@ AutoClicker additionally requires the bundled PacketEvents bridge to be initiali
 - `movement.yml`: enable `checks.packet-sanity.enabled: true` and/or `checks.timer.enabled: true`
 - The bundled PacketEvents bridge is initialized and connected.
 
-**Speed, Fly, NoFall, NoSlow, WaterWalk, and Phase** require:
+**Speed, Fly, NoFall, NoSlow, WaterWalk, Phase, AirJump, Spider, and InventoryMove** require:
 
 - `checks.yml`: `modules.movement.enabled: true`
 - `movement.yml`: `enabled: true`
-- `movement.yml`: set the desired `checks.speed.enabled`, `checks.fly.enabled`, `checks.nofall.enabled`, `checks.noslow.enabled`, `checks.waterwalk.enabled`, and/or `checks.phase.enabled` settings to `true`
+- `movement.yml`: set the desired `checks.speed.enabled`, `checks.fly.enabled`, `checks.nofall.enabled`, `checks.noslow.enabled`, `checks.waterwalk.enabled`, `checks.phase.enabled`, `checks.airjump.enabled`, `checks.spider.enabled`, and/or `checks.inventorymove.enabled` settings to `true`
 
-Speed, Fly, NoFall, NoSlow, WaterWalk, and Phase are review heuristics, not a full movement simulator. They do not cancel movement or apply setbacks. Remaining config keys are planning entries only and cannot be activated as detectors. Debug file/logging sub-options not described as active are reserved scaffolding.
+Speed, Fly, NoFall, NoSlow, WaterWalk, Phase, AirJump, Spider, and InventoryMove are review heuristics, not a full movement simulator. They do not cancel movement or apply setbacks. Remaining config keys are planning entries only and cannot be activated as detectors. Debug file/logging sub-options not described as active are reserved scaffolding.
 
 ## Commands and permissions
 
@@ -194,10 +197,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 
 ## Verification status for this archive
 
-- Java 21 pure-core compilation and smoke tests: **passed** for movement history, combat ring history, packet ring sequencing/overflow, and violation/evidence state.
-- POM XML and YAML resource parsing: checked locally during packaging.
-- JUnit test sources: added, but not executed.
-- Full Maven `clean verify`: **not run** because Maven and downloaded Paper/PacketEvents/JUnit artifacts are unavailable in the build environment.
+- Full Maven `clean verify` on Java 21: **passed** in GitHub Actions run #27 (commit `a4d53a1`, 2026-12-16). Later commits need their own run.
 - Live Paper 1.21.11 startup, PacketEvents integration, SQLite runtime, Discord delivery, MSPT/GC profiling, false-positive study: **not run**.
 
 Treat this as an **alpha source package**. The 25-batch source/acceptance breakdown is in `docs/PHASE_COMPLETION_MATRIX.md`. Run the included GitHub Actions build and then test on an isolated Paper 1.21.11 server before any production use.
@@ -230,7 +230,7 @@ Movement setbacks are not implemented: this source does not include a validated 
 
 ## 0.5.5-alpha changes
 
-- Configured PacketEvents 2.15.1 compile dependency, Shade relocations and lifecycle (`onLoad`/`onEnable`/disable). The final JAR build remains pending.
+- Configured PacketEvents 2.15.1 compile dependency, Shade relocations and lifecycle (`onLoad`/`onEnable`/disable). (At the time, the final JAR build was pending.)
 - Added opt-in review-only `speed` and `fly` movement heuristics using completed server-tick samples and conservative exclusions.
 - Added movement-event dispatch and diagnostics counters.
 - General setbacks and client-only detection remain out of scope until authoritative simulation or observable server evidence exists.

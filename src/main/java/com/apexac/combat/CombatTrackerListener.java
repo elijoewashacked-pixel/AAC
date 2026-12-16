@@ -86,9 +86,11 @@ public final class CombatTrackerListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHotbar(PlayerItemHeldEvent event) {
         Player player = event.getPlayer();
+        // Bukkit returns null for an empty slot.
+        org.bukkit.inventory.ItemStack item = player.getInventory().getItem(event.getNewSlot());
         tracking.record(player.getUniqueId(), new CombatAction(
                 CombatActionType.HOTBAR_CHANGE, Bukkit.getCurrentTick(), System.nanoTime(), null, -1,
-                player.getInventory().getItem(event.getNewSlot()).getType().name(), -1.0, false));
+                item == null ? "AIR" : item.getType().name(), -1.0, false));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
