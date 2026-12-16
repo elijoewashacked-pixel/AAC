@@ -115,16 +115,16 @@ public final class MovementTrackingService {
         getOrCreate(playerId).recordTeleport(record);
     }
 
-    public void recordImpulse(UUID playerId,
-                              ImpulseRecord.ImpulseSource source,
-                              long tick,
-                              double x,
-                              double y,
-                              double z) {
+    public ImpulseRecord recordImpulse(UUID playerId,
+                                         ImpulseRecord.ImpulseSource source,
+                                         long tick,
+                                         double x,
+                                         double y,
+                                         double z) {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(source, "source");
-        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return;
-        getOrCreate(playerId).recordImpulse(source, tick, System.currentTimeMillis(), x, y, z);
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return null;
+        return getOrCreate(playerId).recordImpulse(source, tick, System.currentTimeMillis(), x, y, z);
     }
 
     private static void ensurePrimaryThread(String operation) {
