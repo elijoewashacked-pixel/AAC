@@ -32,7 +32,7 @@ jobs:
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v7
         with:
-          name: apex-ac-0.5.9-alpha-jar
+          name: apex-ac-1.0.0-beta-jar
           path: target/*.jar
           if-no-files-found: error
           retention-days: 14
