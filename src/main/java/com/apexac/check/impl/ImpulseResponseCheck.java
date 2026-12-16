@@ -3,6 +3,7 @@ package com.apexac.check.impl;
 import com.apexac.check.AbstractDetectionCheck;
 import com.apexac.check.CheckCategory;
 import com.apexac.movement.ImpulseRecord;
+import com.apexac.movement.MovementStateSnapshot;
 import com.apexac.violation.CheckSignal;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -39,6 +40,23 @@ public final class ImpulseResponseCheck extends AbstractDetectionCheck {
     }
 
     @Override public boolean handlesImpulse() { return true; }
+    @Override public boolean handlesMovement() { return true; }
+
+    /** Cancels pending evidence as soon as movement or a teleport explains the sample. */
+    @Override
+    public void onMovement(Player player, MovementStateSnapshot previous, MovementStateSnapshot current) {
+        if (player == null || current == null) return;
+        PendingImpulse state = pending.get(player.getUniqueId());
+        if (state == null) return;
+        if (!state.worldId().equals(current.worldId()) || current.recentTeleport()) {
+            pending.remove(player.getUniqueId());
+            return;
+        }
+        double displacement = Math.hypot(current.x() - state.x(), current.z() - state.z());
+        if (!Double.isFinite(displacement) || displacement > MAX_DISPLACEMENT) {
+            pending.remove(player.getUniqueId());
+        }
+    }
 
     @Override
     public void onImpulse(Player player, ImpulseRecord impulse) {
