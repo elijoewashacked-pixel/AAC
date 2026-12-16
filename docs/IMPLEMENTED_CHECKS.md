@@ -1,6 +1,6 @@
 # Implemented Checks — APEX AC 0.5.9-alpha detection expansion
 
-The registry contains **19 concrete checks**. Only these checks can emit detection evidence. Other YAML keys are planning entries only and are not detectors, even if someone edits their setting directly.
+The registry contains **24 concrete checks**. Only these checks can emit detection evidence. Other YAML keys are planning entries only and are not detectors, even if someone edits their setting directly.
 
 ## Combat
 
@@ -12,6 +12,7 @@ The registry contains **19 concrete checks**. Only these checks can emit detecti
 - `fastattack` — Review-only signal for repeated accepted direct hits when the server attack-cooldown power is low. Vanilla permits weakened early attacks, so this is not proof of a cooldown bypass.
 - `velocity` — Narrow review signal for a sufficiently strong server-observed velocity event followed by almost no net movement over four ticks in a clear lane. A velocity event paired with a recent knockback/explosion event is deduplicated. Plugin velocity and client counter-input can create legitimate cases.
 - `antiknockback` — Narrow review signal for a sufficiently strong combat knockback event followed by almost no net movement over four ticks in a clear lane. It is not a full knockback simulation and is never punishment evidence by itself.
+- `invalidinteract` — Repeated PacketEvents attack packets against a nearby player beyond the attacker's server-configured entity-interaction range plus a conservative tolerance. Stale targets and lag can resemble this; it is review-only.
 
 ## Movement and packets
 
@@ -26,6 +27,10 @@ The registry contains **19 concrete checks**. Only these checks can emit detecti
 - `airjump` — Review signal for a new upward velocity/displacement sample after a descending airborne phase, while both observed positions are over air and no tracked impulse or common special movement state is present. Untracked plugin velocity can still resemble this.
 - `spider` — Review signal for at least eight consecutive upward movement ticks totaling about one block while adjacent to a solid two-block wall, without a server-observed climbing state. It queries at most eight blocks in already-loaded chunks and does not load chunks.
 - `inventorymove` — Review signal for sustained, directionally consistent horizontal movement while a non-player container inventory is open. Plugin GUIs and external movement can cause legitimate cases.
+- `step` — Review signal for a single accepted movement sample rising over 1.05 blocks with support observed at both ends and a short horizontal displacement. Stairs, custom step attributes, and plugins can affect it.
+- `highjump` — Review signal for an observed jump rise of at least 1.60 blocks within a bounded airborne window, excluding common effects and tracked impulses. Not a physics proof.
+- `longjump` — Review signal for at least 7 blocks of airborne path and 6.2 blocks net travel within 12 ticks, excluding common effects and tracked impulses. Not a physics proof.
+- `blink` — Repeated single-packet position discontinuities of at least 2.75 blocks with short packet gaps. Packet buffering and lag spikes can resemble it; requires PacketEvents.
 
 ## Runtime configuration
 
@@ -33,4 +38,4 @@ All checks default OFF. Enable a check through `/apexac customize` or its YAML k
 
 ## Explicit limitations
 
-No check is false-flag-proof. Speed, Fly, NoFall, NoSlow, WaterWalk, Phase, FastAttack and AutoClicker are review heuristics, not standalone punishment evidence. No validated full 1.21.11 movement simulator, lag-compensated combat rewind, broad aim model, or vehicle simulator is included. The new velocity/antiknockback checks are narrow review heuristics, not verified response physics. General movement setbacks and velocity correction are not implemented. Do not enable automatic punishments for these signals.
+No check is false-flag-proof. Speed, Fly, NoFall, NoSlow, WaterWalk, Phase, FastAttack, AutoClicker, Step, HighJump, LongJump, Blink, InvalidInteract, Velocity and AntiKnockback are review heuristics, not standalone punishment evidence. No validated full 1.21.11 movement simulator, lag-compensated combat rewind, broad aim model, or vehicle simulator is included. The new velocity/antiknockback checks are narrow review heuristics, not verified response physics. General movement setbacks and velocity correction are not implemented. Do not enable automatic punishments for these signals.
