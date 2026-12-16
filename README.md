@@ -230,7 +230,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 
 ## Verification status for this archive
 
-- Full Maven `clean verify` on Java 21: **passed** in GitHub Actions run #27 (commit `a4d53a1`, 2026-12-16). Later commits need their own run.
+- Full Maven `clean verify` on Java 21: **passed** in GitHub Actions run #64 for commit `f68444f` (2026-12-16); the shaded plugin JAR was uploaded. Live Paper 1.21.11 startup/integration and false-positive testing have not been completed.
 - Live Paper 1.21.11 startup, PacketEvents integration, SQLite runtime, Discord delivery, MSPT/GC profiling, false-positive study: **not run**.
 
 Treat this as an **alpha source package**. The 25-batch source/acceptance breakdown is in `docs/PHASE_COMPLETION_MATRIX.md`. Run the included GitHub Actions build and then test on an isolated Paper 1.21.11 server before any production use.
