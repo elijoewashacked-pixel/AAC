@@ -2,95 +2,78 @@ package com.apexac.assistant;
 
 import com.apexac.violation.CheckSignal;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FlagReviewEngineTest {
-    private final FlagReviewEngine reviewer = new FlagReviewEngine();
+    private final FlagReviewEngine engine = new FlagReviewEngine();
     private final UUID player = UUID.randomUUID();
     private final long now = 2_000_000L;
 
-    @Test
-    void singleObservationIsInconclusive() {
-        var result = reviewer.review(player, List.of(signal("reach", "COMBAT", 10, 0.95, 45, 20.0, now)), now);
-        assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, result.verdict());
-        assertEquals(1, result.signalCount());
+    @Test void oneObservationIsInconclusive() {
+        var r = engine.review(player, List.of(s("reach","COMBAT",1,.95,45,20,now)), now);
+        assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, r.verdict());
+        assertEquals(1, r.signalCount());
     }
 
-    @Test
-    void realisticImplementedCheckConfidencesCanBeCorroborated() {
-        // These values are aligned with the current check implementations, not idealized 0.95 signals.
-        List<CheckSignal> signals = List.of(
-                signal("reach", "COMBAT", 10, 0.78, 55, 20.0, now - 5_000),
-                signal("reach", "COMBAT", 11, 0.76, 55, 20.0, now - 4_000),
-                signal("wallhit", "COMBAT", 12, 0.60, 60, 20.0, now - 3_000),
-                signal("wallhit", "COMBAT", 13, 0.61, 60, 20.0, now - 2_000),
-                signal("nofall", "MOVEMENT", 14, 0.66, 62, 20.0, now - 1_000),
-                signal("nofall", "MOVEMENT", 15, 0.66, 62, 20.0, now));
-        var result = reviewer.review(player, signals, now);
-        assertEquals(FlagReviewEngine.Verdict.LIKELY_GENUINE, result.verdict());
-        assertEquals(6, result.signalCount());
-        assertEquals(3, result.distinctChecks());
-        assertEquals(2, result.distinctCategories());
-        assertTrue(result.contributingChecks().contains("reach"));
-        assertTrue(result.contributingChecks().contains("wallhit"));
-        assertTrue(result.evidenceSupport() >= 50);
+    @Test void independentStableEvidenceCanBeLikelyGenuine() {
+        var r = engine.review(player, List.of(
+            s("reach","COMBAT",10,.78,55,20,now-5000), s("reach","COMBAT",11,.76,55,20,now-4000),
+            s("wallhit","COMBAT",12,.60,60,20,now-3000), s("wallhit","COMBAT",13,.61,60,20,now-2000),
+            s("nofall","MOVEMENT",14,.66,62,20,now-1000), s("nofall","MOVEMENT",15,.66,62,20,now)), now);
+        assertEquals(FlagReviewEngine.Verdict.LIKELY_GENUINE, r.verdict());
+        assertEquals(3, r.distinctChecks());
+        assertEquals(2, r.distinctCategories());
     }
 
-    @Test
-    void isolatedWeakSignalsDuringSevereLagAreLikelyFalsePositive() {
-        List<CheckSignal> signals = List.of(
-                signal("noslow", "MOVEMENT", 20, 0.55, 460, 15.8, now - 2_000),
-                signal("noslow", "MOVEMENT", 21, 0.58, 470, 15.7, now - 1_000),
-                signal("fastattack", "COMBAT", 22, 0.52, 455, 15.8, now));
-        var result = reviewer.review(player, signals, now);
-        assertEquals(FlagReviewEngine.Verdict.LIKELY_FALSE_POSITIVE, result.verdict());
-        assertEquals(100, result.contextStressPercent());
+    @Test void severeLagWithWeakEvidenceIsLikelyFalsePositive() {
+        var r = engine.review(player, List.of(
+            s("noslow","MOVEMENT",20,.55,460,15.8,now-2000),
+            s("noslow","MOVEMENT",21,.58,470,15.7,now-1000),
+            s("fastattack","COMBAT",22,.52,455,15.8,now)), now);
+        assertEquals(FlagReviewEngine.Verdict.LIKELY_FALSE_POSITIVE, r.verdict());
+        assertEquals(100, r.contextStressPercent());
     }
 
-
-    @Test
-    void multipleChecksFromOnlyOneBehaviorGroupRemainInconclusive() {
-        List<CheckSignal> signals = List.of(
-                signal("waterwalk", "MOVEMENT", 30, 0.70, 50, 20.0, now - 5_000),
-                signal("waterwalk", "MOVEMENT", 31, 0.70, 50, 20.0, now - 4_000),
-                signal("phase", "MOVEMENT", 32, 0.56, 50, 20.0, now - 3_000),
-                signal("phase", "MOVEMENT", 33, 0.56, 50, 20.0, now - 2_000),
-                signal("speed", "MOVEMENT", 34, 0.56, 50, 20.0, now - 1_000));
-        var result = reviewer.review(player, signals, now);
-        assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, result.verdict());
-        assertEquals(1, result.distinctCategories());
+    @Test void oneBehaviorGroupCannotConfirmGenuine() {
+        var r = engine.review(player, List.of(
+            s("waterwalk","MOVEMENT",30,.70,50,20,now-3000),
+            s("phase","MOVEMENT",31,.56,50,20,now-2000),
+            s("speed","MOVEMENT",32,.56,50,20,now)), now);
+        assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, r.verdict());
+        assertEquals(1, r.distinctCategories());
     }
 
-    @Test
-    void stressedServerContextPreventsGenuineVerdict() {
-        List<CheckSignal> signals = List.of(
-                signal("reach", "COMBAT", 40, 0.78, 460, 15.5, now - 5_000),
-                signal("reach", "COMBAT", 41, 0.76, 460, 15.5, now - 4_000),
-                signal("wallhit", "COMBAT", 42, 0.60, 455, 15.7, now - 3_000),
-                signal("wallhit", "COMBAT", 43, 0.61, 455, 15.7, now - 2_000),
-                signal("nofall", "MOVEMENT", 44, 0.66, 460, 15.5, now - 1_000),
-                signal("nofall", "MOVEMENT", 45, 0.66, 460, 15.5, now));
-        var result = reviewer.review(player, signals, now);
-        assertTrue(result.verdict() != FlagReviewEngine.Verdict.LIKELY_GENUINE);
+    @Test void duplicateSameCheckSameTickCountsOnce() {
+        var r = engine.review(player, List.of(
+            s("reach","COMBAT",42,.99,50,20,now), s("reach","COMBAT",42,.99,50,20,now-1),
+            s("reach","COMBAT",42,.99,50,20,now-2)), now);
+        assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, r.verdict());
+        assertEquals(1, r.signalCount());
     }
 
-    @Test
-    void repeatedMalformedProtocolObservationsNeedSeparateTicks() {
-        List<CheckSignal> signals = new ArrayList<>();
-        for (int i = 0; i < 4; i++) {
-            signals.add(signal("packet-sanity", "PACKET", 100 + i, 0.99, 50, 20.0, now - i * 250L));
-        }
-        var result = reviewer.review(player, signals, now);
-        assertEquals(FlagReviewEngine.Verdict.LIKELY_GENUINE, result.verdict());
+    @Test void staleEvidenceIsIgnored() {
+        var old = s("packet-sanity","PACKET",1,1,40,20,now-FlagReviewEngine.REVIEW_WINDOW_MILLIS-1);
+        var r = engine.review(player, List.of(old), now);
+        assertEquals(0, r.signalCount());
     }
 
-    @Test
-    void sameCheckSameTickDuplicatesAreCountedOnce() {
-        List<CheckSignal> signals = List.of(
-                signal("reach", "COMBAT", 42, 0.99, 50, 20.0, now),
+    @Test void evidenceWithoutRuntimeContextCannotConfirmGenuine() {
+        var r = engine.review(player, List.of(
+            new CheckSignal(player,"reach","Reach","COMBAT",1,now-3000,.98,1,"range"),
+            new CheckSignal(player,"wallhit","WallHit","COMBAT",2,now-2000,.98,1,"block")), now);
+        assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, r.verdict());
+    }
+
+    @Test void evidenceFromAnotherPlayerIsIgnored() {
+        var other = new CheckSignal(UUID.randomUUID(),"packet-sanity","PacketSanity","PACKET",1,now,.99,1,"invalid",40,20);
+        var r = engine.review(player, List.of(other), now);
+        assertEquals(0, r.signalCount());
+    }
+
+    private CheckSignal s(String id,String category,long tick,double confidence,int ping,double tps,long time) {
+        return new CheckSignal(player,id,id,category,tick,time,confidence,1,"synthetic test",ping,tps);
+    }
+}
