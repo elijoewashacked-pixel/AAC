@@ -1,6 +1,6 @@
 # APEX AC — Project Status (0.5.9-alpha)
 
-**Status:** Expanded review alpha with 49 registered, opt-in models; not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #64 (`f68444f`) and the shaded JAR was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. No complete version-specific physics simulator or zero-false-positive guarantee exists.
+**Status:** Expanded review alpha with 49 registered, opt-in models; not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #75 (`fd62176`) and the shaded JAR was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. No complete version-specific physics simulator or zero-false-positive guarantee exists.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source-only alpha. It is not production-ready; a live Paper acceptance test has not been run.
@@ -81,7 +81,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
 | 3 — Detection | All 49 catalogue IDs have registered review models; direct client-intent observability and complete version-specific physics remain limited and require live validation. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence review/forecast, malformed-packet guard and opt-in narrow block-collision correction present; general physics setbacks remain unimplemented. |
-| 5 — Verification/release | CI Maven build passes in run #64 (`f68444f`); live integration, false-positive and performance gates remain open. |
+| 5 — Verification/release | CI Maven build passes in run #75 (`fd62176`); live integration, false-positive and performance gates remain open. |
 
 Do not call this production-ready or false-positive-proof. Do not use a single signal as a ban decision.
 
