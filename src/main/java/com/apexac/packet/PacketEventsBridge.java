@@ -5,6 +5,7 @@ import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerInput;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying;
 import org.bukkit.plugin.Plugin;
 
@@ -48,6 +49,14 @@ public final class PacketEventsBridge {
                         if (playerId == null) return;
                         String packetName = event.getPacketName();
                         long now = System.nanoTime();
+                        if (packetName != null && packetName.toUpperCase(java.util.Locale.ROOT).contains("PLAYER_INPUT")) {
+                            WrapperPlayClientPlayerInput input = new WrapperPlayClientPlayerInput(event);
+                            observations.record(playerId, new PacketSample(0L, now, packetName,
+                                    false, -1, false, false, false, 0.0, 0.0, 0.0,
+                                    0.0f, 0.0f, false, true, input.isForward(), input.isBackward(),
+                                    input.isLeft(), input.isRight(), input.isJump(), input.isShift(), input.isSprint()));
+                            return;
+                        }
                         if (WrapperPlayClientPlayerFlying.isFlying(event.getPacketType())) {
                             WrapperPlayClientPlayerFlying movement = new WrapperPlayClientPlayerFlying(event);
                             var location = movement.getLocation();

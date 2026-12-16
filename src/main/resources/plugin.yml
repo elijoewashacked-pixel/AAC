@@ -58,5 +58,5 @@ permissions:
     description: Allows asking the local APEX evidence assistant questions.
     default: op
   apexac.mitigation:
-    description: Allows configuring narrow deterministic packet validation mitigation.
+    description: Allows configuring deterministic packet validation and narrow block collision correction.
     default: op

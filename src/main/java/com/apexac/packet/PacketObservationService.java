@@ -44,6 +44,24 @@ public final class PacketObservationService {
         return tracker == null ? 0 : tracker.drainNewInto(destination);
     }
 
+    /** Number of packet observations lost because the bounded ring was overrun or had a missing slot. */
+    public long getDroppedSampleCount(UUID playerId) {
+        PlayerPacketTracker tracker = get(playerId);
+        return tracker == null ? 0L : tracker.getDroppedSampleCount();
+    }
+
+    /** Latest producer sequence, useful for correlating movement frames with packet history. */
+    public long getLatestSequence(UUID playerId) {
+        PlayerPacketTracker tracker = get(playerId);
+        return tracker == null ? 0L : tracker.getLatestSequence();
+    }
+
+    /** Last sequence consumed by the main-thread drain. */
+    public long getProcessedSequence(UUID playerId) {
+        PlayerPacketTracker tracker = get(playerId);
+        return tracker == null ? 0L : tracker.getProcessedSequence();
+    }
+
     public void remove(UUID playerId) {
         if (playerId == null) return;
         PlayerPacketTracker removed = trackers.remove(playerId);
@@ -53,6 +71,11 @@ public final class PacketObservationService {
     public void clearAll() {
         trackers.values().forEach(PlayerPacketTracker::clear);
         trackers.clear();
+    }
+
+    public MovementInputState getLatestInput(UUID playerId) {
+        PlayerPacketTracker tracker = get(playerId);
+        return tracker == null ? MovementInputState.UNKNOWN : tracker.getLatestInput();
     }
 
     public int trackedPlayerCount() { return trackers.size(); }

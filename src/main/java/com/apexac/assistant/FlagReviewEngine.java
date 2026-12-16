@@ -32,6 +32,26 @@ public final class FlagReviewEngine {
         public String display() { return display; }
     }
 
+    /** A short-horizon activity forecast, not a cheating probability. */
+    public record Prediction(String trend, int recentWindowSignals, int previousWindowSignals,
+                             int predictedNextWindowSignals, int distinctRecentChecks,
+                             int momentumScore, String explanation) {
+        public Prediction {
+            trend = trend == null ? "INSUFFICIENT" : trend;
+            recentWindowSignals = Math.max(0, recentWindowSignals);
+            previousWindowSignals = Math.max(0, previousWindowSignals);
+            predictedNextWindowSignals = Math.max(0, Math.min(20, predictedNextWindowSignals));
+            distinctRecentChecks = Math.max(0, distinctRecentChecks);
+            momentumScore = Math.max(0, Math.min(100, momentumScore));
+            explanation = explanation == null ? "Not enough recent activity to forecast a trend." : explanation;
+        }
+        public static Prediction unavailable() {
+            return new Prediction("INSUFFICIENT", 0, 0, 0, 0, 0,
+                    "Not enough recent activity to forecast a trend.");
+        }
+        public boolean rising() { return "RISING".equals(trend); }
+    }
+
     public record ReviewResult(
             Verdict verdict,
             int evidenceSupport,
@@ -41,11 +61,19 @@ public final class FlagReviewEngine {
             int contextSamples,
             int stressedContextSamples,
             List<String> contributingChecks,
-            List<String> reasons
+            List<String> reasons,
+            Prediction prediction
     ) {
+        public ReviewResult(Verdict verdict, int evidenceSupport, int signalCount, int distinctChecks,
+                            int distinctCategories, int contextSamples, int stressedContextSamples,
+                            List<String> contributingChecks, List<String> reasons) {
+            this(verdict, evidenceSupport, signalCount, distinctChecks, distinctCategories,
+                    contextSamples, stressedContextSamples, contributingChecks, reasons, Prediction.unavailable());
+        }
         public ReviewResult {
             contributingChecks = contributingChecks == null ? List.of() : List.copyOf(contributingChecks);
             reasons = reasons == null ? List.of() : List.copyOf(reasons);
+            prediction = prediction == null ? Prediction.unavailable() : prediction;
         }
 
         public int contextStressPercent() {
@@ -89,6 +117,7 @@ public final class FlagReviewEngine {
         int stressedSamples = 0;
         int moderateSamples = 0;
         int highQualitySamples = 0;
+        int highSpecificitySamples = 0;
         int packetSanitySamples = 0;
         double packetSanityConfidence = 0.0;
         double qualitySum = 0.0;
@@ -106,7 +135,9 @@ public final class FlagReviewEngine {
 
             // The concrete checks currently emit conservative confidence values (mostly 0.55–0.82).
             // Requiring 0.80 here would make corroboration impossible for most implemented checks.
-            if (reliability >= 0.58 && signal.confidence() >= 0.55) highQualitySamples++;
+            if (reliability >= 0.50 && signal.confidence() >= 0.55) highQualitySamples++;
+            // Keep the lag false-positive guard on the stricter, higher-specificity bar.
+            if (reliability >= 0.58 && signal.confidence() >= 0.55) highSpecificitySamples++;
             if (id.equals("packet-sanity")) {
                 packetSanitySamples++;
                 packetSanityConfidence += signal.confidence();
@@ -127,6 +158,7 @@ public final class FlagReviewEngine {
         int checkCount = byCheck.size();
         int categoryCount = categories.size();
         double meanQuality = qualitySum / count;
+        Prediction prediction = predict(signals, nowMillis);
         double stressRatio = contextSamples == 0 ? 0.0 : stressedSamples / (double) contextSamples;
         double moderateRatio = contextSamples == 0 ? 0.0 : moderateSamples / (double) contextSamples;
         double contextCoverage = contextSamples / (double) count;
@@ -137,10 +169,10 @@ public final class FlagReviewEngine {
         for (CheckAggregate aggregate : byCheck.values()) {
             if (aggregate.count >= 2) repeatedChecks++;
             double averageConfidence = aggregate.confidenceSum / aggregate.count;
-            if (aggregate.count >= 2 && aggregate.reliability >= 0.58 && averageConfidence >= 0.55) {
+            if (aggregate.count >= 2 && aggregate.reliability >= 0.50 && averageConfidence >= 0.55) {
                 stronglyRepeatedChecks++;
             }
-            if (aggregate.reliability > 0.62) onlyLowSpecificityChecks = false;
+            if (aggregate.reliability > 0.58) onlyLowSpecificityChecks = false;
         }
 
         int support = calculateSupport(meanQuality, repeatedChecks, checkCount,
@@ -150,21 +182,35 @@ public final class FlagReviewEngine {
                 && packetSanityConfidence / packetSanitySamples >= 0.94
                 && contextCoverage >= 0.75
                 && stressRatio <= 0.25;
-        boolean crossCheckCorroboration = count >= 5
+        boolean stableIndependentEvidence = contextCoverage >= 0.75
+                && stressRatio <= 0.25
+                && moderateRatio <= 0.45;
+        boolean standardCrossCheckCorroboration = count >= 5
                 && checkCount >= 3
                 && categoryCount >= 2
                 && highQualitySamples >= 4
                 && stronglyRepeatedChecks >= 2
                 && meanQuality >= 0.38
-                && contextCoverage >= 0.75
-                && stressRatio <= 0.25
-                && moderateRatio <= 0.45;
+                && stableIndependentEvidence;
+        // A rising recent trend can lower the volume threshold slightly, but it can never
+        // confirm a case without repeated evidence from more than one behavior category.
+        boolean forecastBackedCorroboration = prediction.rising()
+                && prediction.recentWindowSignals() >= 3
+                && prediction.distinctRecentChecks() >= 2
+                && count >= 4
+                && checkCount >= 2
+                && categoryCount >= 2
+                && highQualitySamples >= 3
+                && stronglyRepeatedChecks >= 1
+                && meanQuality >= 0.36
+                && stableIndependentEvidence;
+        boolean crossCheckCorroboration = standardCrossCheckCorroboration || forecastBackedCorroboration;
 
         boolean likelyFalsePositive = contextSamples >= 2
                 && stressRatio >= 0.50
                 && count <= 5
                 && checkCount <= 2
-                && highQualitySamples < 2
+                && highSpecificitySamples < 2
                 && onlyLowSpecificityChecks;
 
         Verdict verdict;
@@ -175,7 +221,9 @@ public final class FlagReviewEngine {
                 reasons.add("The same invalid-protocol check repeated across separate server ticks.");
             }
             if (crossCheckCorroboration) {
-                reasons.add("At least three implemented checks reported repeated anomalies across combat and movement groups.");
+                reasons.add(forecastBackedCorroboration && !standardCrossCheckCorroboration
+                        ? "A rising short-term pattern was corroborated by repeated checks across separate behavior groups."
+                        : "At least three implemented checks reported repeated anomalies across separate behavior groups.");
             }
             reasons.add("Recorded server conditions were mostly stable during these observations.");
         } else if (likelyFalsePositive) {
@@ -200,7 +248,10 @@ public final class FlagReviewEngine {
         if (contextCoverage < 1.0) {
             reasons.add("Server context is missing for " + (count - contextSamples) + " of " + count + " observations.");
         }
-        reasons.add("Evidence support is not a probability of cheating; this review never proves intent or guilt.");
+        reasons.add("Short-term activity trend: " + prediction.trend().toLowerCase(Locale.ROOT)
+                + " (" + prediction.recentWindowSignals() + " signals in the latest 30 seconds vs "
+                + prediction.previousWindowSignals() + " in the prior 30 seconds).");
+        reasons.add("Evidence support and the activity forecast are not probabilities of cheating; this review never proves intent or guilt.");
 
         List<String> contributingChecks = byCheck.entrySet().stream()
                 .sorted(Map.Entry.<String, CheckAggregate>comparingByValue(
@@ -212,7 +263,49 @@ public final class FlagReviewEngine {
                 .toList();
 
         return new ReviewResult(verdict, support, count, checkCount, categoryCount,
-                contextSamples, stressedSamples, contributingChecks, reasons);
+                contextSamples, stressedSamples, contributingChecks, reasons, prediction);
+    }
+
+    private static Prediction predict(List<CheckSignal> signals, long nowMillis) {
+        long recentCutoff = nowMillis - 30_000L;
+        long previousCutoff = nowMillis - 60_000L;
+        int recent = 0;
+        int previous = 0;
+        Set<String> recentChecks = new HashSet<>();
+        Set<String> seen = new HashSet<>();
+        for (CheckSignal signal : signals) {
+            long timestamp = signal.timestampMillis();
+            if (timestamp < previousCutoff || timestamp > nowMillis) continue;
+            long eventKey = signal.serverTick() > 0L ? signal.serverTick() : timestamp / 100L;
+            String key = signal.checkId().toLowerCase(Locale.ROOT) + ':' + eventKey;
+            if (!seen.add(key)) continue;
+            if (timestamp >= recentCutoff) {
+                recent++;
+                recentChecks.add(signal.checkId().toLowerCase(Locale.ROOT));
+            } else {
+                previous++;
+            }
+        }
+        int difference = recent - previous;
+        String trend;
+        String explanation;
+        if (recent >= 3 && difference >= 2 && recentChecks.size() >= 2) {
+            trend = "RISING";
+            explanation = "Independent observations are becoming more frequent in the latest window.";
+        } else if (previous >= 3 && difference <= -2) {
+            trend = "COOLING";
+            explanation = "The latest window contains fewer observations than the preceding window.";
+        } else if (recent + previous >= 2) {
+            trend = "STABLE";
+            explanation = "The recent observation rate has not changed enough to show a clear rise or fall.";
+        } else {
+            trend = "INSUFFICIENT";
+            explanation = "There are too few recent observations to forecast recurrence.";
+        }
+        int forecast = (int) Math.round(recent * 0.80 + Math.max(0, difference) * 0.35);
+        forecast = Math.max(0, Math.min(20, forecast));
+        int momentum = Math.min(100, recent * 10 + recentChecks.size() * 12 + Math.max(0, difference) * 5);
+        return new Prediction(trend, recent, previous, forecast, recentChecks.size(), momentum, explanation);
     }
 
     private static int calculateSupport(double meanQuality, int repeatedChecks, int checkCount,
@@ -227,21 +320,21 @@ public final class FlagReviewEngine {
     }
 
     private static double reliability(String checkId) {
+        // Weights rank the specificity of server-observable evidence, not player guilt.
+        // Client-intent heuristics deliberately remain lower than protocol/collision evidence.
         return switch (checkId) {
             case "packet-sanity" -> 0.94;
             case "reach" -> 0.72;
-            case "wallhit" -> 0.68;
-            case "multiaura" -> 0.66;
-            case "phase" -> 0.61;
-            case "waterwalk" -> 0.58;
-            case "nofall" -> 0.55;
-            case "timer" -> 0.54;
-            case "noswing" -> 0.51;
-            case "fastattack" -> 0.50;
-            case "autoclicker" -> 0.49;
-            case "fly" -> 0.45;
-            case "speed" -> 0.44;
-            case "noslow" -> 0.42;
+            case "wallhit", "phase", "noclip" -> 0.66;
+            case "multiaura", "invalidmovement", "invalidinteract" -> 0.62;
+            case "waterwalk", "nofall", "velocity", "antiknockback" -> 0.58;
+            case "timer", "speed", "fly", "noslow", "step", "highjump", "longjump" -> 0.54;
+            case "blink", "airjump", "spider", "jesus", "inventorymove", "positionspoof",
+                    "rotationspoof", "strafe", "bunnyhop", "elytrafly" -> 0.52;
+            case "autoclicker", "fastattack", "noswing", "hitbox", "criticals",
+                    "autoblock", "nocooldown", "boatfly", "vehiclefly", "entityfly" -> 0.50;
+            case "killaura", "projectileaim", "autototem", "autopotion" -> 0.46;
+            case "aimassist", "aimbot", "triggerbot", "backtrack", "fakelag", "pingspoof" -> 0.40;
             default -> 0.35;
         };
     }
@@ -254,7 +347,8 @@ public final class FlagReviewEngine {
     private static ReviewResult inconclusive(String reason) {
         return new ReviewResult(Verdict.INCONCLUSIVE, 0, 0, 0, 0, 0, 0,
                 List.of(), List.of(reason, "A lack of evidence does not prove the player is clean.",
-                        "Evidence support is not a probability of cheating; this review never proves intent or guilt."));
+                        "Evidence support and the activity forecast are not probabilities of cheating; this review never proves intent or guilt."),
+                Prediction.unavailable());
     }
 
     private static final class CheckAggregate {

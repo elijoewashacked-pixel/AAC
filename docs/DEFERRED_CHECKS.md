@@ -1,36 +1,35 @@
-# Deferred Detection Checks — APEX AC 0.5.9-alpha
+# Detection Model Boundaries — APEX AC 0.5.9-alpha
 
-The checks below are **not implemented detectors**. The matching config entries, where present, are display/planning entries only and cannot be enabled through the GUI.
+All **49 catalogue IDs now have concrete registered, configurable review models** and can emit bounded evidence. No catalogue key is left as a GUI-only placeholder.
 
-## Combat checks requiring evidence models not yet validated
+That does **not** mean every client-side feature is directly observable or that every model can identify cheating by itself. The models are intentionally review-only, disabled by default, and must be calibrated on a live Paper 1.21.11 test server before wider use.
 
-- Broader `killaura` variants beyond the narrow `multiaura` corroboration.
-- `aimassist` and `aimbot`: server observes rotations and outcomes, not the client's aim algorithm. Human skill, sensitivity, mouse polling and network delivery overlap heavily.
-- `triggerbot`: the server cannot read crosshair state or determine whether a human or software initiated an attack. It can only correlate observable packets/hits; that alone is not proof.
-- `hitbox`: server-authoritative target bounds already constrain accepted hits. The current `reach` check covers a narrow range-outlier case; there is no separate reliable client-hitbox detector.
-- `criticals`: the server applies critical-hit rules when resolving damage. An event being marked critical means the server accepted its critical conditions; it is not evidence of a critical cheat.
-- `autoblock`: shield/block state is server-visible, but whether a player toggled it manually or through automation is not distinguishable from ordinary inputs with current telemetry.
-- `velocity` / `antiknockback`: a sound response model must account for knockback resistance, blocks/walls, explosions, water, attributes, effects, server plugins, and missing movement events while stationary. The current impulse history is telemetry only; no safe response detector is registered.
-- `backtrack`, `fakelag`, `pingspoof`: packet arrival and estimated ping are not reliable proof of a player's claimed network delay or client history manipulation. Network jitter and proxies are legitimate causes.
-- `nocooldown`: overlaps with `fastattack`; vanilla may accept early attacks with reduced attack power. The current signal is review-only, not a cooldown bypass verdict.
-- `invalidinteract`: normal server event delivery already applies protocol/game validation; an extra detector needs a carefully specified server-observable invalid state, not just a long distance heuristic.
-- `projectileaim`, `autototem`, `autopotion`: accuracy and fast inventory actions are not enough to distinguish assistance/macros from legitimate player skill and input.
+## Client-intent limits
 
-## Movement checks awaiting a verified 1.21.11 simulator
+- AimAssist, Aimbot and TriggerBot models correlate server-observed rotations, attack packets and accepted hits. The server cannot inspect the client’s aiming algorithm, crosshair state or human-versus-software input source.
+- KillAura's model correlates rapid target switching and accepted-hit bursts. Legitimate multi-opponent combat can produce similar telemetry.
+- Backtrack, FakeLag and PingSpoof models examine packet-arrival gaps and coarse ping consistency. The server does not have a trustworthy client clock or a ground-truth network path, so latency manipulation cannot be proved from these signals alone.
+- Hitbox reviews accepted hits where the latest sampled view ray does not intersect target bounds. Event ordering can make that view sample stale.
+- Criticals checks correlate client-reported ground state with server-side support and vertical motion. They do not observe the internal client critical flag or prove that the server applied an invalid critical modifier.
+- AutoBlock, AutoTotem and AutoPotion models correlate blocking, hand swaps, totem pops, hotbar changes and item-use events. They cannot inspect client macros and do not observe every possible inventory packet sequence.
+- ProjectileAim records launches, impacts and entity hits. Accuracy is not proof of automated aiming.
+- Private ESP overlays and freecam camera coordinates remain client-only and cannot be directly read by a Minecraft server. The 49-check catalogue does not claim to expose those private render states.
 
-- `jesus` (beyond the narrow water-surface review signal), `step`, `highjump`, `longjump`, `bunnyhop`, `strafe`, `noclip` (beyond the narrow collision-overlap review signal), `elytrafly`, `blink`, `invalidmovement` (beyond malformed-field validation), `positionspoof`, and `rotationspoof`.
-- `spider`, `airjump`, and `inventorymove` now have narrow review-only implementations. They are not complete physics proofs: Spider uses a bounded adjacent-wall observation, AirJump uses server-observed velocity/displacement transitions, and InventoryMove correlates movement with an open container. Each requires controlled Paper tests and plugin-compatibility review before any enforcement use.
-- These require tick-accurate prediction of collision shapes, movement attributes/modifiers, effects, fluids, block friction, client input, knockback, teleports, and version-specific mechanics. Simple thresholds are not safe replacements.
+## Movement and vehicle limits
 
-## Vehicles and special mechanics
+- BunnyHop and Strafe are movement/input correlation models, not full client physics simulation.
+- ElytraFly only reviews sustained upward gliding motion after known impulses are excluded. Firework boosts, custom movement plugins and server timing require review.
+- InvalidMovement, PositionSpoof and RotationSpoof use packet/world bounds and packet-to-server consistency observations. Packet queue delay, teleports and corrections can cause discrepancies.
+- BoatFly, VehicleFly and EntityFly review repeated upward passenger movement by mount type. They do not simulate every collision, fluid, mount attribute, steering or 1.21.11 vehicle mechanic.
+- Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, InventoryMove, Step, HighJump and LongJump remain narrow review heuristics. They are not a complete 1.21.11 movement simulator.
 
-- `boatfly`, `vehiclefly`, `entityfly`, and mount-specific simulations for horses, camels, happy ghasts, nautilus and zombie nautilus.
-- Spear Jab/Charge/Lunge and mounted spear combat require dedicated 1.21.11 reach/charge models and regression fixtures.
+## Acceptance and safety rules
 
-## Client-only features
+1. All checks stay disabled by default and emit review evidence only.
+2. A single check signal is never sufficient for an automatic ban or setback.
+3. Each model uses bounded per-player state and a cooldown to limit repeated alerts.
+4. Packet-based models require the bundled PacketEvents bridge and packet module.
+5. Build/test success is not live-server validation. The current source still requires Paper 1.21.11 integration tests, labelled legitimate-player negative fixtures, false-positive calibration, and MSPT/heap profiling.
+6. General movement setbacks, collision correction and velocity correction remain disabled/unimplemented until a version-specific movement simulator is validated.
 
-- Private block ESP overlays and the client's freecam camera location cannot be read directly by a server. A server may validate suspicious consequences such as impossible/out-of-range interactions, but cannot directly see a private renderer or camera.
-
-## General acceptance rule
-
-A planned detector is not implemented until it has concrete event inputs, a bounded state model, deterministic tests, legitimate-player negative fixtures, real Paper/PacketEvents compilation, and controlled server validation. Do not add placeholders to the registry, apply automatic setbacks, or punish from a single heuristic signal.
+The models are registered implementations, not guarantees of full cheat-family coverage. A server-only anti-cheat cannot honestly claim direct detection of client-private algorithms or render state.
