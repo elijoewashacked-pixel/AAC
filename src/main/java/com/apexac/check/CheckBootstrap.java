@@ -17,6 +17,8 @@ import com.apexac.check.impl.PhaseCheck;
 import com.apexac.check.impl.AirJumpCheck;
 import com.apexac.check.impl.SpiderCheck;
 import com.apexac.check.impl.InventoryMoveCheck;
+import com.apexac.check.impl.ImpulseResponseCheck;
+import com.apexac.movement.ImpulseRecord;
 import com.apexac.config.ConfigManager;
 import com.apexac.violation.ViolationPipeline;
 
@@ -46,6 +48,12 @@ public final class CheckBootstrap {
         manager.register(new MultiAuraCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.multiaura.enabled", false));
         manager.register(new WallHitCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.wallhit.enabled", false));
         manager.register(new FastAttackCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.fastattack.enabled", false));
+        manager.register(new ImpulseResponseCheck("velocity", "Velocity Response",
+                ImpulseRecord.ImpulseSource.VELOCITY_EVENT, pipeline::accept),
+                combatMaster && combat.getBoolean("checks.velocity.enabled", false));
+        manager.register(new ImpulseResponseCheck("antiknockback", "Knockback Response",
+                ImpulseRecord.ImpulseSource.KNOCKBACK, pipeline::accept),
+                combatMaster && combat.getBoolean("checks.antiknockback.enabled", false));
         manager.register(new PacketSanityCheck(pipeline::accept), movementMaster && packetModule
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
         manager.register(new TimerCheck(pipeline::accept), movementMaster && packetModule
@@ -80,6 +88,8 @@ public final class CheckBootstrap {
         manager.setConfiguredEnabled("multiaura", combatMaster && combat.getBoolean("checks.multiaura.enabled", false));
         manager.setConfiguredEnabled("wallhit", combatMaster && combat.getBoolean("checks.wallhit.enabled", false));
         manager.setConfiguredEnabled("fastattack", combatMaster && combat.getBoolean("checks.fastattack.enabled", false));
+        manager.setConfiguredEnabled("velocity", combatMaster && combat.getBoolean("checks.velocity.enabled", false));
+        manager.setConfiguredEnabled("antiknockback", combatMaster && combat.getBoolean("checks.antiknockback.enabled", false));
         manager.setConfiguredEnabled("packet-sanity", movementMaster && packetModule
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
         manager.setConfiguredEnabled("timer", movementMaster && packetModule
