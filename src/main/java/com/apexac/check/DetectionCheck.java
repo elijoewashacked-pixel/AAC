@@ -13,11 +13,13 @@ import java.util.UUID;
 public interface DetectionCheck extends Check {
     /** Event capabilities keep dispatch counters meaningful and avoid calling no-op handlers. */
     default boolean handlesSwing() { return false; }
+    default boolean handlesCombatAction() { return false; }
     default boolean handlesConfirmedHit() { return false; }
     default boolean handlesPacket() { return false; }
     default boolean handlesMovement() { return false; }
     default boolean handlesImpulse() { return false; }
     default void onSwing(Player player, CombatAction action) { }
+    default void onCombatAction(Player player, CombatAction action) { }
     default void onConfirmedHit(Player attacker, Entity target, CombatAction action) { }
     default void onPacket(Player player, PacketSample sample) { }
     default void onMovement(Player player, MovementStateSnapshot previous, MovementStateSnapshot current) { }

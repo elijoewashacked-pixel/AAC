@@ -2,13 +2,13 @@
 
 ## Configure detection in-game
 
-Use `/apexac customize` to open the paginated check configuration GUI. The GUI lists every check key present in the bundled combat, movement, and vehicle configuration files. Green/red dyes toggle settings for concrete registered checks; enabling one also enables its parent module. Barriers identify planned checks that do not have detection code and cannot be enabled. Use the category buttons to pause/resume the Combat, Movement, or Packet master modules without clearing individual check settings. Vehicle detection is shown as read-only because no vehicle detector is registered. A check can be configured ON but still show `Currently running: NO` when its parent module is paused or a required dependency (PacketEvents) is unavailable. The GUI toggles check/module switches; it does not expose numeric threshold tuning yet.
+Use `/apexac customize` to open the paginated check configuration GUI. The GUI lists every check key present in the bundled combat, movement, and vehicle configuration files. Green/red dyes toggle settings for concrete registered checks; enabling one also enables its parent module. Entries without a registered model are shown read-only. Use the category buttons to pause/resume the Combat, Movement, Packet, or Vehicle master modules without clearing individual check settings. Vehicle models are enabled through the Vehicles category and its module switch. A check can be configured ON but still show `Currently running: NO` when its parent module is paused or a required dependency (PacketEvents) is unavailable. The GUI toggles check/module switches; it does not expose numeric threshold tuning yet.
 
-Twenty-six concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `invalidinteract`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `jesus`, `phase`, `noclip`, `airjump`, `spider`, `inventorymove`, `step`, `highjump`, `longjump`, and `blink`. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR. Detection remains evidence/review-only. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
+Forty-nine concrete review-model checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `invalidinteract`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `jesus`, `phase`, `noclip`, `airjump`, `spider`, `inventorymove`, `step`, `highjump`, `longjump`, `blink`, `killaura`, `aimassist`, `aimbot`, `triggerbot`, `hitbox`, `criticals`, `autoblock`, `backtrack`, `fakelag`, `pingspoof`, `nocooldown`, `projectileaim`, `autototem`, `autopotion`, `bunnyhop`, `strafe`, `elytrafly`, `invalidmovement`, `positionspoof`, `rotationspoof`, `boatfly`, `vehiclefly`, and `entityfly`. Every catalogue entry now has a model, configuration path, and GUI registration. Models are evidence-only and disabled by default; several client-intent checks can only report weak telemetry correlations, not identify a cheat algorithm. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
-> **Status: alpha source release candidate, not a production-ready full-coverage anti-cheat.** Twenty-six concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `invalidinteract`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `jesus`, `phase`, `noclip`, `airjump`, `spider`, `inventorymove`, `step`, `highjump`, `longjump`, and `blink`. Several movement and timing checks are review heuristics, not proof. Most planned combat, movement, vehicle, spear, and freecam checks remain explicitly deferred; their configuration switches are disabled and do not imply functionality.
+> **Status: expanded review alpha, not production-ready.** All 49 catalogue entries have concrete registered models and can emit bounded review evidence when their requirements are available. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
 
 ## Requirements
 
@@ -59,8 +59,26 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 | `highjump` | Movement | Large observed jump-height outlier with common effects excluded. |
 | `longjump` | Movement | Very long airborne path/net movement in a bounded window. |
 | `blink` | Packet | Repeated large single-packet position discontinuities; requires PacketEvents. |
+| `killaura` | Combat/packets | Correlates packet target switching with accepted hit bursts; ordinary multi-target fights can resemble it. |
+| `aimassist` / `aimbot` | Combat | Tracks narrow view-to-target angles over accepted hits; accuracy alone cannot identify an aim algorithm. |
+| `triggerbot` | Combat/packets | Correlates attacks closely following rotation updates; skilled manual reactions can look similar. |
+| `hitbox` | Combat/packets | Reviews accepted hits where the latest sampled view ray misses target bounds; stale rotation samples are possible. |
+| `criticals` | Combat/packets | Correlates client ground claims with server support/vertical context; does not prove an invalid critical modifier. |
+| `autoblock` | Combat | Correlates accepted hits with server-reported blocking; legitimate shield timing is possible. |
+| `backtrack` | Combat/packets | Correlates attack packets, packet gaps and extended hit distance; cannot inspect client target history. |
+| `fakelag` / `pingspoof` | Network/packets | Reviews packet-arrival gaps and coarse reported-ping consistency; not ground-truth network timing. |
+| `nocooldown` | Combat | Reviews adjacent-tick hits while server attack cooldown is low; overlaps FastAttack evidence and vanilla weak hits. |
+| `projectileaim` | Combat | Tracks projectile launches, impacts and entity hits; accuracy is not proof of automated aim. |
+| `autototem` | Combat | Correlates totem pops and rapid hand swaps; cannot distinguish manual macros from normal input. |
+| `autopotion` | Combat | Correlates potion-slot changes with right-click potion-use events; manual quick-use is indistinguishable. |
+| `bunnyhop` | Movement | Counts repeated supported jump takeoffs with horizontal travel; ordinary movement can produce this pattern. |
+| `strafe` | Movement/packets | Reviews sustained lateral travel against recent input telemetry; requires PacketEvents and is inference-only. |
+| `elytrafly` | Movement | Reviews sustained upward gliding motion after tracked impulses are excluded. |
+| `invalidmovement` | Movement/packets | Reviews repeated packet coordinates outside world height/border bounds. |
+| `positionspoof` / `rotationspoof` | Movement/packets | Reviews packet-to-server position/rotation discrepancies and rapid rotation discontinuities. |
+| `boatfly` / `vehiclefly` / `entityfly` | Vehicles | Reviews repeated upward passenger movement by mount type; not a complete vehicle physics simulation. |
 
-All twenty-six registered checks are **disabled by default**. They emit review evidence only; they do not generally cancel attacks, correct movement, or directly punish players.
+All forty-nine registered checks are **disabled by default**. They emit review evidence only; they do not generally cancel attacks, correct movement, or directly punish players.
 
 ### Review and administration
 
@@ -111,11 +129,11 @@ Do not enable checks until you've reviewed their limitations and tested them on 
 
 Checks have layered master switches. All relevant switches must be true.
 
-**Reach, AutoClicker, NoSwing, MultiAura, WallHit, and FastAttack** require:
+**Combat models** require the Combat module and `combat.yml: enabled: true`; packet-dependent models (including KillAura, AimAssist, Aimbot, TriggerBot, Hitbox, Criticals and network telemetry) also require the Packet module and a connected PacketEvents bridge.
 
 - `checks.yml`: `modules.combat.enabled: true`
 - `combat.yml`: `enabled: true`
-- `combat.yml`: enable the individual switches for the desired checks: `checks.reach.enabled`, `checks.autoclicker.enabled`, `checks.noswing.enabled`, `checks.multiaura.enabled`, `checks.wallhit.enabled`, and/or `checks.fastattack.enabled`
+- `combat.yml`: enable individual `checks.<id>.enabled` switches for the desired combat model. Packet-dependent combat models also require `checks.yml: modules.packets.enabled: true` and the bundled PacketEvents bridge.
 
 AutoClicker additionally requires the bundled PacketEvents bridge to be initialized. NoSwing, MultiAura, and WallHit use Bukkit/Paper events and do not require PacketEvents.
 
@@ -127,13 +145,20 @@ AutoClicker additionally requires the bundled PacketEvents bridge to be initiali
 - `movement.yml`: enable `checks.packet-sanity.enabled: true` and/or `checks.timer.enabled: true`
 - The bundled PacketEvents bridge is initialized and connected.
 
-**Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, and InventoryMove** require:
+**Movement models** require the Movement module and `movement.yml: enabled: true`. Packet-backed movement models (InvalidMovement, PositionSpoof, RotationSpoof, and Strafe) also require the Packet module.
 
 - `checks.yml`: `modules.movement.enabled: true`
 - `movement.yml`: `enabled: true`
-- `movement.yml`: set the desired `checks.speed.enabled`, `checks.fly.enabled`, `checks.nofall.enabled`, `checks.noslow.enabled`, `checks.waterwalk.enabled`, `checks.jesus.enabled`, `checks.phase.enabled`, `checks.noclip.enabled`, `checks.airjump.enabled`, `checks.spider.enabled`, and/or `checks.inventorymove.enabled` settings to `true`
+- `movement.yml`: enable the individual `checks.<id>.enabled` switches for the desired movement model. Packet-dependent models (`blink`, `packet-sanity`, `timer`, `invalidmovement`, `positionspoof`, `rotationspoof`, and `strafe`) also require `checks.yml: modules.packets.enabled: true` and PacketEvents.
 
-Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, and InventoryMove are review heuristics, not a full movement simulator. They do not cancel movement or apply setbacks. Remaining config keys are planning entries only and cannot be activated as detectors. Debug file/logging sub-options not described as active are reserved scaffolding.
+Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, InventoryMove, Step, HighJump, LongJump, BunnyHop, Strafe and ElytraFly are review heuristics, not a full movement simulator. They do not cancel movement or apply setbacks. All catalogue keys now map to registered model implementations; however, some only provide low-confidence telemetry correlations and must not be treated as definitive cheat detections. Debug file/logging sub-options not described as active are reserved scaffolding.
+
+
+**Vehicle models** require:
+
+- `checks.yml`: `modules.vehicles.enabled: true`
+- `vehicles.yml`: `enabled: true`
+- Enable the individual `checks.boatfly.enabled`, `checks.vehiclefly.enabled` and/or `checks.entityfly.enabled` switches.
 
 ## Commands and permissions
 
@@ -151,7 +176,7 @@ Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, an
 | `/apexac alerts on` / `off` | `apexac.alerts` | Enables/disables in-game staff alerts and saves the setting to `alerts.yml`. |
 | `/apexac alerts console on` / `off` | `apexac.alerts` | Enables/disables plain-text console detection alerts. |
 | `/apexac alerts test` | `apexac.alerts` | Writes a console test line and sends a test message to online players with the configured staff permission. |
-| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. Category filters and sorting are available; only the twenty-four implemented checks can be toggled. |
+| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. All 49 registered review models can be toggled; packet-dependent models require PacketEvents. |
 | `/apexac ai <question>` | `apexac.assistant` | Explains recorded observations and check status. |
 | `/apexac ai review <player>` | `apexac.assistant` | Classifies recent evidence as likely genuine, likely false positive, or inconclusive, with reasons. It never decides guilt or punishes. |
 | `/apexac mitigation status` | `apexac.mitigation` | Shows the active mitigation state and PacketEvents connection. |
@@ -167,7 +192,7 @@ Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, an
 | `checks.yml` | Master switches for combat, movement, vehicles, and packet modules. |
 | `combat.yml` | Combat module and individual combat-check switches. |
 | `movement.yml` | Movement module and individual movement-check switches. |
-| `vehicles.yml` | Vehicle check scaffold; no vehicle detection is implemented. |
+| `vehicles.yml` | Vehicle module switch and per-mount review-model settings. |
 | `mitigation.yml` | Review policy and optional strict malformed movement-packet cancellation; no movement setbacks are applied. |
 | `punishments.yml` | Enforcement policy and command templates; disabled by default, with no default commands. |
 | `alerts.yml` | Independent staff and console alert settings/rate limits; both enabled by default on new installations. |
@@ -186,7 +211,7 @@ APEX AC registers `com.apexac.api.ApexAcAPI` with Bukkit's `ServicesManager` at 
 ApexAcAPI api = Bukkit.getServicesManager().load(ApexAcAPI.class);
 ```
 
-The API exposes immutable check descriptors, bounded movement/combat history snapshots, violation snapshots, and recent in-memory evidence. Custom `DetectionCheck` implementations can be registered on the primary server thread. Such checks must override the relevant `handlesSwing()`, `handlesConfirmedHit()`, and/or `handlesPacket()` capability method; the defaults are `false`, so undeclared callbacks are not dispatched. Use `api.submitSignal(CheckSignal)` to send a signal through APEX AC's review/evidence pipeline; the pipeline schedules onto the primary thread when needed. Avoid using the API to implement unverified checks or direct punishments.
+The API exposes immutable check descriptors, bounded movement/combat history snapshots, violation snapshots, and recent in-memory evidence. Custom `DetectionCheck` implementations can be registered on the primary server thread. Such checks must override the relevant `handlesSwing()`, `handlesConfirmedHit()`, `handlesCombatAction()`, and/or `handlesPacket()` capability method; the defaults are `false`, so undeclared callbacks are not dispatched. Use `api.submitSignal(CheckSignal)` to send a signal through APEX AC's review/evidence pipeline; the pipeline schedules onto the primary thread when needed. Avoid using the API to implement unverified checks or direct punishments.
 
 ## Safety and correctness limits
 
@@ -196,7 +221,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - The Reach check is heuristic and not a full rewind/target-history model. It remains disabled by default.
 - AutoClicker cadence is a weak statistical signal and can be affected by packet jitter, input hardware, and server scheduling. It remains disabled by default and is review-only.
 - Packet Sanity validates a narrow set of malformed values. It is not a general movement anti-cheat.
-- Broader KillAura variants, AimAssist/Aimbot, TriggerBot, separate Hitbox/Criticals/AutoBlock, Backtrack/FakeLag/PingSpoof, advanced movement physics, vehicle and spear simulation, and private ESP/freecam detection remain deferred. The 24 concrete checks are listed in `docs/IMPLEMENTED_CHECKS.md`; several are narrow review heuristics, not broad coverage detectors.
+- All 49 catalogue entries have registered review models. The additional combat models correlate target switching, view alignment, rotation-to-attack timing, attack-time ground claims, blocking state, action cooldown, packet gaps and projectile outcomes. Movement models observe jump cadence, lateral movement, gliding rise, packet/world bounds and server/packet disagreement. Vehicle models inspect repeated vertical movement while mounted. These signals do not directly expose client-side aim code, triggerbot intent, actual ping manipulation, private ESP/freecam rendering, or a version-complete vehicle/movement physics state. See `docs/DEFERRED_CHECKS.md` for the remaining observability limits.
 - The server cannot directly read a modified client's private freecam camera coordinates. Any future freecam-related logic must validate server-observable interactions only.
 - Spear Jab/Charge/Lunge and mounted spear combat require separate verified models; the current Reach check excludes spear items.
 - Mitigation is narrow: with `/apexac mitigation packet-validation on`, PacketEvents can cancel movement packets with non-finite or clearly out-of-range protocol position/rotation values. This is separate from the detection checks. No movement physics setbacks or general interaction cancellation are implemented.
@@ -213,7 +238,7 @@ Treat this as an **alpha source package**. The 25-batch source/acceptance breakd
 
 ## Phase 3 implementation status
 
-This release registers twenty-four concrete checks; see `docs/IMPLEMENTED_CHECKS.md` for exact scope and limits. They are all disabled by default. The remaining roadmap checks are explicitly deferred; no placeholder check is advertised as functional. `wallhit` uses Paper ray tracing against precise collision shapes and is still a corroborative signal, not a punishment basis.
+This release registers 49 concrete review models; see `docs/IMPLEMENTED_CHECKS.md` for exact scope and limits. They are all disabled by default. Models that cannot distinguish client intent from legitimate behaviour emit only weak correlation evidence. `wallhit` uses Paper ray tracing against precise collision shapes and is still a corroborative signal, not a punishment basis.
 
 Paper documents that `Player#getPing()` is an application-layer estimate and must not be used for anti-cheat decisions. Reach therefore does not use it as a latency allowance. See `docs/PHASE3_OBSERVABILITY.md` for the limits of ESP/TriggerBot observability, modern combat timing, and test design.
 

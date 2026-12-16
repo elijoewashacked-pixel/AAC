@@ -311,7 +311,15 @@ public final class CustomizeMenu implements Listener {
     }
 
     private int implementedCount(List<CheckEntry> entries) { return (int) entries.stream().filter(CheckEntry::implemented).count(); }
-    private static boolean isPacketDependent(String id) { return id.equalsIgnoreCase("autoclicker") || id.equalsIgnoreCase("packet-sanity") || id.equalsIgnoreCase("timer") || id.equalsIgnoreCase("invalidinteract") || id.equalsIgnoreCase("blink"); }
+    private static boolean isPacketDependent(String id) {
+        return switch (id.toLowerCase(Locale.ROOT)) {
+            case "autoclicker", "packet-sanity", "timer", "invalidinteract", "blink",
+                    "killaura", "aimassist", "aimbot", "triggerbot", "hitbox", "backtrack", "fakelag",
+                    "pingspoof", "criticals", "invalidmovement", "positionspoof", "rotationspoof",
+                    "strafe" -> true;
+            default -> false;
+        };
+    }
     private static String prettify(String id) {
         String[] parts = id.replace('-', ' ').replace('_', ' ').split("\\s+");
         StringBuilder result = new StringBuilder();

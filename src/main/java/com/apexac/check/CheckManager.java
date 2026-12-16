@@ -45,6 +45,15 @@ public final class CheckManager {
         }
     }
 
+    /** Dispatches server-observed inventory, projectile and totem actions on the primary thread. */
+    public void onCombatAction(Player player, CombatAction action) {
+        for (DetectionCheck check : checks) if (check.isEnabled() && check.handlesCombatAction()) {
+            CheckStats metric = stats.get(check.id());
+            try { check.onCombatAction(player, action); metric.successes.increment(); metric.lastCallMillis = System.currentTimeMillis(); }
+            catch (RuntimeException ex) { disableAfterFailure(check, metric, ex); }
+        }
+    }
+
     public void onConfirmedHit(Player attacker, Entity target, CombatAction action) {
         for (DetectionCheck check : checks) if (check.isEnabled() && check.handlesConfirmedHit()) {
             CheckStats metric = stats.get(check.id());

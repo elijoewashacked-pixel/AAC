@@ -356,9 +356,13 @@ public final class ApexAcPlugin extends JavaPlugin {
     }
 
     private static boolean requiresPacketModule(String checkId) {
-        return "autoclicker".equalsIgnoreCase(checkId)
-                || "packet-sanity".equalsIgnoreCase(checkId)
-                || "timer".equalsIgnoreCase(checkId);
+        return switch (checkId.toLowerCase(java.util.Locale.ROOT)) {
+            case "autoclicker", "packet-sanity", "timer", "invalidinteract", "blink",
+                    "killaura", "aimassist", "aimbot", "triggerbot", "hitbox", "backtrack", "fakelag",
+                    "pingspoof", "criticals", "invalidmovement", "positionspoof", "rotationspoof",
+                    "strafe" -> true;
+            default -> false;
+        };
     }
 
     public boolean isModuleConfigured(String module) {

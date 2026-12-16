@@ -23,6 +23,7 @@ import com.apexac.check.impl.InvalidInteractCheck;
 import com.apexac.check.impl.BlinkCheck;
 import com.apexac.check.impl.JesusCheck;
 import com.apexac.check.impl.NoclipCheck;
+import com.apexac.check.impl.DeferredTelemetryCheck;
 import com.apexac.movement.ImpulseRecord;
 import com.apexac.config.ConfigManager;
 import com.apexac.violation.ViolationPipeline;
@@ -41,11 +42,14 @@ public final class CheckBootstrap {
         var modules = configs.get("checks.yml");
         var combat = configs.get("combat.yml");
         var movement = configs.get("movement.yml");
+        var vehicles = configs.get("vehicles.yml");
         boolean combatModule = modules != null && modules.getBoolean("modules.combat.enabled", false);
         boolean movementModule = modules != null && modules.getBoolean("modules.movement.enabled", false);
         boolean packetModule = modules != null && modules.getBoolean("modules.packets.enabled", false);
         boolean combatMaster = combatModule && combat != null && combat.getBoolean("enabled", false);
         boolean movementMaster = movementModule && movement != null && movement.getBoolean("enabled", false);
+        boolean vehicleMaster = modules != null && modules.getBoolean("modules.vehicles.enabled", false)
+                && vehicles != null && vehicles.getBoolean("enabled", false);
         manager.register(new ReachCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.reach.enabled", false));
         manager.register(new AutoClickerCheck(pipeline::accept), combatMaster && packetModule
                 && combat.getBoolean("checks.autoclicker.enabled", false));
@@ -89,6 +93,21 @@ public final class CheckBootstrap {
                 movementMaster && movement.getBoolean("checks.longjump.enabled", false));
         manager.register(new BlinkCheck(pipeline::accept), movementMaster && packetModule
                 && movement.getBoolean("checks.blink.enabled", false));
+
+        for (String id : ADDED_COMBAT) {
+            manager.register(new DeferredTelemetryCheck(id, CheckCategory.COMBAT, pipeline::accept),
+                    combatMaster && (!requiresPacketModule(id) || packetModule)
+                            && combat.getBoolean("checks." + id + ".enabled", false));
+        }
+        for (String id : ADDED_MOVEMENT) {
+            manager.register(new DeferredTelemetryCheck(id, CheckCategory.MOVEMENT, pipeline::accept),
+                    movementMaster && (!requiresPacketModule(id) || packetModule)
+                            && movement.getBoolean("checks." + id + ".enabled", false));
+        }
+        for (String id : ADDED_VEHICLES) {
+            manager.register(new DeferredTelemetryCheck(id, CheckCategory.VEHICLE, pipeline::accept),
+                    vehicleMaster && vehicles.getBoolean("checks." + id + ".enabled", false));
+        }
         return manager;
     }
 
@@ -96,11 +115,14 @@ public final class CheckBootstrap {
         var modules = configs.get("checks.yml");
         var combat = configs.get("combat.yml");
         var movement = configs.get("movement.yml");
+        var vehicles = configs.get("vehicles.yml");
         boolean combatModule = modules != null && modules.getBoolean("modules.combat.enabled", false);
         boolean movementModule = modules != null && modules.getBoolean("modules.movement.enabled", false);
         boolean packetModule = modules != null && modules.getBoolean("modules.packets.enabled", false);
         boolean combatMaster = combatModule && combat != null && combat.getBoolean("enabled", false);
         boolean movementMaster = movementModule && movement != null && movement.getBoolean("enabled", false);
+        boolean vehicleMaster = modules != null && modules.getBoolean("modules.vehicles.enabled", false)
+                && vehicles != null && vehicles.getBoolean("enabled", false);
         manager.setConfiguredEnabled("reach", combatMaster && combat.getBoolean("checks.reach.enabled", false));
         manager.setConfiguredEnabled("autoclicker", combatMaster && packetModule
                 && combat.getBoolean("checks.autoclicker.enabled", false));
@@ -132,5 +154,34 @@ public final class CheckBootstrap {
         manager.setConfiguredEnabled("longjump", movementMaster && movement.getBoolean("checks.longjump.enabled", false));
         manager.setConfiguredEnabled("blink", movementMaster && packetModule
                 && movement.getBoolean("checks.blink.enabled", false));
+
+        for (String id : ADDED_COMBAT) {
+            manager.setConfiguredEnabled(id, combatMaster && (!requiresPacketModule(id) || packetModule)
+                    && combat.getBoolean("checks." + id + ".enabled", false));
+        }
+        for (String id : ADDED_MOVEMENT) {
+            manager.setConfiguredEnabled(id, movementMaster && (!requiresPacketModule(id) || packetModule)
+                    && movement.getBoolean("checks." + id + ".enabled", false));
+        }
+        for (String id : ADDED_VEHICLES) {
+            manager.setConfiguredEnabled(id, vehicleMaster && vehicles.getBoolean("checks." + id + ".enabled", false));
+        }
+    }
+
+    private static final String[] ADDED_COMBAT = {
+            "killaura", "aimassist", "aimbot", "triggerbot", "hitbox", "criticals", "autoblock",
+            "backtrack", "fakelag", "pingspoof", "nocooldown", "projectileaim", "autototem", "autopotion"
+    };
+    private static final String[] ADDED_MOVEMENT = {
+            "bunnyhop", "strafe", "elytrafly", "invalidmovement", "positionspoof", "rotationspoof"
+    };
+    private static final String[] ADDED_VEHICLES = {"boatfly", "vehiclefly", "entityfly"};
+
+    private static boolean requiresPacketModule(String id) {
+        return switch (id) {
+            case "killaura", "aimassist", "aimbot", "triggerbot", "hitbox", "backtrack", "fakelag",
+                    "pingspoof", "criticals", "invalidmovement", "positionspoof", "rotationspoof", "strafe" -> true;
+            default -> false;
+        };
     }
 }

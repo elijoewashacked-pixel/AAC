@@ -1,6 +1,6 @@
 # APEX AC — Project Status (0.5.9-alpha)
 
-**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. `mvn clean verify` passed in GitHub Actions run #44 (commit `30cbaec`, 2026-12-16); the shaded JAR has not been inspected or run on a server. Twenty-six concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Live Paper 1.21.11 validation remains required.
+**Status:** Expanded review alpha with 49 registered, opt-in models; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. No complete version-specific physics simulator or zero-false-positive guarantee exists.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source-only alpha. It is not production-ready; a live Paper acceptance test has not been run.
@@ -9,7 +9,7 @@
 
 ### Detection
 
-Twenty-six concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `invalidinteract`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `jesus`, `phase`, `noclip`, `airjump`, `spider`, `inventorymove`, `step`, `highjump`, `longjump`, and `blink`. They are opt-in and disabled by default. Other YAML entries are planning placeholders and are not detectors. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
+All 49 catalogue IDs across combat, movement, and vehicle sections have registered review-model implementations. They are opt-in and disabled by default. Some client-intent models provide only weak telemetry correlations and cannot establish which client-side feature caused an observation. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
 
 Each check declares the event types it actually consumes. The dispatcher invokes only those handlers, so the per-check event counters no longer count irrelevant no-op callbacks. Check exceptions are isolated: the failing check is disabled and its error is logged once.
 
@@ -24,7 +24,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 
 ### GUI
 
-`/apexac customize [search]` provides search, category filters, pagination, and Name A-Z / Actually-enabled-first / Category sorting. Actually-enabled-first uses live check state. Only registered checks can be toggled; unimplemented entries are read-only barriers. The GUI also provides module switches.
+`/apexac customize [search]` provides search, category filters, pagination, and Name A-Z / Actually-enabled-first / Category sorting. Actually-enabled-first uses live check state. All 49 registered review models can be toggled; any unsupported catalogue entry remains read-only. The GUI also provides module switches.
 
 ### Mitigation
 
@@ -77,7 +77,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 |---|---|
 | 1 — Foundation | Source present; build and Paper runtime acceptance pending. |
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
-| 3 — Detection | Partial: twenty-six concrete review checks; the broader catalogue remains deferred. |
+| 3 — Detection | All 49 catalogue IDs have registered review models; direct client-intent observability and complete version-specific physics remain limited and require live validation. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence assistant, and narrow malformed-packet guard present; general setbacks not implemented. |
 | 5 — Verification/release | CI Maven build passes in run #61 (`3a88293`); live integration, false-positive and performance gates remain open. |
 
