@@ -58,4 +58,15 @@ final class MovementDetectorRules {
         return "AIR".equals(materialName) || "CAVE_AIR".equals(materialName)
                 || "VOID_AIR".equals(materialName);
     }
+
+    static boolean isFallDistanceCollapse(double maxFallDistance, double currentFallDistance) {
+        return Double.isFinite(maxFallDistance) && maxFallDistance >= 5.0
+                && Double.isFinite(currentFallDistance) && currentFallDistance >= 0.0
+                && currentFallDistance <= 0.5;
+    }
+
+    static boolean isNoSlowMovement(int ticks, double horizontalTravel) {
+        return ticks >= 10 && Double.isFinite(horizontalTravel)
+                && horizontalTravel / ticks >= 0.15;
+    }
 }
