@@ -94,3 +94,79 @@ public final class CheckManager {
 
     /** Applies persisted configuration without clearing a runtime fault latch. */
     public boolean setConfiguredEnabled(String id, boolean enabled) {
+        for (DetectionCheck check : checks) {
+            if (!check.id().equalsIgnoreCase(id)) continue;
+            CheckStats metric = stats.get(check.id());
+            check.setEnabled(enabled && (metric == null || !metric.faulted));
+            return true;
+        }
+        return false;
+    }
+
+    /** Explicit administrator re-enable. This clears the runtime fault latch and its displayed reason. */
+    public boolean rearm(String id, boolean enabled) {
+        for (DetectionCheck check : checks) {
+            if (!check.id().equalsIgnoreCase(id)) continue;
+            CheckStats metric = stats.get(check.id());
+            if (metric != null) {
+                metric.faulted = false;
+                metric.faultReason = "";
+                metric.failureLogged.set(false);
+            }
+            check.setEnabled(enabled);
+            return true;
+        }
+        return false;
+    }
+
+    private static String describeFailure(RuntimeException error) {
+        if (error == null) return "Unknown runtime error";
+        String message = error.getMessage();
+        String result = error.getClass().getSimpleName();
+        if (message != null && !message.isBlank()) result += ": " + message;
+        result = result.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ').trim();
+        return result.length() <= 180 ? result : result.substring(0, 180);
+    }
+
+    public List<DetectionCheck> all() { return List.copyOf(checks); }
+
+    public List<RuntimeSnapshot> runtimeSnapshots() {
+        ArrayList<RuntimeSnapshot> result = new ArrayList<>(checks.size());
+        for (DetectionCheck check : checks) {
+            CheckStats metric = stats.get(check.id());
+            if (metric == null) continue;
+            result.add(new RuntimeSnapshot(check.id(), check.isEnabled(), metric.swings.sum(), metric.hits.sum(),
+                    metric.packets.sum(), metric.movements.sum(), metric.successes.sum(), metric.failures.sum(),
+                    metric.lastCallMillis, metric.faulted, metric.faultReason));
+        }
+        return List.copyOf(result);
+    }
+
+    /** Explicit state change. Enabling through this method is treated as an administrator re-arm. */
+    public boolean setEnabled(String id, boolean enabled) {
+        return enabled ? rearm(id, true) : setConfiguredEnabled(id, false);
+    }
+
+    public void clear() {
+        for (DetectionCheck check : checks) check.clear();
+        checks.clear();
+        stats.clear();
+    }
+
+    public record RuntimeSnapshot(String checkId, boolean enabled, long swingEvents, long hitEvents,
+                                  long packetEvents, long movementEvents, long successfulCalls, long failures,
+                                  long lastCallMillis, boolean faulted, String faultReason) { }
+
+    private static final class CheckStats {
+        private final LongAdder swings = new LongAdder();
+        private final LongAdder hits = new LongAdder();
+        private final LongAdder packets = new LongAdder();
+        private final LongAdder movements = new LongAdder();
+        private final LongAdder successes = new LongAdder();
+        private final LongAdder failures = new LongAdder();
+        private final AtomicBoolean failureLogged = new AtomicBoolean();
+        private volatile long lastCallMillis;
+        private volatile boolean faulted;
+        private volatile String faultReason = "";
+    }
+}
