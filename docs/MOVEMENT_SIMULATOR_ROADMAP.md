@@ -98,6 +98,12 @@ APEX AC must implement its own code and preserve provenance. Do not copy GrimAC 
 | M6 | Setback anchor and executor | Safe same-world destination; typed verified decision; explicit setback marker; rate limits |
 | M7 | Controlled rollout | Observe-only first; staff review; opt-in setbacks; rollback switch; no default punishment |
 
+## Progress on this branch
+
+- Added explicit per-player packet-ring overflow accounting. When the main-thread consumer falls behind the bounded ring, overwritten sequence numbers are counted rather than silently treated as a complete input stream.
+- Exposed latest, processed, and dropped packet sequence telemetry through `PacketObservationService` so the future frame builder can detect incomplete history and fail open.
+- This is only the first part of M1. Client input state, protocol identity, world-change ordering, and immutable movement-frame assembly are still outstanding.
+
 ## Current enforcement status
 
 Movement setbacks are **not implemented** until M1-M6 are complete and validated against a real Paper 1.21.11 server and controlled vanilla movement traces. Do not describe the current checks as a physics simulator, and do not advertise the planned stages as completed features.
