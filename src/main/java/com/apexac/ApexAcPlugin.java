@@ -13,6 +13,7 @@ import com.apexac.config.ConfigManager;
 import com.apexac.diagnostics.DiagnosticsService;
 import com.apexac.evidence.EvidenceService;
 import com.apexac.integration.DiscordWebhookService;
+import com.apexac.integration.CultFlagBridgeListener;
 import com.apexac.listener.PlayerLifecycleListener;
 import com.apexac.listener.RuntimeCleanupListener;
 import com.apexac.mitigation.MitigationPolicy;
@@ -66,6 +67,7 @@ public final class ApexAcPlugin extends JavaPlugin {
     private CheckManager checkManager;
     private ApexAcAPI api;
     private CustomizeMenu customizeMenu;
+    private CultFlagBridgeListener cultFlagBridgeListener;
 
 
     @Override
@@ -195,6 +197,19 @@ public final class ApexAcPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new PacketLifecycleListener(packetObservationService), this);
         getServer().getPluginManager().registerEvents(
                 new RuntimeCleanupListener(violationEngine, alertService, punishmentManager, violationPipeline), this);
+        var integrationConfig = configManager.get("integrations.yml");
+        boolean cultBridgeEnabled = integrationConfig != null
+                && integrationConfig.getBoolean("cultac-bridge.enabled", false);
+        if (cultBridgeEnabled) {
+            if (getServer().getPluginManager().getPlugin("CultAC") == null) {
+                getLogger().warning("CultAC observer bridge is enabled in integrations.yml, but CultAC is not installed.");
+            } else {
+                cultFlagBridgeListener = new CultFlagBridgeListener(violationPipeline, getLogger());
+                getServer().getPluginManager().registerEvents(cultFlagBridgeListener, this);
+                getLogger().info("CultAC observer bridge enabled: upstream flags are copied to APEX evidence only.");
+            }
+        }
+
         customizeMenu = new CustomizeMenu(this);
         getServer().getPluginManager().registerEvents(customizeMenu, this);
     }
@@ -268,6 +283,10 @@ public final class ApexAcPlugin extends JavaPlugin {
         if (checkRegistry != null) checkRegistry.clearAll();
         if (violationEngine != null) violationEngine.clearAll();
         if (violationPipeline != null) violationPipeline.clearAutomaticReviewState();
+        if (cultFlagBridgeListener != null) {
+            cultFlagBridgeListener.clear();
+            cultFlagBridgeListener = null;
+        }
         if (alertService != null) alertService.clear();
         if (punishmentManager != null) punishmentManager.clear();
         if (evidenceService != null) evidenceService.clearMemory();
