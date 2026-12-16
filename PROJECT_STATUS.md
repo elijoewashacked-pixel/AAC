@@ -1,6 +1,6 @@
 # APEX AC — Project Status (0.5.9-alpha)
 
-**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. The final shaded JAR has not been built or inspected here. Fourteen concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Full Maven build and live Paper 1.21.11 validation remain required.
+**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. The final shaded JAR has not been built or inspected here. Seventeen concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Full Maven build and live Paper 1.21.11 validation remain required.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source-only alpha. It is not production-ready; a full Maven build and live Paper acceptance test have not been run in this environment.
@@ -9,7 +9,7 @@
 
 ### Detection
 
-Fourteen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, and `phase`. They are opt-in and disabled by default. Other YAML entries are planning placeholders and are not detectors. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
+Seventeen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. They are opt-in and disabled by default. Other YAML entries are planning placeholders and are not detectors. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
 
 Each check declares the event types it actually consumes. The dispatcher invokes only those handlers, so the per-check event counters no longer count irrelevant no-op callbacks. Check exceptions are isolated: the failing check is disabled and its error is logged once.
 
@@ -61,7 +61,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 
 ## Patch-local validation actually performed
 
-- Verified the 14 registry entries against the concrete check classes and config keys.
+- Verified the 17 registry entries against the concrete check classes and config keys for the current local detection-expansion working tree.
 - Added deterministic JUnit regression tests for movement-rule predicates (fall reset, normal landing disarm, distinct observed ticks, water-surface sample bounds, and item-use speed thresholds). The JUnit suite was not executable in this environment because Maven and resolved test dependencies are unavailable.
 - OpenJDK 21 pure-Java checks are run against the dependency-free movement-rule helper; results are recorded in the accompanying patch report.
 - Parsed `pom.xml` as XML and parsed all bundled YAML resources; duplicate keys and plugin/POM version mismatches are checked before packaging.
@@ -79,8 +79,12 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 |---|---|
 | 1 — Foundation | Source present; build and Paper runtime acceptance pending. |
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
-| 3 — Detection | Partial: fourteen concrete review checks; the broader catalogue remains deferred. |
+| 3 — Detection | Partial: seventeen concrete review checks; the broader catalogue remains deferred. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence assistant, and narrow malformed-packet guard present; general setbacks not implemented. |
 | 5 — Verification/release | Partial local/stub tests only; Maven/JUnit, live integration, false-positive and performance gates remain open. |
 
 Do not call this production-ready or false-positive-proof. Do not use a single signal as a ban decision.
+
+## Detection expansion note
+
+The current working tree adds three concrete review-only movement checks: `airjump`, `spider`, and `inventorymove`. They are wired through `CheckBootstrap`, disabled by default in `movement.yml`, and have plain-language alert descriptions plus deterministic predicate tests. They remain preliminary and require full Maven/JUnit and live Paper 1.21.11 validation.

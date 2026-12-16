@@ -9,6 +9,14 @@ import com.apexac.check.impl.PacketSanityCheck;
 import com.apexac.check.impl.SpeedCheck;
 import com.apexac.check.impl.FlyCheck;
 import com.apexac.check.impl.ReachCheck;
+import com.apexac.check.impl.FastAttackCheck;
+import com.apexac.check.impl.NoFallCheck;
+import com.apexac.check.impl.NoSlowCheck;
+import com.apexac.check.impl.WaterWalkCheck;
+import com.apexac.check.impl.PhaseCheck;
+import com.apexac.check.impl.AirJumpCheck;
+import com.apexac.check.impl.SpiderCheck;
+import com.apexac.check.impl.InventoryMoveCheck;
 import com.apexac.config.ConfigManager;
 import com.apexac.violation.ViolationPipeline;
 
@@ -37,6 +45,7 @@ public final class CheckBootstrap {
         manager.register(new NoSwingCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.noswing.enabled", false));
         manager.register(new MultiAuraCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.multiaura.enabled", false));
         manager.register(new WallHitCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.wallhit.enabled", false));
+        manager.register(new FastAttackCheck(pipeline::accept), combatMaster && combat.getBoolean("checks.fastattack.enabled", false));
         manager.register(new PacketSanityCheck(pipeline::accept), movementMaster && packetModule
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
         manager.register(new TimerCheck(pipeline::accept), movementMaster && packetModule
@@ -45,6 +54,13 @@ public final class CheckBootstrap {
                 && movement.getBoolean("checks.speed.enabled", false));
         manager.register(new FlyCheck(pipeline::accept), movementMaster
                 && movement.getBoolean("checks.fly.enabled", false));
+        manager.register(new NoFallCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.nofall.enabled", false));
+        manager.register(new NoSlowCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.noslow.enabled", false));
+        manager.register(new WaterWalkCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.waterwalk.enabled", false));
+        manager.register(new PhaseCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.phase.enabled", false));
+        manager.register(new AirJumpCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.airjump.enabled", false));
+        manager.register(new SpiderCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.spider.enabled", false));
+        manager.register(new InventoryMoveCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.inventorymove.enabled", false));
         return manager;
     }
 
@@ -57,17 +73,25 @@ public final class CheckBootstrap {
         boolean packetModule = modules != null && modules.getBoolean("modules.packets.enabled", false);
         boolean combatMaster = combatModule && combat != null && combat.getBoolean("enabled", false);
         boolean movementMaster = movementModule && movement != null && movement.getBoolean("enabled", false);
-        manager.setEnabled("reach", combatMaster && combat.getBoolean("checks.reach.enabled", false));
-        manager.setEnabled("autoclicker", combatMaster && packetModule
+        manager.setConfiguredEnabled("reach", combatMaster && combat.getBoolean("checks.reach.enabled", false));
+        manager.setConfiguredEnabled("autoclicker", combatMaster && packetModule
                 && combat.getBoolean("checks.autoclicker.enabled", false));
-        manager.setEnabled("noswing", combatMaster && combat.getBoolean("checks.noswing.enabled", false));
-        manager.setEnabled("multiaura", combatMaster && combat.getBoolean("checks.multiaura.enabled", false));
-        manager.setEnabled("wallhit", combatMaster && combat.getBoolean("checks.wallhit.enabled", false));
-        manager.setEnabled("packet-sanity", movementMaster && packetModule
+        manager.setConfiguredEnabled("noswing", combatMaster && combat.getBoolean("checks.noswing.enabled", false));
+        manager.setConfiguredEnabled("multiaura", combatMaster && combat.getBoolean("checks.multiaura.enabled", false));
+        manager.setConfiguredEnabled("wallhit", combatMaster && combat.getBoolean("checks.wallhit.enabled", false));
+        manager.setConfiguredEnabled("fastattack", combatMaster && combat.getBoolean("checks.fastattack.enabled", false));
+        manager.setConfiguredEnabled("packet-sanity", movementMaster && packetModule
                 && movement.getBoolean("checks.packet-sanity.enabled", false));
-        manager.setEnabled("timer", movementMaster && packetModule
+        manager.setConfiguredEnabled("timer", movementMaster && packetModule
                 && movement.getBoolean("checks.timer.enabled", false));
-        manager.setEnabled("speed", movementMaster && movement.getBoolean("checks.speed.enabled", false));
-        manager.setEnabled("fly", movementMaster && movement.getBoolean("checks.fly.enabled", false));
+        manager.setConfiguredEnabled("speed", movementMaster && movement.getBoolean("checks.speed.enabled", false));
+        manager.setConfiguredEnabled("fly", movementMaster && movement.getBoolean("checks.fly.enabled", false));
+        manager.setConfiguredEnabled("nofall", movementMaster && movement.getBoolean("checks.nofall.enabled", false));
+        manager.setConfiguredEnabled("noslow", movementMaster && movement.getBoolean("checks.noslow.enabled", false));
+        manager.setConfiguredEnabled("waterwalk", movementMaster && movement.getBoolean("checks.waterwalk.enabled", false));
+        manager.setConfiguredEnabled("phase", movementMaster && movement.getBoolean("checks.phase.enabled", false));
+        manager.setConfiguredEnabled("airjump", movementMaster && movement.getBoolean("checks.airjump.enabled", false));
+        manager.setConfiguredEnabled("spider", movementMaster && movement.getBoolean("checks.spider.enabled", false));
+        manager.setConfiguredEnabled("inventorymove", movementMaster && movement.getBoolean("checks.inventorymove.enabled", false));
     }
 }

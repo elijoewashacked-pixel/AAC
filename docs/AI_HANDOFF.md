@@ -9,7 +9,7 @@
 
 ## Current concrete check inventory
 
-Fourteen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, and `phase`. Every check is disabled by default. Several checks are review heuristics rather than strong independent detectors. Remaining YAML keys are configuration/planning entries, not implementations.
+Seventeen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. Every check is disabled by default. Several checks are review heuristics rather than strong independent detectors. Remaining YAML keys are configuration/planning entries, not implementations.
 
 Each check declares the event types it consumes. The manager dispatches only supported event types. Check failures are isolated, latched as FAULTED, and not silently re-enabled by config reload; staff must explicitly toggle a faulted check off/on after addressing the cause.
 

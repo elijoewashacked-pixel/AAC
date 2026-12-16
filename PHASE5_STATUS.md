@@ -8,7 +8,7 @@
 - A Java harness passed 15 movement-rule assertions covering fall-reset gating, normal landing disarm, unique observed ticks, water-surface bounds, and item-use movement thresholds.
 - A Java harness checked all 14 registered check IDs for non-empty plain-language alert titles/reasons and a sanitized console line containing the review-only warning.
 - A Java compatibility harness passed 4 assertions for the legacy and new `CombatAction` constructors and the prior `MovementStateSnapshot` constructor shape.
-- Static consistency checks confirmed 14 concrete `CheckBootstrap` registrations, matching POM/plugin descriptor version `0.5.9-alpha`, all explicit per-check switches default OFF, and all 13 YAML resources parse without duplicate keys.
+- Static consistency checks for the prior 0.5.7 baseline confirmed 14 concrete `CheckBootstrap` registrations, matching POM/plugin descriptor version `0.5.9-alpha`, all explicit per-check switches default OFF, and all 13 YAML resources parse without duplicate keys.
 - `pom.xml` parsed as XML. ZIP integrity was checked after packaging.
 
 ## 0.5.8 local flag-review validation (historical; before pre-broadcast gating)
@@ -33,7 +33,7 @@ The 0.5.5/0.5.6 source had separate local smoke tests for alert routing, evidenc
 
 ## Release decision
 
-This is **source-only alpha**. Fourteen concrete checks are registered, all disabled by default. Several are narrow review heuristics rather than broad cheat detectors. General movement physics simulation, broad combat/aim models, vehicle/spear simulation and general movement setbacks are not implemented. Automated punishment is not appropriate until full build, live runtime, and legitimate-player testing pass. No system can be guaranteed false-positive-proof.
+This is **source-only alpha**. Seventeen concrete checks are registered, all disabled by default. Several are narrow review heuristics rather than broad cheat detectors. General movement physics simulation, broad combat/aim models, vehicle/spear simulation and general movement setbacks are not implemented. Automated punishment is not appropriate until full build, live runtime, and legitimate-player testing pass. No system can be guaranteed false-positive-proof.
 
 ## 0.5.9-alpha automatic pre-broadcast review validation
 
@@ -42,3 +42,15 @@ This is **source-only alpha**. Fourteen concrete checks are registered, all disa
 - Scenarios covered: single-signal hold, repeated corroborated approval, high-ping/low-TPS suppression, review-history snapshot throttling, five-second broadcast retry spacing, delivered-alert deduplication, and the 1,024-player state cap.
 - Alert formatters compiled. `AlertService` and `ViolationPipeline` compiled against temporary Bukkit/APEX API stubs; this validates Java syntax and expected method contracts only.
 - Full Maven build, real Paper API compatibility, live alert delivery, real-player false-positive calibration, CPU/MSPT profiling, and controlled client testing remain outstanding.
+
+
+## Current detection expansion — three new movement review checks
+
+- Added concrete `airjump`, `spider`, and `inventorymove` implementations and registered them in `CheckBootstrap`; each corresponding `movement.yml` switch remains OFF by default.
+- Added plain-language staff/console alert titles and reasons for all three; the local evidence reviewer has conservative reliability defaults for the new check IDs.
+- Java 21 `javac --release 21` compiled the three new event-driven check classes against focused Bukkit type stubs and the project's actual `MovementStateSnapshot`, `CheckSignal`, and check contracts. This is not a Paper artifact compile.
+- Executed five deterministic `MovementDetectorRulesTest` methods; all passed.
+- Executed positive event-handler smoke fixtures for all three checks; each emitted exactly one expected review signal.
+- Executed negative controls for continued normal ascent, tracked impulse exclusion, absence of adjacent wall, and a closed/default crafting inventory; all passed.
+- Parsed all bundled YAML resources and the POM; confirmed the three config entries exist and remain OFF, and verified 17 `CheckBootstrap` registrations plus alert mappings.
+- Full Maven/JUnit with actual dependencies, live Paper 1.21.11 event behavior, plugin GUI compatibility, and real-client false-positive testing remain outstanding.

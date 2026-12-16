@@ -26,6 +26,9 @@ public final class AlertMessageFormatter {
             case "noslow" -> "moving quickly while using an item";
             case "waterwalk" -> "moving across the surface of water";
             case "phase" -> "repeated movement into blocked space";
+            case "airjump" -> "a fresh upward jump while still airborne";
+            case "spider" -> "repeated upward movement beside a wall";
+            case "inventorymove" -> "movement while a container was open";
             default -> safe(signal.checkName());
         };
     }
@@ -47,6 +50,9 @@ public final class AlertMessageFormatter {
             case "noslow" -> "APEX observed higher-than-expected movement while the player was using an item that normally slows movement. Custom items, attributes and terrain can affect this.";
             case "waterwalk" -> "APEX observed repeated level movement over a water block while the player was not swimming. Water mechanics and plugins can affect this.";
             case "phase" -> "APEX observed several consecutive destinations overlapping collision space. Corrections and unusual block collisions can affect this.";
+            case "airjump" -> "APEX observed upward movement after a descending airborne phase without a tracked impulse. Untracked plugin velocity or special mechanics can affect this.";
+            case "spider" -> "APEX observed repeated upward movement beside a solid wall without a ladder or climbing state. Ordinary jumps and custom movement plugins can affect this.";
+            case "inventorymove" -> "APEX observed sustained directional movement while a container inventory was open. Plugin menus and external pushes can affect this.";
             default -> "APEX noticed an unusual " + safe(signal.checkName()) + " pattern.";
         };
     }

@@ -1,7 +1,7 @@
 # APEX AC Phase 3 — Detection Validation Plan
 
-**Target:** Paper 1.21.11, Java 21, PacketEvents 2.11.1-compatible build  
-**Current scope:** seven concrete review-only checks. This document separates implemented checks from planned checks that are not yet registered.
+**Target:** Paper 1.21.11, Java 21, PacketEvents 2.15.1-compatible build  
+**Current scope:** seventeen concrete review-only checks. This document separates implemented checks from planned checks that are not yet registered.
 
 ## Safety and test setup
 
@@ -85,12 +85,42 @@
 
 **Expected result:** short bursts should not signal. A sustained rate observation may signal for review, but packet arrival timing is not identical to client input timing. Do not use this check alone for punishment.
 
+### 8. `airjump`
+
+**Observed inputs:** consecutive movement snapshots, server-observed vertical velocity, destination displacement, support-block material, game mode, fluid/climb/vehicle/flight state, tracked impulses and common potion effects.
+
+**Positive fixture:** after at least one descending airborne observation over air, feed a distinct-tick upward velocity/displacement transition over air with no tracked impulse. The check should emit one low-weight review signal.
+
+**Legitimate controls:** slime/bounce support (not air); tracked knockback/velocity; jump boost; levitation; slow falling; fluids/bubble columns; riptide; elytra; mounts; teleport; plugin-applied velocity; duplicate same-tick movement callbacks.
+
+**Expected result:** only a descending-to-upward transition across separate server ticks may signal. This does not prove a double jump and may miss untracked special mechanics.
+
+### 9. `spider`
+
+**Observed inputs:** consecutive server movement snapshots and a bounded query of up to eight already-loaded neighboring blocks around the player's destination at feet/torso height.
+
+**Positive fixture:** synthetic consecutive upward movement samples beside a two-block solid wall, with no climbable block, recent impulse, potion, vehicle, flight or fluid context, should produce one review signal after the configured observation threshold.
+
+**Legitimate controls:** ladders, vines, scaffolding, jumps against walls, jump/levitation effects, knockback, plugin movement, block changes, unloaded adjacent chunks, and ordinary horizontal travel beside a wall.
+
+**Expected result:** a sustained wall-adjacent upward pattern may signal. The check does not simulate exact player bounding-box collision or prove wall climbing.
+
+### 10. `inventorymove`
+
+**Observed inputs:** `PlayerMoveEvent` destination samples, open inventory type, game mode, movement environment and tracked impulse state.
+
+**Positive fixture:** sustained, same-direction horizontal movement across at least eight distinct observed server ticks while a non-player container view remains open should produce one review signal.
+
+**Legitimate controls:** plugin menus that permit movement, external velocity/pushes, sprinting, speed/jump effects, vehicles, fluids, flight, teleports, short residual movement and repeated same-tick events.
+
+**Expected result:** only long, coherent movement while a container remains open may signal. Custom inventory plugins can make this legitimate.
+
 ## Planned checks — not implemented
 
 The following names may appear in YAML as disabled scaffolding. They are **not registered** and must not be represented as working:
 
 - Combat: KillAura, AimAssist, Aimbot, TriggerBot, Hitbox, Criticals, AutoBlock, Velocity, AntiKnockback, Backtrack, FakeLag, PingSpoof, FastAttack, NoCooldown, InvalidInteract, ProjectileAim, AutoTotem and AutoPotion.
-- Movement: Fly, Speed, Jesus/WaterWalk, Spider, Step, HighJump, LongJump, BunnyHop, Strafe, NoFall, Phase/Noclip, AirJump, NoSlow, InventoryMove, ElytraFly, Blink, InvalidMovement, PositionSpoof and RotationSpoof.
+- Movement: Step, HighJump, LongJump, BunnyHop, Strafe, Noclip (beyond the narrow Phase overlap signal), ElytraFly, Blink, InvalidMovement (beyond PacketSanity), PositionSpoof and RotationSpoof. Spider, AirJump and InventoryMove now have narrow review-only implementations.
 - Vehicles/special: BoatFly, VehicleFly, EntityFly, boats/ice boats, horses, camels, Happy Ghasts, Nautili/Zombie Nautili, spear Jab/Charge/Lunge and mounted spear combat.
 - Freecam-related validation: block/entity interaction reach and obstruction plausibility only; the server cannot read private camera coordinates.
 

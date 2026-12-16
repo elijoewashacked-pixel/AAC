@@ -1,3 +1,11 @@
+## Detection expansion patch (for 0.5.9-alpha)
+
+- Added concrete review-only `airjump`, `spider`, and `inventorymove` checks and registered all three in `CheckBootstrap`.
+- Added plain-language alert titles/reasons and kept each new config switch OFF by default.
+- Added deterministic movement predicate tests plus local positive/negative event-handler smoke fixtures.
+- Updated the current implemented/deferred check catalogues and Phase 3 status.
+- This patch does not complete the entire anti-cheat catalogue; advanced combat, movement physics, vehicle, spear and client-only checks remain deferred.
+
 # Changelog
 
 ## 0.5.9-alpha — Automatic pre-broadcast flag review
