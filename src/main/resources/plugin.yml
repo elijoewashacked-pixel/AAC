@@ -4,7 +4,7 @@ main: com.apexac.ApexAcPlugin
 api-version: '1.21.11'
 author: APEX AC Team
 description: Review-first Minecraft Paper anti-cheat with bounded telemetry and evidence.
-softdepend: [ProtocolLib, ProtocolSupport, ViaVersion, ViaBackwards, ViaRewind, Geyser-Spigot]
+softdepend: [CultAC, ProtocolLib, ProtocolSupport, ViaVersion, ViaBackwards, ViaRewind, Geyser-Spigot]
 
 commands:
   apexac:
