@@ -250,9 +250,9 @@ public final class CustomizeMenu implements Listener {
             case "bunnyhop" -> Material.SLIME_BLOCK;
             case "strafe" -> Material.COMPASS;
             case "nofall" -> Material.HAY_BLOCK;
-            case "phase" -> Material.ENDER_PEARL;
+            case "phase" -> Material.CHORUS_FRUIT;
             case "noclip" -> Material.GLASS;
-            case "airjump" -> Material.SLIME_BALL;
+            case "airjump" -> Material.DRAGON_BREATH;
             case "noslow" -> Material.HONEY_BOTTLE;
             case "inventorymove" -> Material.CHEST;
             case "elytrafly" -> Material.ELYTRA;
@@ -260,7 +260,7 @@ public final class CustomizeMenu implements Listener {
             case "blink" -> Material.ENDER_EYE;
             case "invalidmovement" -> Material.BARRIER;
             case "positionspoof" -> Material.MAP;
-            case "rotationspoof" -> Material.SPYGLASS;
+            case "rotationspoof" -> Material.AMETHYST_SHARD;
 
             // Vehicles
             case "boatfly" -> Material.OAK_BOAT;
