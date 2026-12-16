@@ -23,6 +23,7 @@ public interface DetectionCheck extends Check {
     default void onMovement(Player player, MovementStateSnapshot previous, MovementStateSnapshot current) { }
     default void onImpulse(Player player, ImpulseRecord impulse) { }
     default void onImpulseWindowComplete(Player player, ImpulseRecord impulse) { }
+    default void onTeleport(UUID playerId) { }
     default void onQuit(UUID playerId) { }
     default void clear() { }
 }
