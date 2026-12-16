@@ -210,7 +210,10 @@ public final class ApexAssistant {
                 + (packetBlocking ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
         sender.sendMessage(ChatColor.GRAY + "PacketEvents: "
                 + (plugin.isPacketIntegrationAvailable() ? ChatColor.GREEN + "connected" : ChatColor.RED + "not connected"));
-        sender.sendMessage(ChatColor.GRAY + "Automatic movement setbacks and combat cancellation are not implemented in this build.");
+        sender.sendMessage(ChatColor.GRAY + "Block collision correction: "
+                + (plugin.isCollisionCorrectionEnabled() ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF")
+                + ChatColor.DARK_GRAY + " (newly intersected loaded block shapes only)");
+        sender.sendMessage(ChatColor.GRAY + "General movement setbacks and broad combat cancellation are not implemented.");
         sender.sendMessage(ChatColor.DARK_GRAY + "I will not claim a player was corrected or blocked unless the server actually did it.");
     }
 
