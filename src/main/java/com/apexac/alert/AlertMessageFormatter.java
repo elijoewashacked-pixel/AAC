@@ -73,7 +73,7 @@ public final class AlertMessageFormatter {
     }
 
 
-    /** Staff alert emitted only after the automatic evidence reviewer approves the episode. */
+    /** Staff notice emitted only after the automatic evidence reviewer classifies the episode as not likely false-positive. */
     public static String staffReviewed(String playerName, CheckSignal signal,
                                        com.apexac.assistant.FlagReviewEngine.ReviewResult review) {
         String reason = firstReason(review);
