@@ -8,9 +8,13 @@ final class TelemetryModelRules {
         return gapNanos >= thresholdNanos && gapNanos <= 10_000_000_000L;
     }
 
+    /**
+     * Packet-arrival gaps are not a valid substitute for a round-trip latency measurement.
+     * Paper's reported ping is only a coarse application estimate, so this model must not
+     * create PingSpoof evidence from ping/gap comparisons.
+     */
     static boolean isPingGapMismatch(int reportedPingMillis, long gapNanos) {
-        return reportedPingMillis >= 0 && reportedPingMillis <= 120
-                && isLargePacketGap(gapNanos, 500_000_000L);
+        return false;
     }
 
     static boolean isVeryFastRotationToAttack(long afterRotationNanos) {
