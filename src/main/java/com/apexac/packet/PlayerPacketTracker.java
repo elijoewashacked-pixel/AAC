@@ -12,6 +12,7 @@ public final class PlayerPacketTracker {
     private long nextSequence;
     private long processedSequence;
     private long droppedSampleCount;
+    private MovementInputState latestInput = MovementInputState.UNKNOWN;
 
     public PlayerPacketTracker(int capacity) {
         samples = new PacketSample[Math.max(32, Math.min(MAX_CAPACITY, capacity))];
@@ -20,6 +21,11 @@ public final class PlayerPacketTracker {
     public synchronized void record(PacketSample sample) {
         if (sample == null) return;
         PacketSample sequenced = sample.withSequence(++nextSequence);
+        if (sequenced.inputChanged()) {
+            latestInput = new MovementInputState(sequenced.sequence(), sequenced.timestampNanos(),
+                    sequenced.inputForward(), sequenced.inputBackward(), sequenced.inputLeft(),
+                    sequenced.inputRight(), sequenced.inputJump(), sequenced.inputSneak(), sequenced.inputSprint());
+        }
         samples[writeIndex] = sequenced;
         writeIndex = (writeIndex + 1) % samples.length;
         if (size < samples.length) size++;
@@ -86,10 +92,12 @@ public final class PlayerPacketTracker {
     public synchronized long getProcessedSequence() { return processedSequence; }
     public synchronized long getDroppedSampleCount() { return droppedSampleCount; }
     public synchronized int getSize() { return size; }
+    public synchronized MovementInputState getLatestInput() { return latestInput; }
 
     public synchronized void clear() {
         Arrays.fill(samples, null);
         writeIndex = size = 0;
         nextSequence = processedSequence = droppedSampleCount = 0L;
+        latestInput = MovementInputState.UNKNOWN;
     }
 }
