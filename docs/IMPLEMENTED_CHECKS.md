@@ -46,7 +46,7 @@ The registry contains **49 concrete review-model checks**. Every YAML catalogue 
 - `autoblock` — Correlates accepted hits with the server-reported blocking state. Legitimate shield/weapon timing remains possible.
 - `backtrack` — Reviews attack events following packet-arrival gaps and extended-range context. It cannot reconstruct client target history or prove backtracking.
 - `fakelag` — Counts repeated large packet-arrival gaps. Legitimate network and device stalls are common alternatives.
-- `pingspoof` — Correlates low reported ping with repeated packet-arrival gaps. It is only a network-consistency signal; reported ping is not ground truth.
+- `pingspoof` — Registered for catalogue compatibility but intentionally does not consume packet events or emit evidence in 1.0.0-beta. Packet-arrival gaps and Paper's coarse ping estimate are not sufficient to identify deliberate latency manipulation.
 - `nocooldown` — Reviews repeated adjacent-tick accepted hits while attack cooldown remains low. Vanilla weak hits and custom weapon attributes can explain them.
 - `projectileaim` — Tracks projectile launches, impacts and entity hits. High accuracy alone does not demonstrate aim assistance.
 - `autototem` — Correlates very quick hand swaps after a totem pop. It cannot see hidden client macros or all inventory packet flows.
