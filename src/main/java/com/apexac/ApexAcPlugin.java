@@ -298,6 +298,8 @@ public final class ApexAcPlugin extends JavaPlugin {
         checkManager.setEnabled("autoclicker", false);
         checkManager.setEnabled("packet-sanity", false);
         checkManager.setEnabled("timer", false);
+        checkManager.setEnabled("invalidinteract", false);
+        checkManager.setEnabled("blink", false);
     }
 
     /** Returns the saved per-check switch, distinct from whether its parent module is active. */
