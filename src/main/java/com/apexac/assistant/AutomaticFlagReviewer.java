@@ -115,7 +115,7 @@ public final class AutomaticFlagReviewer {
         return true;
     }
 
-    /** Mark the genuine review as delivered only after at least one staff recipient received it. */
+    /** Mark the staff review notice as delivered only after at least one staff recipient received it. */
     public synchronized void markStaffBroadcastDelivered(UUID playerId) {
         PlayerState state = states.get(playerId);
         if (state != null) state.staffBroadcastDelivered = true;
