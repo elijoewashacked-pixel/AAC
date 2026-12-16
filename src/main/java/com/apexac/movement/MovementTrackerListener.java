@@ -70,6 +70,7 @@ public final class MovementTrackerListener implements Listener {
         );
         Player player = event.getPlayer();
         trackingService.recordTeleport(player.getUniqueId(), record);
+        checkManager.onTeleport(player.getUniqueId());
         // Teleport callbacks occur before the destination state is fully synchronized.
         // Capture a fresh state on the next server task rather than mixing old-world flags
         // with the destination coordinates from the event.
