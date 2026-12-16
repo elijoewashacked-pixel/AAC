@@ -4,11 +4,11 @@
 
 Use `/apexac customize` to open the paginated check configuration GUI. The GUI lists every check key present in the bundled combat, movement, and vehicle configuration files. Green/red dyes toggle settings for concrete registered checks; enabling one also enables its parent module. Barriers identify planned checks that do not have detection code and cannot be enabled. Use the category buttons to pause/resume the Combat, Movement, or Packet master modules without clearing individual check settings. Vehicle detection is shown as read-only because no vehicle detector is registered. A check can be configured ON but still show `Currently running: NO` when its parent module is paused or a required dependency (PacketEvents) is unavailable. The GUI toggles check/module switches; it does not expose numeric threshold tuning yet.
 
-Seventeen concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR. Detection remains evidence/review-only. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
+Nineteen concrete checks are currently registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. The POM configures PacketEvents 2.15.1 to be bundled and relocated into the built APEX AC JAR. Detection remains evidence/review-only. An optional packet guard can cancel only clearly malformed movement packets when explicitly enabled; general movement physics setbacks are not implemented.
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
-> **Status: alpha source release candidate, not a production-ready full-coverage anti-cheat.** Seventeen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. Several movement and timing checks are review heuristics, not proof. Most planned combat, movement, vehicle, spear, and freecam checks remain explicitly deferred; their configuration switches are disabled and do not imply functionality.
+> **Status: alpha source release candidate, not a production-ready full-coverage anti-cheat.** Nineteen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. Several movement and timing checks are review heuristics, not proof. Most planned combat, movement, vehicle, spear, and freecam checks remain explicitly deferred; their configuration switches are disabled and do not imply functionality.
 
 ## Requirements
 
@@ -52,7 +52,7 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 | `spider` | Movement | Sustained upward movement beside a solid wall without a climbing state; bounded queries in loaded chunks only. |
 | `inventorymove` | Movement | Sustained, directionally consistent movement while a non-player container is open; plugin GUIs can cause legitimate cases. |
 
-All seventeen registered checks are **disabled by default**. They emit review evidence only; they do not generally cancel attacks, correct movement, or directly punish players.
+All nineteen registered checks are **disabled by default**. They emit review evidence only; they do not generally cancel attacks, correct movement, or directly punish players.
 
 ### Review and administration
 
@@ -143,7 +143,7 @@ Speed, Fly, NoFall, NoSlow, WaterWalk, Phase, AirJump, Spider, and InventoryMove
 | `/apexac alerts on` / `off` | `apexac.alerts` | Enables/disables in-game staff alerts and saves the setting to `alerts.yml`. |
 | `/apexac alerts console on` / `off` | `apexac.alerts` | Enables/disables plain-text console detection alerts. |
 | `/apexac alerts test` | `apexac.alerts` | Writes a console test line and sends a test message to online players with the configured staff permission. |
-| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. Category filters and sorting are available; only the seventeen implemented checks can be toggled. |
+| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. Category filters and sorting are available; only the nineteen implemented checks can be toggled. |
 | `/apexac ai <question>` | `apexac.assistant` | Explains recorded observations and check status. |
 | `/apexac ai review <player>` | `apexac.assistant` | Classifies recent evidence as likely genuine, likely false positive, or inconclusive, with reasons. It never decides guilt or punishes. |
 | `/apexac mitigation status` | `apexac.mitigation` | Shows the active mitigation state and PacketEvents connection. |
@@ -188,7 +188,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - The Reach check is heuristic and not a full rewind/target-history model. It remains disabled by default.
 - AutoClicker cadence is a weak statistical signal and can be affected by packet jitter, input hardware, and server scheduling. It remains disabled by default and is review-only.
 - Packet Sanity validates a narrow set of malformed values. It is not a general movement anti-cheat.
-- Broader KillAura variants, AimAssist/Aimbot, TriggerBot, separate Hitbox/Criticals/AutoBlock, Velocity/AntiKnockback, Backtrack/FakeLag/PingSpoof, advanced movement physics, vehicle and spear simulation, and private ESP/freecam detection remain deferred. The 17 concrete checks are listed in `docs/IMPLEMENTED_CHECKS.md`; several are narrow review heuristics, not broad coverage detectors.
+- Broader KillAura variants, AimAssist/Aimbot, TriggerBot, separate Hitbox/Criticals/AutoBlock, Backtrack/FakeLag/PingSpoof, advanced movement physics, vehicle and spear simulation, and private ESP/freecam detection remain deferred. The 19 concrete checks are listed in `docs/IMPLEMENTED_CHECKS.md`; several are narrow review heuristics, not broad coverage detectors.
 - The server cannot directly read a modified client's private freecam camera coordinates. Any future freecam-related logic must validate server-observable interactions only.
 - Spear Jab/Charge/Lunge and mounted spear combat require separate verified models; the current Reach check excludes spear items.
 - Mitigation is narrow: with `/apexac mitigation packet-validation on`, PacketEvents can cancel movement packets with non-finite or clearly out-of-range protocol position/rotation values. This is separate from the detection checks. No movement physics setbacks or general interaction cancellation are implemented.
