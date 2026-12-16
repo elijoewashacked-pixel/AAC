@@ -3,7 +3,7 @@
 **Status:** 1.0.0-beta review build with 49 registered models; not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #75 (`fd62176`) and the shaded JAR was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
-**Release state:** source-only alpha. It is not production-ready; a live Paper acceptance test has not been run.
+**Release state:** source beta candidate. It is not production-ready; a live Paper acceptance test has not been run.
 
 ## Actual implementation
 
@@ -56,7 +56,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 ## 1.0.0-beta automatic-review gate
 
 - Staff/Discord alert delivery is gated by the automatic reviewer inside `ViolationPipeline`; the previous raw `AlertService.publish` entry point cannot bypass the gate.
-- Inconclusive and likely-false-positive signals remain stored, with a console `AUTO_REVIEW` line explaining the hold.
+- Likely-false-positive signals remain stored with a console `AUTO_REVIEW` hold; inconclusive signals remain stored and produce one staff-only NEEDS REVIEW notice.
 - A likely-genuine or inconclusive episode attempts one staff notification; inconclusive notices are labelled NEEDS REVIEW. If no eligible staff recipient receives it, subsequent signal-driven retries are spaced at least five seconds apart. Discord remains likely-genuine only. A successful delivery marks the episode as notified.
 - Player quit removes the automatic reviewer state. The LRU hard cap remains a second bound.
 - `/apexac checks` includes review counters for quick operation diagnostics.
