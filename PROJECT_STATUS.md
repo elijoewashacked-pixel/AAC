@@ -1,6 +1,6 @@
 # APEX AC — Project Status (0.5.9-alpha)
 
-**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. `mvn clean verify` passed in GitHub Actions run #44 (commit `30cbaec`, 2026-12-16); the shaded JAR has not been inspected or run on a server. Twenty-four concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Live Paper 1.21.11 validation remains required.
+**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. `mvn clean verify` passed in GitHub Actions run #44 (commit `30cbaec`, 2026-12-16); the shaded JAR has not been inspected or run on a server. Twenty-six concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Live Paper 1.21.11 validation remains required.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source-only alpha. It is not production-ready; a live Paper acceptance test has not been run.
@@ -9,7 +9,7 @@
 
 ### Detection
 
-Twenty-four concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `invalidinteract`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, `inventorymove`, `step`, `highjump`, `longjump`, and `blink`. They are opt-in and disabled by default. Other YAML entries are planning placeholders and are not detectors. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
+Twenty-six concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `invalidinteract`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `jesus`, `phase`, `noclip`, `airjump`, `spider`, `inventorymove`, `step`, `highjump`, `longjump`, and `blink`. They are opt-in and disabled by default. Other YAML entries are planning placeholders and are not detectors. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
 
 Each check declares the event types it actually consumes. The dispatcher invokes only those handlers, so the per-check event counters no longer count irrelevant no-op callbacks. Check exceptions are isolated: the failing check is disabled and its error is logged once.
 
@@ -77,7 +77,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 |---|---|
 | 1 — Foundation | Source present; build and Paper runtime acceptance pending. |
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
-| 3 — Detection | Partial: twenty-four concrete review checks; the broader catalogue remains deferred. |
+| 3 — Detection | Partial: twenty-six concrete review checks; the broader catalogue remains deferred. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence assistant, and narrow malformed-packet guard present; general setbacks not implemented. |
 | 5 — Verification/release | CI Maven build passes in run #61 (`3a88293`); live integration, false-positive and performance gates remain open. |
 
@@ -85,4 +85,4 @@ Do not call this production-ready or false-positive-proof. Do not use a single s
 
 ## Detection expansion note
 
-The current working tree adds three concrete review-only movement checks: `airjump`, `spider`, and `inventorymove`. They are wired through `CheckBootstrap`, disabled by default in `movement.yml`, and have plain-language alert descriptions plus deterministic predicate tests. They remain preliminary and require live Paper 1.21.11 validation.
+The current working tree adds five concrete review-only movement checks: `airjump`, `spider`, `inventorymove`, `jesus`, and `noclip`. They are wired through `CheckBootstrap`, disabled by default in `movement.yml`, and have plain-language alert descriptions plus deterministic predicate tests. They remain preliminary and require live Paper 1.21.11 validation.

@@ -21,6 +21,8 @@ import com.apexac.check.impl.ImpulseResponseCheck;
 import com.apexac.check.impl.MovementBurstCheck;
 import com.apexac.check.impl.InvalidInteractCheck;
 import com.apexac.check.impl.BlinkCheck;
+import com.apexac.check.impl.JesusCheck;
+import com.apexac.check.impl.NoclipCheck;
 import com.apexac.movement.ImpulseRecord;
 import com.apexac.config.ConfigManager;
 import com.apexac.violation.ViolationPipeline;
@@ -70,7 +72,9 @@ public final class CheckBootstrap {
         manager.register(new NoFallCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.nofall.enabled", false));
         manager.register(new NoSlowCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.noslow.enabled", false));
         manager.register(new WaterWalkCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.waterwalk.enabled", false));
+        manager.register(new JesusCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.jesus.enabled", false));
         manager.register(new PhaseCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.phase.enabled", false));
+        manager.register(new NoclipCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.noclip.enabled", false));
         manager.register(new AirJumpCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.airjump.enabled", false));
         manager.register(new SpiderCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.spider.enabled", false));
         manager.register(new InventoryMoveCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.inventorymove.enabled", false));
@@ -117,7 +121,9 @@ public final class CheckBootstrap {
         manager.setConfiguredEnabled("nofall", movementMaster && movement.getBoolean("checks.nofall.enabled", false));
         manager.setConfiguredEnabled("noslow", movementMaster && movement.getBoolean("checks.noslow.enabled", false));
         manager.setConfiguredEnabled("waterwalk", movementMaster && movement.getBoolean("checks.waterwalk.enabled", false));
+        manager.setConfiguredEnabled("jesus", movementMaster && movement.getBoolean("checks.jesus.enabled", false));
         manager.setConfiguredEnabled("phase", movementMaster && movement.getBoolean("checks.phase.enabled", false));
+        manager.setConfiguredEnabled("noclip", movementMaster && movement.getBoolean("checks.noclip.enabled", false));
         manager.setConfiguredEnabled("airjump", movementMaster && movement.getBoolean("checks.airjump.enabled", false));
         manager.setConfiguredEnabled("spider", movementMaster && movement.getBoolean("checks.spider.enabled", false));
         manager.setConfiguredEnabled("inventorymove", movementMaster && movement.getBoolean("checks.inventorymove.enabled", false));

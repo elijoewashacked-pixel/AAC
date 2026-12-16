@@ -1,6 +1,6 @@
 # Implemented Checks — APEX AC 0.5.9-alpha detection expansion
 
-The registry contains **24 concrete checks**. Only these checks can emit detection evidence. Other YAML keys are planning entries only and are not detectors, even if someone edits their setting directly.
+The registry contains **26 concrete checks**. Only these checks can emit detection evidence. Other YAML keys are planning entries only and are not detectors, even if someone edits their setting directly.
 
 ## Combat
 
@@ -23,7 +23,9 @@ The registry contains **24 concrete checks**. Only these checks can emit detecti
 - `nofall` — Review signal when the server-observed fall-distance value collapses near zero while the player is still descending over air after a long fall. Landing disarms the prior fall episode; event timing still requires live validation.
 - `noslow` — Review heuristic comparing displacement during active item use with a conservative threshold. It excludes common effects, impulses, sprinting and high-slipperiness support blocks; custom item/attribute plugins can still affect it.
 - `waterwalk` — Review signal for repeated near-level travel over a water block while the player is not in a swimming/riding/flight state. It counts observed movement ticks only and resets on gaps/invalid context.
+- `jesus` — Separate review signal for repeated horizontal travel over a water surface with bounded vertical bobbing. It reuses strict water-surface/environment gates but does not claim to identify automated input.
 - `phase` — Review signal for repeated destination collision overlap over consecutive movement ticks. It excludes common teleport/impulse/vehicle/flight cases and nearby-entity ambiguity; this is not a full block-physics proof.
+- `noclip` — Review signal when repeated accepted movement segments cross a full occluding block and end clearly beyond its ray-hit face. It ray-traces only through already-loaded chunks and is a narrow path-crossing observation, not a full collision simulator.
 - `airjump` — Review signal for a new upward velocity/displacement sample after a descending airborne phase, while both observed positions are over air and no tracked impulse or common special movement state is present. Untracked plugin velocity can still resemble this.
 - `spider` — Review signal for at least eight consecutive upward movement ticks totaling about one block while adjacent to a solid two-block wall, without a server-observed climbing state. It queries at most eight blocks in already-loaded chunks and does not load chunks.
 - `inventorymove` — Review signal for sustained, directionally consistent horizontal movement while a non-player container inventory is open. Plugin GUIs and external movement can cause legitimate cases.

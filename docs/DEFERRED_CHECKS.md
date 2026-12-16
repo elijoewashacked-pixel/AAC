@@ -18,8 +18,8 @@ The checks below are **not implemented detectors**. The matching config entries,
 
 ## Movement checks awaiting a verified 1.21.11 simulator
 
-- `jesus` (beyond the narrow water-surface review signal), `bunnyhop`, `strafe`, `noclip` (beyond the narrow collision-overlap review signal), `elytrafly`, `invalidmovement` (beyond malformed-field validation), `positionspoof`, and `rotationspoof`.
-`step`, `highjump`, `longjump`, and `blink` also have narrow review-only implementations; they are not a versioned physics simulation. - `spider`, `airjump`, and `inventorymove` now have narrow review-only implementations. They are not complete physics proofs: Spider uses a bounded adjacent-wall observation, AirJump uses server-observed velocity/displacement transitions, and InventoryMove correlates movement with an open container. Each requires controlled Paper tests and plugin-compatibility review before any enforcement use.
+- `bunnyhop`, `strafe`, `elytrafly`, `invalidmovement` (beyond malformed-field validation), `positionspoof`, and `rotationspoof`.
+`jesus` and `noclip` now have narrow review-only implementations. `step`, `highjump`, `longjump`, and `blink` also have narrow review-only implementations; they are not a versioned physics simulation. - `spider`, `airjump`, and `inventorymove` now have narrow review-only implementations. They are not complete physics proofs: Spider uses a bounded adjacent-wall observation, AirJump uses server-observed velocity/displacement transitions, and InventoryMove correlates movement with an open container. Each requires controlled Paper tests and plugin-compatibility review before any enforcement use.
 - These require tick-accurate prediction of collision shapes, movement attributes/modifiers, effects, fluids, block friction, client input, knockback, teleports, and version-specific mechanics. Simple thresholds are not safe replacements.
 
 ## Vehicles and special mechanics
