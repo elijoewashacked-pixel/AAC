@@ -112,7 +112,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts <status|on|off|test|console on|off>" + ChatColor.GRAY + " - manage staff and console alerts");
         if (sender.hasPermission("apexac.customize")) sender.sendMessage(ChatColor.YELLOW + "/apexac customize [search]" + ChatColor.GRAY + " - browse, filter and sort checks");
         if (sender.hasPermission("apexac.assistant")) sender.sendMessage(ChatColor.YELLOW + "/apexac ai <question>" + ChatColor.GRAY + " - ask about real observations");
-        if (sender.hasPermission("apexac.mitigation")) sender.sendMessage(ChatColor.YELLOW + "/apexac mitigation <status|packet-validation on|off>" + ChatColor.GRAY + " - configure safe packet validation");
+        if (sender.hasPermission("apexac.mitigation")) sender.sendMessage(ChatColor.YELLOW + "/apexac mitigation <status|packet-validation on|off|collision-correction on|off>" + ChatColor.GRAY + " - configure narrow movement safeguards");
     }
 
     private void sendInfo(CommandSender sender) {
@@ -273,7 +273,23 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
                     + (plugin.isMalformedPacketMitigationEnabled() ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
             sender.sendMessage(ChatColor.GRAY + "PacketEvents: "
                     + (plugin.isPacketIntegrationAvailable() ? ChatColor.GREEN + "connected" : ChatColor.RED + "unavailable"));
-            sender.sendMessage(ChatColor.GRAY + "Movement setbacks: " + ChatColor.YELLOW + "not implemented (physics simulator not validated)");
+            sender.sendMessage(ChatColor.GRAY + "Block collision correction: "
+                    + (plugin.isCollisionCorrectionEnabled() ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF")
+                    + ChatColor.DARK_GRAY + " (only newly intersected server block shapes)");
+            sender.sendMessage(ChatColor.GRAY + "General physics setbacks: " + ChatColor.YELLOW + "not implemented");
+            return;
+        }
+        if (args.length == 3 && args[1].equalsIgnoreCase("collision-correction")
+                && (args[2].equalsIgnoreCase("on") || args[2].equalsIgnoreCase("off"))) {
+            boolean enabled = args[2].equalsIgnoreCase("on");
+            if (!plugin.setCollisionCorrectionEnabled(enabled)) {
+                sender.sendMessage(prefix() + ChatColor.RED + "Could not save mitigation.yml.");
+                return;
+            }
+            sender.sendMessage(prefix() + (enabled ? ChatColor.GREEN + "Block-collision correction enabled."
+                    : ChatColor.YELLOW + "Block-collision correction disabled."));
+            sender.sendMessage(ChatColor.GRAY + "Only short moves into newly intersected server block collision shapes are reverted. Teleports, flight, vehicles, liquids, climbing, impulses and exempt players are skipped.");
+            sender.sendMessage(ChatColor.DARK_GRAY + "This is not a general movement setback or a complete physics simulator.");
             return;
         }
         if (args.length == 3 && args[1].equalsIgnoreCase("packet-validation")
@@ -290,7 +306,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(ChatColor.GRAY + "Only clearly malformed position/rotation values are blocked. Normal movement is not setback.");
             return;
         }
-        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac mitigation <status|packet-validation on|off>");
+        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac mitigation <status|packet-validation on|off|collision-correction on|off>");
     }
 
     private void sendAlertStatus(CommandSender sender) {
@@ -356,8 +372,9 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2 && args[0].equalsIgnoreCase("debug")) {
             return List.of("on", "off").stream().filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("mitigation")) return List.of("status", "packet-validation");
-        if (args.length == 3 && args[0].equalsIgnoreCase("mitigation") && args[1].equalsIgnoreCase("packet-validation")) return List.of("on", "off");
+        if (args.length == 2 && args[0].equalsIgnoreCase("mitigation")) return List.of("status", "packet-validation", "collision-correction");
+        if (args.length == 3 && args[0].equalsIgnoreCase("mitigation")
+                && (args[1].equalsIgnoreCase("packet-validation") || args[1].equalsIgnoreCase("collision-correction"))) return List.of("on", "off");
         if (args.length == 2 && args[0].equalsIgnoreCase("alerts")) {
             return List.of("status", "on", "off", "test", "console").stream()
                     .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
