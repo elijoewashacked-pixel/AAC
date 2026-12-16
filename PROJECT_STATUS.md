@@ -1,6 +1,6 @@
 # APEX AC — Project Status (0.5.9-alpha)
 
-**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. `mvn clean verify` passed in GitHub Actions run #27 (commit `a4d53a1`, 2026-12-16); the shaded JAR has not been inspected or run on a server. Seventeen concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Live Paper 1.21.11 validation remains required.
+**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. `mvn clean verify` passed in GitHub Actions run #27 (commit `a4d53a1`, 2026-12-16); the shaded JAR has not been inspected or run on a server. Nineteen concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Live Paper 1.21.11 validation remains required.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source-only alpha. It is not production-ready; a live Paper acceptance test has not been run.
@@ -9,7 +9,7 @@
 
 ### Detection
 
-Seventeen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. They are opt-in and disabled by default. Other YAML entries are planning placeholders and are not detectors. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
+Nineteen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `velocity`, `antiknockback`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. They are opt-in and disabled by default. Other YAML entries are planning placeholders and are not detectors. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
 
 Each check declares the event types it actually consumes. The dispatcher invokes only those handlers, so the per-check event counters no longer count irrelevant no-op callbacks. Check exceptions are isolated: the failing check is disabled and its error is logged once.
 
