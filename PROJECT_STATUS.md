@@ -1,6 +1,6 @@
-# APEX AC — Project Status (0.5.9-alpha)
+# APEX AC — Project Status (1.0.0-beta)
 
-**Status:** Expanded review alpha with 49 registered, opt-in models; not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #75 (`fd62176`) and the shaded JAR was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. No complete version-specific physics simulator or zero-false-positive guarantee exists.
+**Status:** 1.0.0-beta review build with 49 registered models; not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #75 (`fd62176`) and the shaded JAR was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source-only alpha. It is not production-ready; a live Paper acceptance test has not been run.
@@ -20,7 +20,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 - Detailed console mode (`detailed-messages: true`) adds structured fields; simple mode remains the default.
 - `/apexac ai <question>` is a deterministic local evidence assistant, not a remote generative model. It can explain recent observations, recorded details, player evidence, active checks, and mitigation state. It does not upload player data.
 - `/apexac ai review <player>` now has an implemented player-specific review path. It summarizes recent evidence, independent check/category support and reasons, then forecasts near-term signal activity from two rolling 30-second windows. The forecast is a signal-volume trend, not a cheating probability or intent classifier.
-- Every accepted signal is now passed through the automatic flag reviewer before staff/Discord delivery. Only `LIKELY_GENUINE` episodes can broadcast; console shows held/approved review decisions. Review recomputation is limited to 2.5 Hz per player and 100 Hz globally, short event bursts receive one deferred review, and state is capped at 1,024 players.
+- Every accepted signal is now passed through the automatic flag reviewer before staff/Discord delivery. Staff receive one per-episode notice for `LIKELY_GENUINE` or `INCONCLUSIVE` results; inconclusive messages are labelled NEEDS REVIEW. Discord remains limited to `LIKELY_GENUINE`; console shows held/approved review decisions. Review recomputation is limited to 2.5 Hz per player and 100 Hz globally, short event bursts receive one deferred review, and state is capped at 1,024 players.
 - `/apexac checks` reports running state, relevant event dispatches, accepted signals, and handler failures.
 
 ### GUI
@@ -53,11 +53,11 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 - The local assistant includes sanitized, bounded recorded details in its observation summary.
 - Console, staff, and Discord alert limits are independent, preventing one channel's cooldown from suppressing another.
 
-## 0.5.9-alpha automatic-review gate
+## 1.0.0-beta automatic-review gate
 
 - Staff/Discord alert delivery is gated by the automatic reviewer inside `ViolationPipeline`; the previous raw `AlertService.publish` entry point cannot bypass the gate.
 - Inconclusive and likely-false-positive signals remain stored, with a console `AUTO_REVIEW` line explaining the hold.
-- A likely-genuine episode attempts one staff notification; if no eligible staff recipient receives it, subsequent signal-driven retries are spaced at least five seconds apart. A successful delivery marks the episode as notified.
+- A likely-genuine or inconclusive episode attempts one staff notification; inconclusive notices are labelled NEEDS REVIEW. If no eligible staff recipient receives it, subsequent signal-driven retries are spaced at least five seconds apart. Discord remains likely-genuine only. A successful delivery marks the episode as notified.
 - Player quit removes the automatic reviewer state. The LRU hard cap remains a second bound.
 - `/apexac checks` includes review counters for quick operation diagnostics.
 
