@@ -60,7 +60,13 @@ public final class ImpulseResponseCheck extends AbstractDetectionCheck {
 
     @Override
     public void onImpulse(Player player, ImpulseRecord impulse) {
-        if (player == null || impulse == null || impulse.source() != source || !eligible(player)) return;
+        if (player == null || impulse == null) return;
+        if (impulse.source() != source) {
+            // A second external-motion event makes the original response ambiguous.
+            pending.remove(player.getUniqueId());
+            return;
+        }
+        if (!eligible(player)) return;
         double horizontal = Math.hypot(impulse.vectorX(), impulse.vectorZ());
         double minimum = source == ImpulseRecord.ImpulseSource.KNOCKBACK ? MIN_KNOCKBACK : MIN_VELOCITY;
         if (!Double.isFinite(horizontal) || horizontal < minimum) return;
@@ -134,6 +140,7 @@ public final class ImpulseResponseCheck extends AbstractDetectionCheck {
     }
 
     @Override public void onQuit(UUID playerId) { pending.remove(playerId); }
+    @Override public void onTeleport(UUID playerId) { pending.remove(playerId); }
     @Override public void clear() { pending.clear(); }
 
     private record PendingImpulse(ImpulseRecord impulse, UUID worldId,
