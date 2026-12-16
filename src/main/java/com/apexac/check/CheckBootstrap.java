@@ -18,6 +18,7 @@ import com.apexac.check.impl.AirJumpCheck;
 import com.apexac.check.impl.SpiderCheck;
 import com.apexac.check.impl.InventoryMoveCheck;
 import com.apexac.check.impl.ImpulseResponseCheck;
+import com.apexac.check.impl.MovementBurstCheck;
 import com.apexac.movement.ImpulseRecord;
 import com.apexac.config.ConfigManager;
 import com.apexac.violation.ViolationPipeline;
@@ -69,6 +70,15 @@ public final class CheckBootstrap {
         manager.register(new AirJumpCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.airjump.enabled", false));
         manager.register(new SpiderCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.spider.enabled", false));
         manager.register(new InventoryMoveCheck(pipeline::accept), movementMaster && movement.getBoolean("checks.inventorymove.enabled", false));
+        manager.register(new MovementBurstCheck("step", "Step Height Outlier",
+                MovementBurstCheck.Mode.STEP, pipeline::accept),
+                movementMaster && movement.getBoolean("checks.step.enabled", false));
+        manager.register(new MovementBurstCheck("highjump", "High Jump Outlier",
+                MovementBurstCheck.Mode.HIGH_JUMP, pipeline::accept),
+                movementMaster && movement.getBoolean("checks.highjump.enabled", false));
+        manager.register(new MovementBurstCheck("longjump", "Long Jump Outlier",
+                MovementBurstCheck.Mode.LONG_JUMP, pipeline::accept),
+                movementMaster && movement.getBoolean("checks.longjump.enabled", false));
         return manager;
     }
 
@@ -103,5 +113,8 @@ public final class CheckBootstrap {
         manager.setConfiguredEnabled("airjump", movementMaster && movement.getBoolean("checks.airjump.enabled", false));
         manager.setConfiguredEnabled("spider", movementMaster && movement.getBoolean("checks.spider.enabled", false));
         manager.setConfiguredEnabled("inventorymove", movementMaster && movement.getBoolean("checks.inventorymove.enabled", false));
+        manager.setConfiguredEnabled("step", movementMaster && movement.getBoolean("checks.step.enabled", false));
+        manager.setConfiguredEnabled("highjump", movementMaster && movement.getBoolean("checks.highjump.enabled", false));
+        manager.setConfiguredEnabled("longjump", movementMaster && movement.getBoolean("checks.longjump.enabled", false));
     }
 }
