@@ -92,6 +92,16 @@ public final class CheckManager {
         }
     }
 
+    public void onTeleport(UUID playerId) {
+        for (DetectionCheck check : checks) {
+            try { check.onTeleport(playerId); }
+            catch (RuntimeException ex) {
+                CheckStats metric = stats.get(check.id());
+                if (metric != null) disableAfterFailure(check, metric, ex);
+            }
+        }
+    }
+
     public void onQuit(UUID playerId) {
         for (DetectionCheck check : checks) {
             try { check.onQuit(playerId); }
