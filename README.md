@@ -10,6 +10,12 @@ APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.
 
 > **Status: expanded review alpha, not production-ready.** All 49 catalogue entries have concrete registered models and can emit bounded review evidence when their requirements are available. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
 
+## Upstream simulation foundation
+
+The source comparison and migration decision are documented in [ANTI_CHEAT_FOUNDATION_COMPARISON.md](docs/ANTI_CHEAT_FOUNDATION_COMPARISON.md). CultAC is the selected candidate for the authoritative movement simulator; Grim remains the reference baseline, and VoidAC is used only as a source for selectively reviewed checks. Do not install CultAC, Grim, and VoidAC together as overlapping full anti-cheats.
+
+APEX includes an optional, disabled-by-default CultAC observer bridge. Install a compatible CultAC build separately, set its observe-only mode to true, then set `cultac-bridge.enabled: true` in APEX's `integrations.yml` and restart. The bridge copies completed CultAC flags into APEX evidence; it does not cancel events, change packets, apply setbacks, or punish players. It does not load without CultAC. The integration has not yet passed a live Paper acceptance test.
+
 ## Requirements
 
 - Minecraft Java Edition 1.21.11.

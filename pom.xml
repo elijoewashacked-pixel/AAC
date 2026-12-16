@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>APEX AC</name>
-    <description>Review-first Minecraft Paper 1.21.11 anti-cheat alpha.</description>
+    <description>Review-first Minecraft Paper 1.21.11 anti-cheat with bounded telemetry and evidence.</description>
     <licenses>
         <license>
             <name>GNU General Public License v3.0 only</name>
@@ -33,6 +33,18 @@
         <repository>
             <id>codemc-releases</id>
             <url>https://repo.codemc.io/repository/maven-releases/</url>
+        </repository>
+        <repository>
+            <id>grimac-public-releases</id>
+            <url>https://maven.grim.ac/public/releases</url>
+        </repository>
+        <repository>
+            <id>grimac-public-snapshots</id>
+            <url>https://maven.grim.ac/public/snapshots</url>
+        </repository>
+        <repository>
+            <id>grimac-legacy-snapshots</id>
+            <url>https://repo.grim.ac/snapshots</url>
         </repository>
     </repositories>
 
@@ -58,6 +70,20 @@
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
             <version>1.21.11-R0.1-SNAPSHOT</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Compile against CultAC's public Grim-compatible API; CultAC supplies these at runtime. -->
+        <dependency>
+            <groupId>ac.grim.grimac</groupId>
+            <artifactId>GrimAPI</artifactId>
+            <version>1.6.0.9</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>ac.grim.grimac</groupId>
+            <artifactId>grim-bukkit-internal</artifactId>
+            <version>1.6.0.9</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>

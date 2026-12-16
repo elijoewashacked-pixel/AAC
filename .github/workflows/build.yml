@@ -3,9 +3,9 @@ name: APEX AC Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/conservative-movement-setbacks, foundation/cultac-observer-bridge]
   pull_request:
-    branches: [main]
+    branches: [main, feature/conservative-movement-setbacks]
   workflow_dispatch:
 
 permissions:

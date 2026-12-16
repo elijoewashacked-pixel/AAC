@@ -9,3 +9,9 @@ discord:
 # PacketEvents is bundled into APEX AC. Set false only to disable packet telemetry.
 packetevents:
   enabled: true
+
+# Optional CultAC observer bridge. Requires CultAC on the same Paper server.
+# When enabled, APEX copies CultAC FlagEvent evidence only; it never cancels or changes
+# CultAC checks, packet flow, setbacks, or punishments. Restart after changing this value.
+cultac-bridge:
+  enabled: false
