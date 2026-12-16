@@ -83,47 +83,14 @@ public final class CheckManager {
 
     private void disableAfterFailure(DetectionCheck check, CheckStats metric, RuntimeException error) {
         metric.failures.increment();
+        metric.faulted = true;
+        metric.faultReason = describeFailure(error);
         check.setEnabled(false);
         if (metric.failureLogged.compareAndSet(false, true) && logger != null) {
-            logger.log(Level.SEVERE, "Disabled APEX AC check '" + check.id() + "' after an internal error. Check the stack trace before re-enabling it.", error);
+            logger.log(Level.SEVERE, "Disabled APEX AC check '" + check.id()
+                    + "' after an internal error. It will remain disabled until an administrator explicitly re-enables it.", error);
         }
     }
 
-    public List<DetectionCheck> all() { return List.copyOf(checks); }
-
-    public List<RuntimeSnapshot> runtimeSnapshots() {
-        ArrayList<RuntimeSnapshot> result = new ArrayList<>(checks.size());
-        for (DetectionCheck check : checks) {
-            CheckStats metric = stats.get(check.id());
-            if (metric == null) continue;
-            result.add(new RuntimeSnapshot(check.id(), check.isEnabled(), metric.swings.sum(), metric.hits.sum(),
-                    metric.packets.sum(), metric.movements.sum(), metric.successes.sum(), metric.failures.sum(), metric.lastCallMillis));
-        }
-        return List.copyOf(result);
-    }
-
-    public boolean setEnabled(String id, boolean enabled) {
-        for (DetectionCheck check : checks) if (check.id().equalsIgnoreCase(id)) { check.setEnabled(enabled); return true; }
-        return false;
-    }
-
-    public void clear() {
-        for (DetectionCheck check : checks) check.clear();
-        checks.clear();
-        stats.clear();
-    }
-
-    public record RuntimeSnapshot(String checkId, boolean enabled, long swingEvents, long hitEvents,
-                                  long packetEvents, long movementEvents, long successfulCalls, long failures, long lastCallMillis) { }
-
-    private static final class CheckStats {
-        private final LongAdder swings = new LongAdder();
-        private final LongAdder hits = new LongAdder();
-        private final LongAdder packets = new LongAdder();
-        private final LongAdder movements = new LongAdder();
-        private final LongAdder successes = new LongAdder();
-        private final LongAdder failures = new LongAdder();
-        private final AtomicBoolean failureLogged = new AtomicBoolean();
-        private volatile long lastCallMillis;
-    }
-}
+    /** Applies persisted configuration without clearing a runtime fault latch. */
+    public boolean setConfiguredEnabled(String id, boolean enabled) {
