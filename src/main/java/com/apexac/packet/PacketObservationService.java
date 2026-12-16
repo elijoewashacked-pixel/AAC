@@ -73,5 +73,10 @@ public final class PacketObservationService {
         trackers.clear();
     }
 
+    public MovementInputState getLatestInput(UUID playerId) {
+        PlayerPacketTracker tracker = get(playerId);
+        return tracker == null ? MovementInputState.UNKNOWN : tracker.getLatestInput();
+    }
+
     public int trackedPlayerCount() { return trackers.size(); }
 }
