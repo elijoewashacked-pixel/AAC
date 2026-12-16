@@ -14,6 +14,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.util.Vector;
 import com.apexac.check.CheckManager;
+import com.apexac.check.impl.ImpulseResponseCheck;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Objects;
@@ -82,12 +83,14 @@ public final class MovementTrackerListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerVelocity(PlayerVelocityEvent event) {
         Vector velocity = event.getVelocity();
-        trackingService.recordImpulse(
-                event.getPlayer().getUniqueId(),
+        Player player = event.getPlayer();
+        ImpulseRecord impulse = trackingService.recordImpulse(
+                player.getUniqueId(),
                 ImpulseRecord.ImpulseSource.VELOCITY_EVENT,
                 Bukkit.getCurrentTick(),
                 velocity.getX(), velocity.getY(), velocity.getZ()
         );
+        dispatchImpulseReview(player, impulse);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -99,14 +102,24 @@ public final class MovementTrackerListener implements Listener {
             case UNKNOWN -> ImpulseRecord.ImpulseSource.UNKNOWN;
             default -> ImpulseRecord.ImpulseSource.KNOCKBACK;
         };
-        trackingService.recordImpulse(
+        ImpulseRecord impulse = trackingService.recordImpulse(
                 player.getUniqueId(), source, Bukkit.getCurrentTick(),
                 knockback.getX(), knockback.getY(), knockback.getZ()
         );
+        dispatchImpulseReview(player, impulse);
+    }
+
+    private void dispatchImpulseReview(Player player, ImpulseRecord impulse) {
+        if (impulse == null) return;
+        checkManager.onImpulse(player, impulse);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (player.isOnline()) checkManager.onImpulseWindowComplete(player, impulse);
+        }, ImpulseResponseCheck.REVIEW_DELAY_TICKS);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerQuit(PlayerQuitEvent event) {
         trackingService.remove(event.getPlayer().getUniqueId());
+        checkManager.onQuit(event.getPlayer().getUniqueId());
     }
 }
