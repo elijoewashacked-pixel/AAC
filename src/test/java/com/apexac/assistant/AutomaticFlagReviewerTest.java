@@ -25,7 +25,7 @@ class AutomaticFlagReviewerTest {
         var next = gate.evaluate(PLAYER,
                 () -> List.of(signal(PLAYER, "reach", "COMBAT", 11, 0.78, 50, 20.0, NOW_MS + 500L)),
                 NOW_MS + 500L, 1_000L + 500_000_000L);
-        assertTrue(next.shouldAttemptStaffBroadcast());
+        assertFalse(next.shouldAttemptStaffBroadcast());
         var afterCooldown = gate.evaluate(PLAYER,
                 () -> List.of(signal(PLAYER, "reach", "COMBAT", 12, 0.78, 50, 20.0, NOW_MS + 6_000L)),
                 NOW_MS + 6_000L, 1_000L + 6_000_000_000L);
@@ -44,6 +44,9 @@ class AutomaticFlagReviewerTest {
                 1_000L + AutomaticFlagReviewer.MIN_REVIEW_INTERVAL_NANOS + 1L);
         assertEquals(FlagReviewEngine.Verdict.LIKELY_GENUINE, next.review().verdict());
         assertFalse(next.shouldAttemptStaffBroadcast());
+        var afterCooldown = gate.evaluate(PLAYER, () -> signals, NOW_MS + 6_000L,
+                1_000L + 6_000_000_000L);
+        assertTrue(afterCooldown.shouldAttemptStaffBroadcast());
     }
 
     @Test
