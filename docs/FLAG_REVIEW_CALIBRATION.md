@@ -1,4 +1,4 @@
-# APEX AC — Flag Reviewer Calibration Notes (0.5.9-alpha)
+# APEX AC — Flag Reviewer Calibration Notes (1.0.0-beta)
 
 ## What this is
 
@@ -37,4 +37,4 @@ The local microbenchmark is a microbenchmark of the pure review method only. It 
 
 To train a future statistical/ML reviewer, collect consented and labelled test sessions from the target server version, including ordinary legitimate play across latency, jitter, TPS, terrain, potions, attributes, items and movement states, plus controlled known test-client behaviors. Split sessions by player/session into training, calibration and held-out evaluation sets. Do not split adjacent events from the same session across those sets; that would leak near-duplicate behavior and inflate scores. Report false-positive and false-negative rates per check and environment before tuning thresholds.
 
-Until that corpus exists, keep the deterministic reviewer as a conservative notification gate only. It is not proof of cheating, and its verdict must not trigger punishment.
+Until that corpus exists, keep the deterministic reviewer as a conservative notification gate only. Staff may receive one clearly-labelled notice for inconclusive evidence; Discord remains restricted to likely-genuine results. It is not proof of cheating, and its verdict must not trigger punishment.

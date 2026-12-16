@@ -14,6 +14,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import net.kyori.adventure.text.Component;
@@ -55,8 +56,8 @@ public final class CustomizeMenu implements Listener {
         inventory.setItem(2, filterItem(Filter.MOVEMENT, filter));
         inventory.setItem(3, filterItem(Filter.PACKET, filter));
         inventory.setItem(4, item(Material.NETHER_STAR, ChatColor.LIGHT_PURPLE + "APEX check browser",
-                List.of(ChatColor.GRAY + "Green = configured on", ChatColor.GRAY + "Red = configured off",
-                        ChatColor.GRAY + "Barrier = not implemented", ChatColor.YELLOW + "Only registered checks can run.")));
+                List.of(ChatColor.GREEN + "Green name = configured on", ChatColor.RED + "Red name = configured off",
+                        ChatColor.DARK_GRAY + "Dim name = planned / unavailable", ChatColor.YELLOW + "Icons identify each check type.")));
         inventory.setItem(5, filterItem(Filter.VEHICLES, filter));
         inventory.setItem(7, item(Material.NAME_TAG, ChatColor.AQUA + "Search: " + (safeQuery.isEmpty() ? "(none)" : safeQuery),
                 List.of(ChatColor.GRAY + "Run /apexac customize <word>", ChatColor.GRAY + "Searches check names and IDs.")));
@@ -192,8 +193,10 @@ public final class CustomizeMenu implements Listener {
     }
 
     private ItemStack createCheckItem(CheckEntry entry) {
-        if (!entry.implemented) return item(Material.BARRIER, ChatColor.DARK_GRAY + entry.displayName,
-                List.of(ChatColor.RED + "NOT IMPLEMENTED", ChatColor.GRAY + "Planned only; it has no detector."));
+        Material icon = iconFor(entry.id);
+        if (!entry.implemented) return item(icon, ChatColor.DARK_GRAY + entry.displayName,
+                List.of(ChatColor.RED + "NOT IMPLEMENTED", ChatColor.GRAY + "Planned only; no detector is registered.",
+                        ChatColor.GRAY + "This icon identifies the planned check."));
         boolean configured = plugin.isCheckConfigured(entry.id);
         DetectionCheck check = plugin.checks().all().stream().filter(candidate -> candidate.id().equalsIgnoreCase(entry.id)).findFirst().orElse(null);
         boolean running = check != null && check.isEnabled();
@@ -203,8 +206,68 @@ public final class CustomizeMenu implements Listener {
         lore.add(ChatColor.GRAY + "Actually running: " + (running ? ChatColor.GREEN + "YES" : ChatColor.RED + "NO"));
         if (isPacketDependent(entry.id) && !plugin.isPacketIntegrationAvailable()) lore.add(ChatColor.RED + "Needs PacketEvents (not connected)");
         lore.add(ChatColor.YELLOW + "Click to toggle");
-        return item(configured ? Material.LIME_DYE : Material.RED_DYE,
-                (configured ? ChatColor.GREEN : ChatColor.RED) + entry.displayName, lore);
+        return item(icon, (configured ? ChatColor.GREEN : ChatColor.RED) + entry.displayName, lore);
+    }
+
+    /** A distinct, in-game item icon for every check ID currently shown by the browser. */
+    private static Material iconFor(String id) {
+        return switch (id.toLowerCase(Locale.ROOT)) {
+            // Combat
+            case "reach" -> Material.TRIDENT;
+            case "autoclicker" -> Material.STONE_BUTTON;
+            case "killaura" -> Material.MACE;
+            case "multiaura" -> Material.CROSSBOW;
+            case "aimassist" -> Material.SPYGLASS;
+            case "aimbot" -> Material.TARGET;
+            case "triggerbot" -> Material.TRIPWIRE_HOOK;
+            case "hitbox" -> Material.GLASS_PANE;
+            case "criticals" -> Material.GOLDEN_AXE;
+            case "noswing" -> Material.IRON_SWORD;
+            case "autoblock" -> Material.SHIELD;
+            case "velocity" -> Material.SLIME_BALL;
+            case "antiknockback" -> Material.ANVIL;
+            case "backtrack" -> Material.ENDER_PEARL;
+            case "fakelag" -> Material.REDSTONE_BLOCK;
+            case "pingspoof" -> Material.CLOCK;
+            case "fastattack" -> Material.NETHERITE_SWORD;
+            case "nocooldown" -> Material.DIAMOND_SWORD;
+            case "wallhit" -> Material.IRON_BARS;
+            case "invalidinteract" -> Material.OAK_DOOR;
+            case "projectileaim" -> Material.ARROW;
+            case "autototem" -> Material.TOTEM_OF_UNDYING;
+            case "autopotion" -> Material.POTION;
+
+            // Movement and packet
+            case "packet-sanity" -> Material.REDSTONE;
+            case "fly" -> Material.FEATHER;
+            case "speed" -> Material.SUGAR;
+            case "timer" -> Material.REPEATER;
+            case "jesus" -> Material.WATER_BUCKET;
+            case "spider" -> Material.SPIDER_EYE;
+            case "step" -> Material.IRON_BOOTS;
+            case "highjump" -> Material.RABBIT_FOOT;
+            case "longjump" -> Material.FIREWORK_ROCKET;
+            case "bunnyhop" -> Material.SLIME_BLOCK;
+            case "strafe" -> Material.COMPASS;
+            case "nofall" -> Material.HAY_BLOCK;
+            case "phase" -> Material.CHORUS_FRUIT;
+            case "noclip" -> Material.GLASS;
+            case "airjump" -> Material.DRAGON_BREATH;
+            case "noslow" -> Material.HONEY_BOTTLE;
+            case "inventorymove" -> Material.CHEST;
+            case "elytrafly" -> Material.ELYTRA;
+            case "waterwalk" -> Material.LILY_PAD;
+            case "blink" -> Material.ENDER_EYE;
+            case "invalidmovement" -> Material.BARRIER;
+            case "positionspoof" -> Material.MAP;
+            case "rotationspoof" -> Material.AMETHYST_SHARD;
+
+            // Vehicles
+            case "boatfly" -> Material.OAK_BOAT;
+            case "vehiclefly" -> Material.MINECART;
+            case "entityfly" -> Material.SADDLE;
+            default -> Material.PAPER;
+        };
     }
 
     private List<CheckEntry> getEntries(String query, Filter filter, Sort sort) {
@@ -248,7 +311,15 @@ public final class CustomizeMenu implements Listener {
     }
 
     private int implementedCount(List<CheckEntry> entries) { return (int) entries.stream().filter(CheckEntry::implemented).count(); }
-    private static boolean isPacketDependent(String id) { return id.equalsIgnoreCase("autoclicker") || id.equalsIgnoreCase("packet-sanity") || id.equalsIgnoreCase("timer"); }
+    private static boolean isPacketDependent(String id) {
+        return switch (id.toLowerCase(Locale.ROOT)) {
+            case "autoclicker", "packet-sanity", "timer", "invalidinteract", "blink",
+                    "killaura", "aimassist", "aimbot", "triggerbot", "hitbox", "backtrack", "fakelag",
+                    "pingspoof", "criticals", "invalidmovement", "positionspoof", "rotationspoof",
+                    "strafe" -> true;
+            default -> false;
+        };
+    }
     private static String prettify(String id) {
         String[] parts = id.replace('-', ' ').replace('_', ' ').split("\\s+");
         StringBuilder result = new StringBuilder();
@@ -257,7 +328,7 @@ public final class CustomizeMenu implements Listener {
     }
     private static ItemStack item(Material material, String name, List<String> lore) {
         ItemStack stack = new ItemStack(material); ItemMeta meta = stack.getItemMeta();
-        if (meta != null) { meta.setDisplayName(name); if (!lore.isEmpty()) meta.setLore(lore); stack.setItemMeta(meta); }
+        if (meta != null) { meta.setDisplayName(name); meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES); if (!lore.isEmpty()) meta.setLore(lore); stack.setItemMeta(meta); }
         return stack;
     }
     private static String prefix() { return ChatColor.DARK_PURPLE + "[APEX] "; }

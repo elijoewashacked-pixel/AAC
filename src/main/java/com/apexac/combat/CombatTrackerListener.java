@@ -10,11 +10,15 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.entity.EntityResurrectEvent;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -41,16 +45,19 @@ public final class CombatTrackerListener implements Listener {
                 player.getInventory().getItemInMainHand().getType().name(), -1.0, false);
         tracking.record(player.getUniqueId(), action);
         checkManager.onSwing(player, action);
+        checkManager.onCombatAction(player, action);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityInteract(PlayerInteractEntityEvent event) {
         Player player = event.getPlayer();
         Entity target = event.getRightClicked();
-        tracking.record(player.getUniqueId(), new CombatAction(
+        CombatAction action = new CombatAction(
                 CombatActionType.ENTITY_INTERACT, Bukkit.getCurrentTick(), System.nanoTime(), target.getUniqueId(),
                 target.getEntityId(), player.getInventory().getItemInMainHand().getType().name(),
-                distanceToBox(player.getEyeLocation(), target), false));
+                distanceToBox(player.getEyeLocation(), target), false);
+        tracking.record(player.getUniqueId(), action);
+        checkManager.onCombatAction(player, action);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -65,22 +72,27 @@ public final class CombatTrackerListener implements Listener {
                 distanceToBox(attacker.getEyeLocation(), target), projectile);
         tracking.record(attacker.getUniqueId(), action);
         checkManager.onConfirmedHit(attacker, target, action);
+        checkManager.onCombatAction(attacker, action);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onProjectileLaunch(ProjectileLaunchEvent event) {
         if (!(event.getEntity().getShooter() instanceof Player player)) return;
-        tracking.record(player.getUniqueId(), new CombatAction(
+        CombatAction action = new CombatAction(
                 CombatActionType.PROJECTILE_LAUNCH, Bukkit.getCurrentTick(), System.nanoTime(), null, -1,
-                player.getInventory().getItemInMainHand().getType().name(), -1.0, true));
+                player.getInventory().getItemInMainHand().getType().name(), -1.0, true);
+        tracking.record(player.getUniqueId(), action);
+        checkManager.onCombatAction(player, action);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onConsume(PlayerItemConsumeEvent event) {
         Player player = event.getPlayer();
-        tracking.record(player.getUniqueId(), new CombatAction(
+        CombatAction action = new CombatAction(
                 CombatActionType.ITEM_CONSUME, Bukkit.getCurrentTick(), System.nanoTime(), null, -1,
-                event.getItem().getType().name(), -1.0, false));
+                event.getItem().getType().name(), -1.0, false);
+        tracking.record(player.getUniqueId(), action);
+        checkManager.onCombatAction(player, action);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -88,9 +100,60 @@ public final class CombatTrackerListener implements Listener {
         Player player = event.getPlayer();
         // Bukkit returns null for an empty slot.
         org.bukkit.inventory.ItemStack item = player.getInventory().getItem(event.getNewSlot());
-        tracking.record(player.getUniqueId(), new CombatAction(
+        CombatAction action = new CombatAction(
                 CombatActionType.HOTBAR_CHANGE, Bukkit.getCurrentTick(), System.nanoTime(), null, -1,
-                item == null ? "AIR" : item.getType().name(), -1.0, false));
+                item == null ? "AIR" : item.getType().name(), -1.0, false);
+        tracking.record(player.getUniqueId(), action);
+        checkManager.onCombatAction(player, action);
+    }
+
+
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPotionUse(PlayerInteractEvent event) {
+        if (event.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_AIR
+                && event.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
+        Player player = event.getPlayer();
+        org.bukkit.inventory.ItemStack item = event.getItem();
+        if (item == null || item.getType() == org.bukkit.Material.AIR
+                || !item.getType().name().contains("POTION")) return;
+        CombatAction action = new CombatAction(
+                CombatActionType.ITEM_USE, Bukkit.getCurrentTick(), System.nanoTime(), null, -1,
+                item.getType().name(), -1.0, false);
+        tracking.record(player.getUniqueId(), action);
+        checkManager.onCombatAction(player, action);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onProjectileImpact(ProjectileHitEvent event) {
+        if (!(event.getEntity().getShooter() instanceof Player player)) return;
+        Entity target = event.getHitEntity();
+        CombatAction action = new CombatAction(
+                CombatActionType.PROJECTILE_IMPACT, Bukkit.getCurrentTick(), System.nanoTime(),
+                target == null ? null : target.getUniqueId(), target == null ? -1 : target.getEntityId(),
+                event.getEntity().getType().name(), -1.0, true);
+        tracking.record(player.getUniqueId(), action);
+        checkManager.onCombatAction(player, action);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHandSwap(PlayerSwapHandItemsEvent event) {
+        Player player = event.getPlayer();
+        CombatAction action = new CombatAction(
+                CombatActionType.HAND_SWAP, Bukkit.getCurrentTick(), System.nanoTime(), null, -1,
+                event.getOffHandItem() == null ? "AIR" : event.getOffHandItem().getType().name(), -1.0, false);
+        tracking.record(player.getUniqueId(), action);
+        checkManager.onCombatAction(player, action);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTotemPop(EntityResurrectEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        CombatAction action = new CombatAction(
+                CombatActionType.TOTEM_POP, Bukkit.getCurrentTick(), System.nanoTime(), null, -1,
+                "TOTEM_OF_UNDYING", -1.0, false);
+        tracking.record(player.getUniqueId(), action);
+        checkManager.onCombatAction(player, action);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

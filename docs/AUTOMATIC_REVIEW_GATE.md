@@ -1,11 +1,11 @@
-# APEX AC 0.5.9 — Automatic pre-broadcast review
+# APEX AC 1.0.0-beta — Automatic pre-broadcast review
 
 ## Signal path
 
 1. A check emits a `CheckSignal`.
 2. `ViolationPipeline` captures coarse ping/TPS context and records the signal in the bounded violation/evidence stores.
 3. `AutomaticFlagReviewer` evaluates the player's recent evidence using `FlagReviewEngine`.
-4. `AlertService` may write a console `AUTO_REVIEW` line for every rate-limited observation. Staff and Discord delivery are allowed only when the automatic review verdict is `LIKELY_GENUINE`.
+4. `AlertService` may write a console `AUTO_REVIEW` line for every rate-limited observation. Staff receive one rate-limited notice for `LIKELY_GENUINE` or `INCONCLUSIVE`; an inconclusive notice is labelled NEEDS REVIEW. Discord delivery remains limited to `LIKELY_GENUINE`.
 5. A successfully delivered staff message marks that evidence episode as notified. Later signals do not repeatedly broadcast the same episode.
 
 ## CPU and memory controls
@@ -21,15 +21,15 @@
 
 ## Broadcast policy
 
-- `LIKELY_GENUINE`: eligible for one staff/Discord alert for the current evidence episode. The message says “reviewed flag” and includes evidence support, not a guilt verdict.
+- `LIKELY_GENUINE`: eligible for one staff notice and one Discord alert for the current evidence episode. The staff message is labelled CORROBORATED REVIEW and is not a guilt verdict.
 - `LIKELY_FALSE_POSITIVE`: withheld from staff/Discord, retained in evidence, and visible as `AUTO_REVIEW status=HELD` in the console.
-- `INCONCLUSIVE`: withheld from staff/Discord, retained in evidence, and visible as `AUTO_REVIEW status=HELD` in the console.
+- `INCONCLUSIVE`: eligible for one staff-only NEEDS REVIEW notice per evidence episode; withheld from Discord and retained in evidence.
 - Console diagnostics remain subject to the configured per-player console rate limit.
 - `/apexac alerts test` is only a delivery test and intentionally bypasses detection review.
 
 ## Calibration / training honesty
 
-`FlagReviewEngine` is not a trained machine-learning model. The 0.5.9 tests are deterministic synthetic calibration fixtures with expected labels (corroborated, lag-confounded, isolated/inconclusive). This verifies that the implemented rules respond to known test patterns; it does **not** estimate real-world accuracy.
+`FlagReviewEngine` is not a trained machine-learning model. The 1.0.0-beta tests are deterministic synthetic calibration fixtures with expected labels (corroborated, lag-confounded, isolated/inconclusive). This verifies that the implemented rules respond to known test patterns; it does **not** estimate real-world accuracy.
 
 To train or statistically calibrate a future model, APEX needs a consented and labelled dataset from representative sessions: legitimate players across ping/TPS/terrain/effects/versions, and controlled test clients for each specific behavior. Data must be separated into training and held-out evaluation sets. Thresholds must not be tuned and evaluated on the same sessions. Until that exists, this rule-based reviewer should be treated as a conservative staff-alert gate, never an automatic punishment authority.
 
@@ -42,7 +42,7 @@ To train or statistically calibrate a future model, APEX needs a consented and l
 - `tracked`: currently cached player review states.
 - `global-limited`: review requests deferred because the 100/second global ceiling was reached.
 
-A high `held` count is expected when signals are isolated; it does not mean no evidence was captured. Check the console `AUTO_REVIEW` reason and use `/apexac ai review <player>` for an on-demand explanation.
+A high `held` count is expected when signals are isolated; it does not mean no evidence was captured. Staff can receive a NEEDS REVIEW notice for an inconclusive episode, but must inspect the evidence. Check the console `AUTO_REVIEW` reason and use `/apexac ai review <player>` for an on-demand explanation.
 
 ## Pre-release calibration set
 
@@ -50,10 +50,10 @@ The offline regression fixtures act as a small labelled sanity corpus, not model
 
 | Fixture pattern | Expected outcome |
 |---|---|
-| One isolated Reach observation | `INCONCLUSIVE`; no staff/Discord send |
+| One isolated Reach observation | `INCONCLUSIVE`; one staff NEEDS REVIEW notice, no Discord send |
 | Multiple checks across combat and movement, repeated with stable captured context | `LIKELY_GENUINE`; one episode notification |
 | A small number of weak observations during high ping and low TPS | `LIKELY_FALSE_POSITIVE`; held |
-| Several checks, but only one behavior category | `INCONCLUSIVE`; independent corroboration missing |
+| Several checks, but only one behavior category | `INCONCLUSIVE`; one staff NEEDS REVIEW notice; independent corroboration missing |
 | Repeated high-confidence malformed-protocol observations on separate ticks with stable context | `LIKELY_GENUINE` |
 | Duplicate same-check observations on the same tick | Deduplicated before scoring |
 | Stale observations outside the rolling two-minute window | Excluded |

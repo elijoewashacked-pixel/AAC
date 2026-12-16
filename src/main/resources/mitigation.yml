@@ -7,6 +7,7 @@ packets:
   cancel-malformed: false
 movement:
   enabled: false
+  collision-correction: false
   setback: false
 combat:
   enabled: false

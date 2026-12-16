@@ -1,4 +1,4 @@
-# No vehicle-specific detection checks are implemented in this alpha.
+# Vehicle review-model master switch. Requires checks.yml modules.vehicles.enabled: true.
 enabled: false
 checks:
   boatfly:

@@ -92,7 +92,9 @@ public final class AutomaticFlagReviewer {
         }
 
         FlagReviewEngine.ReviewResult result = state.lastResult == null ? inconclusive() : state.lastResult;
-        boolean attemptBroadcast = result.verdict() == FlagReviewEngine.Verdict.LIKELY_GENUINE
+        // Staff should see one clearly-labelled review notice even when evidence is
+        // inconclusive. Likely-false-positive episodes remain quiet. Discord stays stricter.
+        boolean attemptBroadcast = result.verdict() != FlagReviewEngine.Verdict.LIKELY_FALSE_POSITIVE
                 && !state.staffBroadcastDelivered
                 && (state.lastBroadcastAttemptNanos == 0L
                     || nowNanos - state.lastBroadcastAttemptNanos >= BROADCAST_RETRY_INTERVAL_NANOS
@@ -113,7 +115,7 @@ public final class AutomaticFlagReviewer {
         return true;
     }
 
-    /** Mark the genuine review as delivered only after at least one staff recipient received it. */
+    /** Mark the staff review notice as delivered only after at least one staff recipient received it. */
     public synchronized void markStaffBroadcastDelivered(UUID playerId) {
         PlayerState state = states.get(playerId);
         if (state != null) state.staffBroadcastDelivered = true;

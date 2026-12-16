@@ -3,6 +3,7 @@ package com.apexac.check;
 import com.apexac.combat.CombatAction;
 import com.apexac.packet.PacketSample;
 import com.apexac.movement.MovementStateSnapshot;
+import com.apexac.movement.ImpulseRecord;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
@@ -44,6 +45,15 @@ public final class CheckManager {
         }
     }
 
+    /** Dispatches server-observed inventory, projectile and totem actions on the primary thread. */
+    public void onCombatAction(Player player, CombatAction action) {
+        for (DetectionCheck check : checks) if (check.isEnabled() && check.handlesCombatAction()) {
+            CheckStats metric = stats.get(check.id());
+            try { check.onCombatAction(player, action); metric.successes.increment(); metric.lastCallMillis = System.currentTimeMillis(); }
+            catch (RuntimeException ex) { disableAfterFailure(check, metric, ex); }
+        }
+    }
+
     public void onConfirmedHit(Player attacker, Entity target, CombatAction action) {
         for (DetectionCheck check : checks) if (check.isEnabled() && check.handlesConfirmedHit()) {
             CheckStats metric = stats.get(check.id());
@@ -68,6 +78,36 @@ public final class CheckManager {
             metric.movements.increment();
             try { check.onMovement(player, previous, current); metric.successes.increment(); metric.lastCallMillis = System.currentTimeMillis(); }
             catch (RuntimeException ex) { disableAfterFailure(check, metric, ex); }
+        }
+    }
+
+    /** Dispatches server-observed velocity/knockback events on the primary thread. */
+    public void onImpulse(Player player, ImpulseRecord impulse) {
+        for (DetectionCheck check : checks) if (check.isEnabled() && check.handlesImpulse()) {
+            CheckStats metric = stats.get(check.id());
+            metric.impulses.increment();
+            try { check.onImpulse(player, impulse); metric.successes.increment(); metric.lastCallMillis = System.currentTimeMillis(); }
+            catch (RuntimeException ex) { disableAfterFailure(check, metric, ex); }
+        }
+    }
+
+    /** Completes the delayed response observation; disabled checks still receive it to clear pending state. */
+    public void onImpulseWindowComplete(Player player, ImpulseRecord impulse) {
+        for (DetectionCheck check : checks) if (check.handlesImpulse()) {
+            CheckStats metric = stats.get(check.id());
+            if (metric == null) continue;
+            try { check.onImpulseWindowComplete(player, impulse); }
+            catch (RuntimeException ex) { disableAfterFailure(check, metric, ex); }
+        }
+    }
+
+    public void onTeleport(UUID playerId) {
+        for (DetectionCheck check : checks) {
+            try { check.onTeleport(playerId); }
+            catch (RuntimeException ex) {
+                CheckStats metric = stats.get(check.id());
+                if (metric != null) disableAfterFailure(check, metric, ex);
+            }
         }
     }
 
@@ -136,7 +176,7 @@ public final class CheckManager {
             CheckStats metric = stats.get(check.id());
             if (metric == null) continue;
             result.add(new RuntimeSnapshot(check.id(), check.isEnabled(), metric.swings.sum(), metric.hits.sum(),
-                    metric.packets.sum(), metric.movements.sum(), metric.successes.sum(), metric.failures.sum(),
+                    metric.packets.sum(), metric.movements.sum(), metric.impulses.sum(), metric.successes.sum(), metric.failures.sum(),
                     metric.lastCallMillis, metric.faulted, metric.faultReason));
         }
         return List.copyOf(result);
@@ -154,7 +194,7 @@ public final class CheckManager {
     }
 
     public record RuntimeSnapshot(String checkId, boolean enabled, long swingEvents, long hitEvents,
-                                  long packetEvents, long movementEvents, long successfulCalls, long failures,
+                                  long packetEvents, long movementEvents, long impulseEvents, long successfulCalls, long failures,
                                   long lastCallMillis, boolean faulted, String faultReason) { }
 
     private static final class CheckStats {
@@ -162,6 +202,7 @@ public final class CheckManager {
         private final LongAdder hits = new LongAdder();
         private final LongAdder packets = new LongAdder();
         private final LongAdder movements = new LongAdder();
+        private final LongAdder impulses = new LongAdder();
         private final LongAdder successes = new LongAdder();
         private final LongAdder failures = new LongAdder();
         private final AtomicBoolean failureLogged = new AtomicBoolean();

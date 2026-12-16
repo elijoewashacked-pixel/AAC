@@ -7,5 +7,9 @@ public enum CombatActionType {
     ENTITY_INTERACT,
     PROJECTILE_LAUNCH,
     ITEM_CONSUME,
-    HOTBAR_CHANGE
+    HOTBAR_CHANGE,
+    HAND_SWAP,
+    TOTEM_POP,
+    PROJECTILE_IMPACT,
+    ITEM_USE
 }

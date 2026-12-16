@@ -76,7 +76,7 @@ public final class WaterWalkCheck extends AbstractDetectionCheck {
         }
     }
 
-    private static boolean eligible(Player player, MovementStateSnapshot previous,
+    static boolean eligible(Player player, MovementStateSnapshot previous,
                                     MovementStateSnapshot current) {
         if (!previous.worldId().equals(current.worldId())
                 || !player.getWorld().getUID().equals(current.worldId())) return false;
@@ -91,7 +91,7 @@ public final class WaterWalkCheck extends AbstractDetectionCheck {
     }
 
     /** Loaded-chunk, two-block lookup; never loads chunks. */
-    private static boolean isOnWaterSurface(World world, MovementStateSnapshot sample) {
+    static boolean isOnWaterSurface(World world, MovementStateSnapshot sample) {
         int x = (int) Math.floor(sample.x());
         int z = (int) Math.floor(sample.z());
         if (!world.isChunkLoaded(x >> 4, z >> 4)) return false;

@@ -73,14 +73,17 @@ public final class AlertMessageFormatter {
     }
 
 
-    /** Staff alert emitted only after the automatic evidence reviewer approves the episode. */
+    /** Staff notice emitted only after the automatic evidence reviewer classifies the episode as not likely false-positive. */
     public static String staffReviewed(String playerName, CheckSignal signal,
                                        com.apexac.assistant.FlagReviewEngine.ReviewResult review) {
         String reason = firstReason(review);
-        return "§5[APEX] §aReviewed flag for §f" + safe(playerName) + "§7: possible §e"
+        boolean approved = review.verdict()
+                == com.apexac.assistant.FlagReviewEngine.Verdict.LIKELY_GENUINE;
+        String state = approved ? "§aCORROBORATED REVIEW" : "§eNEEDS REVIEW";
+        return "§5[APEX] " + state + " §ffor " + safe(playerName) + "§7: possible §e"
                 + title(signal) + "§7. Evidence support " + review.evidenceSupport() + "/100 from "
                 + review.signalCount() + " observations across " + review.distinctChecks()
-                + " checks. " + reason + " §8This is not proof; staff should inspect the evidence.";
+                + " checks. " + reason + " §8Not proof; inspect evidence before action.";
     }
 
     public static String discordReviewed(String playerName, CheckSignal signal,

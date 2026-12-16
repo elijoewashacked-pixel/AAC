@@ -1,15 +1,15 @@
-# APEX AC — Project Status (0.5.9-alpha)
+# APEX AC — Project Status (1.0.0-beta)
 
-**Status:** Expanded review alpha; not production-certified. The source POM configures PacketEvents 2.15.1 as a compile dependency with Shade relocation; lifecycle setup is implemented. `mvn clean verify` passed in GitHub Actions run #27 (commit `a4d53a1`, 2026-12-16); the shaded JAR has not been inspected or run on a server. Seventeen concrete checks are registered, including preliminary movement and combat review heuristics. No general movement simulator, broad combat model, vehicle simulator, or zero-false-positive guarantee exists. Live Paper 1.21.11 validation remains required.
+**Status:** 1.0.0-beta review build with 49 registered models; not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #75 (`fd62176`) and the shaded JAR was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
-**Release state:** source-only alpha. It is not production-ready; a live Paper acceptance test has not been run.
+**Release state:** source beta candidate. It is not production-ready; a live Paper acceptance test has not been run.
 
 ## Actual implementation
 
 ### Detection
 
-Seventeen concrete checks are registered: `reach`, `autoclicker`, `noswing`, `multiaura`, `wallhit`, `fastattack`, `packet-sanity`, `timer`, `speed`, `fly`, `nofall`, `noslow`, `waterwalk`, `phase`, `airjump`, `spider`, and `inventorymove`. They are opt-in and disabled by default. Other YAML entries are planning placeholders and are not detectors. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
+All 49 catalogue IDs across combat, movement, and vehicle sections have registered review-model implementations. They are opt-in and disabled by default. Some client-intent models provide only weak telemetry correlations and cannot establish which client-side feature caused an observation. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
 
 Each check declares the event types it actually consumes. The dispatcher invokes only those handlers, so the per-check event counters no longer count irrelevant no-op callbacks. Check exceptions are isolated: the failing check is disabled and its error is logged once.
 
@@ -19,18 +19,20 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 - Console, staff, and Discord delivery use independent switches/limits. A staff cooldown must not suppress Discord or console delivery.
 - Detailed console mode (`detailed-messages: true`) adds structured fields; simple mode remains the default.
 - `/apexac ai <question>` is a deterministic local evidence assistant, not a remote generative model. It can explain recent observations, recorded details, player evidence, active checks, and mitigation state. It does not upload player data.
-- Every accepted signal is now passed through the automatic flag reviewer before staff/Discord delivery. Only `LIKELY_GENUINE` episodes can broadcast; console shows held/approved review decisions. Review recomputation is limited to 2.5 Hz per player and 100 Hz globally, short event bursts receive one deferred review, and state is capped at 1,024 players.
+- `/apexac ai review <player>` now has an implemented player-specific review path. It summarizes recent evidence, independent check/category support and reasons, then forecasts near-term signal activity from two rolling 30-second windows. The forecast is a signal-volume trend, not a cheating probability or intent classifier.
+- Every accepted signal is now passed through the automatic flag reviewer before staff/Discord delivery. Staff receive one per-episode notice for `LIKELY_GENUINE` or `INCONCLUSIVE` results; inconclusive messages are labelled NEEDS REVIEW. Discord remains limited to `LIKELY_GENUINE`; console shows held/approved review decisions. Review recomputation is limited to 2.5 Hz per player and 100 Hz globally, short event bursts receive one deferred review, and state is capped at 1,024 players.
 - `/apexac checks` reports running state, relevant event dispatches, accepted signals, and handler failures.
 
 ### GUI
 
-`/apexac customize [search]` provides search, category filters, pagination, and Name A-Z / Actually-enabled-first / Category sorting. Actually-enabled-first uses live check state. Only registered checks can be toggled; unimplemented entries are read-only barriers. The GUI also provides module switches.
+`/apexac customize [search]` provides search, category filters, pagination, and Name A-Z / Actually-enabled-first / Category sorting. Actually-enabled-first uses live check state. All 49 registered review models can be toggled; any unsupported catalogue entry remains read-only. The GUI also provides module switches.
 
 ### Mitigation
 
 - Optional PacketEvents receive-time validation can cancel movement packets containing non-finite or clearly out-of-range position/rotation values. It is disabled by default and requires a running PacketEvents bridge.
-- Commands: `/apexac mitigation status` and `/apexac mitigation packet-validation on|off`.
-- General movement setbacks, collision correction, velocity correction, and broad combat interaction cancellation are not implemented. No validated 1.21.11 movement simulator is included; this is not Grim-equivalent enforcement.
+- Optional block-collision correction can revert a short move only when the translated server hitbox newly overlaps an already-loaded block collision shape. It skips teleports, recent external impulses, flight/vehicle/glide/swim/climb/riptide/liquid contexts, exempt players and unknown/unloaded chunks. The guard is separately disabled by default.
+- Commands: `/apexac mitigation status`, `/apexac mitigation packet-validation on|off`, and `/apexac mitigation collision-correction on|off`.
+- General movement setbacks, full velocity correction and broad combat interaction cancellation are not implemented. No validated 1.21.11 movement simulator is included; this is not Grim-equivalent enforcement. The collision guard requires live testing before operational use.
 - Punishments remain disabled by default and have no default commands.
 
 ## 0.5.7-alpha correctness improvements
@@ -51,17 +53,17 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 - The local assistant includes sanitized, bounded recorded details in its observation summary.
 - Console, staff, and Discord alert limits are independent, preventing one channel's cooldown from suppressing another.
 
-## 0.5.9-alpha automatic-review gate
+## 1.0.0-beta automatic-review gate
 
 - Staff/Discord alert delivery is gated by the automatic reviewer inside `ViolationPipeline`; the previous raw `AlertService.publish` entry point cannot bypass the gate.
-- Inconclusive and likely-false-positive signals remain stored, with a console `AUTO_REVIEW` line explaining the hold.
-- A likely-genuine episode attempts one staff notification; if no eligible staff recipient receives it, subsequent signal-driven retries are spaced at least five seconds apart. A successful delivery marks the episode as notified.
+- Likely-false-positive signals remain stored with a console `AUTO_REVIEW` hold; inconclusive signals remain stored and produce one staff-only NEEDS REVIEW notice.
+- A likely-genuine or inconclusive episode attempts one staff notification; inconclusive notices are labelled NEEDS REVIEW. If no eligible staff recipient receives it, subsequent signal-driven retries are spaced at least five seconds apart. Discord remains likely-genuine only. A successful delivery marks the episode as notified.
 - Player quit removes the automatic reviewer state. The LRU hard cap remains a second bound.
 - `/apexac checks` includes review counters for quick operation diagnostics.
 
 ## Patch-local validation actually performed
 
-- Verified the 17 registry entries against the concrete check classes and config keys for the current local detection-expansion working tree.
+- Verified the 24 registry entries against the concrete check classes and config keys for the current local detection-expansion working tree.
 - Added deterministic JUnit regression tests for movement-rule predicates (fall reset, normal landing disarm, distinct observed ticks, water-surface sample bounds, and item-use speed thresholds). The JUnit suite was not executable in this environment because Maven and resolved test dependencies are unavailable.
 - OpenJDK 21 pure-Java checks are run against the dependency-free movement-rule helper; results are recorded in the accompanying patch report.
 - Parsed `pom.xml` as XML and parsed all bundled YAML resources; duplicate keys and plugin/POM version mismatches are checked before packaging.
@@ -69,7 +71,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 ## Not verified
 
 - Live Paper startup, packet callbacks/cancellation, GUI clicks/drags, command permissions, reload/shutdown, SQLite, or Discord webhook delivery.
-- Movement physics, collision correction, combat correction, MSPT/heap profiling, or legitimate-player false-positive trials.
+- Live behavior of the new block-collision correction, movement physics, combat correction, MSPT/heap profiling, and legitimate-player false-positive trials.
 
 ## Phase status
 
@@ -77,12 +79,12 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 |---|---|
 | 1 — Foundation | Source present; build and Paper runtime acceptance pending. |
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
-| 3 — Detection | Partial: seventeen concrete review checks; the broader catalogue remains deferred. |
-| 4 — Administration/mitigation | Alerts, GUI, local evidence assistant, and narrow malformed-packet guard present; general setbacks not implemented. |
-| 5 — Verification/release | CI Maven build passes as of `a4d53a1`; live integration, false-positive and performance gates remain open. |
+| 3 — Detection | All 49 catalogue IDs have registered review models; direct client-intent observability and complete version-specific physics remain limited and require live validation. |
+| 4 — Administration/mitigation | Alerts, GUI, local evidence review/forecast, malformed-packet guard and opt-in narrow block-collision correction present; general physics setbacks remain unimplemented. |
+| 5 — Verification/release | CI Maven build passes in run #75 (`fd62176`); live integration, false-positive and performance gates remain open. |
 
 Do not call this production-ready or false-positive-proof. Do not use a single signal as a ban decision.
 
 ## Detection expansion note
 
-The current working tree adds three concrete review-only movement checks: `airjump`, `spider`, and `inventorymove`. They are wired through `CheckBootstrap`, disabled by default in `movement.yml`, and have plain-language alert descriptions plus deterministic predicate tests. They remain preliminary and require live Paper 1.21.11 validation.
+The current working tree adds five concrete review-only movement checks: `airjump`, `spider`, `inventorymove`, `jesus`, and `noclip`. They are wired through `CheckBootstrap`, disabled by default in `movement.yml`, and have plain-language alert descriptions plus deterministic predicate tests. They remain preliminary and require live Paper 1.21.11 validation.

@@ -29,6 +29,15 @@ public final class ApexAssistant {
         String raw = question == null ? "" : question.trim();
         String q = raw.toLowerCase(Locale.ROOT);
         if (raw.isBlank() || q.equals("help")) { help(sender); return; }
+        if (q.startsWith("review ")) {
+            String requestedName = raw.substring("review ".length()).trim();
+            if (requestedName.isBlank()) {
+                sender.sendMessage(prefix() + "Usage: /apexac ai review <player>");
+            } else {
+                reviewPlayer(sender, requestedName);
+            }
+            return;
+        }
 
         if (containsAny(q, "enabled", "running", "active checks", "check status", "which checks",
                 "what can you detect", "what do you detect", "what cheats")) {
@@ -58,9 +67,71 @@ public final class ApexAssistant {
 
         sender.sendMessage(prefix() + "I can explain what APEX recorded and which checks are running.");
         sender.sendMessage(ChatColor.YELLOW + "/apexac ai what did you observe?");
+        sender.sendMessage(ChatColor.YELLOW + "/apexac ai review PlayerName");
         sender.sendMessage(ChatColor.YELLOW + "/apexac ai why was PlayerName flagged?");
         sender.sendMessage(ChatColor.YELLOW + "/apexac ai which checks are active?");
         sender.sendMessage(ChatColor.YELLOW + "/apexac ai explain reach");
+    }
+
+    private void reviewPlayer(CommandSender sender, String requestedName) {
+        PlayerReference reference = findPlayerByName(requestedName);
+        if (reference == null) {
+            sender.sendMessage(prefix() + "I could not resolve '" + requestedName
+                    + "' to an online player or a name in APEX's recent evidence.");
+            sender.sendMessage(ChatColor.GRAY + "The player must be online or have recent observations in the bounded evidence feed.");
+            return;
+        }
+
+        List<CheckSignal> signals = plugin.violations().getRecentSignals(reference.id, 128);
+        if (signals.isEmpty()) {
+            signals = plugin.violations().getRecentSignalsGlobal(256).stream()
+                    .filter(signal -> reference.id.equals(signal.playerId()))
+                    .limit(128)
+                    .toList();
+        }
+        FlagReviewEngine.ReviewResult review = new FlagReviewEngine()
+                .review(reference.id, signals, System.currentTimeMillis());
+
+        sender.sendMessage(prefix() + "Evidence review for " + ChatColor.WHITE + reference.name
+                + ChatColor.GRAY + ": " + verdictColor(review.verdict()) + review.verdict().display());
+        sender.sendMessage(ChatColor.GRAY + "Evidence support: " + ChatColor.WHITE + review.evidenceSupport()
+                + "/100" + ChatColor.DARK_GRAY + " (a review score, not a cheating probability)");
+        sender.sendMessage(ChatColor.GRAY + "Recent evidence: " + review.signalCount() + " signals, "
+                + review.distinctChecks() + " checks, " + review.distinctCategories() + " behavior groups.");
+        FlagReviewEngine.Prediction prediction = review.prediction();
+        sender.sendMessage(ChatColor.AQUA + "Pattern prediction: " + ChatColor.WHITE + prediction.trend()
+                + ChatColor.GRAY + " | forecast about " + prediction.predictedNextWindowSignals()
+                + " signals in the next 30s if the recent rate continues.");
+        sender.sendMessage(ChatColor.DARK_GRAY + prediction.explanation()
+                + " The forecast predicts signal activity, not cheating.");
+        if (!review.contributingChecks().isEmpty()) {
+            sender.sendMessage(ChatColor.GRAY + "Main evidence: " + ChatColor.WHITE
+                    + String.join(", ", review.contributingChecks()));
+        }
+        for (String reason : review.reasons()) {
+            sender.sendMessage(ChatColor.GRAY + "• " + reason);
+        }
+        sender.sendMessage(ChatColor.DARK_GRAY + "This review does not establish intent or guilt and never triggers a punishment or setback. Staff must inspect the raw evidence.");
+    }
+
+    private PlayerReference findPlayerByName(String requestedName) {
+        Player online = Bukkit.getPlayerExact(requestedName);
+        if (online != null) return new PlayerReference(online.getUniqueId(), online.getName());
+        for (CheckSignal signal : plugin.violations().getRecentSignalsGlobal(256)) {
+            String knownName = resolveName(signal.playerId());
+            if (knownName.equalsIgnoreCase(requestedName)) {
+                return new PlayerReference(signal.playerId(), knownName);
+            }
+        }
+        return null;
+    }
+
+    private static ChatColor verdictColor(FlagReviewEngine.Verdict verdict) {
+        return switch (verdict) {
+            case LIKELY_GENUINE -> ChatColor.YELLOW;
+            case LIKELY_FALSE_POSITIVE -> ChatColor.GREEN;
+            case INCONCLUSIVE -> ChatColor.GRAY;
+        };
     }
 
     private void explainLatest(CommandSender sender) {
@@ -139,7 +210,10 @@ public final class ApexAssistant {
                 + (packetBlocking ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
         sender.sendMessage(ChatColor.GRAY + "PacketEvents: "
                 + (plugin.isPacketIntegrationAvailable() ? ChatColor.GREEN + "connected" : ChatColor.RED + "not connected"));
-        sender.sendMessage(ChatColor.GRAY + "Automatic movement setbacks and combat cancellation are not implemented in this build.");
+        sender.sendMessage(ChatColor.GRAY + "Block collision correction: "
+                + (plugin.isCollisionCorrectionEnabled() ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF")
+                + ChatColor.DARK_GRAY + " (newly intersected loaded block shapes only)");
+        sender.sendMessage(ChatColor.GRAY + "General movement setbacks and broad combat cancellation are not implemented.");
         sender.sendMessage(ChatColor.DARK_GRAY + "I will not claim a player was corrected or blocked unless the server actually did it.");
     }
 
@@ -239,6 +313,7 @@ public final class ApexAssistant {
     private static void help(CommandSender sender) {
         sender.sendMessage(prefix() + "Ask me about APEX's real observations:");
         sender.sendMessage(ChatColor.YELLOW + "/apexac ai what did you observe?");
+        sender.sendMessage(ChatColor.YELLOW + "/apexac ai review PlayerName");
         sender.sendMessage(ChatColor.YELLOW + "/apexac ai why was PlayerName flagged?");
         sender.sendMessage(ChatColor.YELLOW + "/apexac ai which checks are active?");
         sender.sendMessage(ChatColor.YELLOW + "/apexac ai explain reach");
