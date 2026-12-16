@@ -15,13 +15,18 @@ class AutomaticFlagReviewerTest {
     private static final UUID PLAYER = UUID.randomUUID();
 
     @Test
-    void singleRawFlagIsHeldFromStaff() {
+    void singleRawFlagProducesOneNeedsReviewNotice() {
         AutomaticFlagReviewer gate = new AutomaticFlagReviewer();
         var decision = gate.evaluate(PLAYER,
                 () -> List.of(signal(PLAYER, "reach", "COMBAT", 10, 0.78, 50, 20.0, NOW_MS)),
                 NOW_MS, 1_000L);
         assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, decision.review().verdict());
-        assertFalse(decision.shouldAttemptStaffBroadcast());
+        assertTrue(decision.shouldAttemptStaffBroadcast());
+        gate.markStaffBroadcastDelivered(PLAYER);
+        var next = gate.evaluate(PLAYER,
+                () -> List.of(signal(PLAYER, "reach", "COMBAT", 11, 0.78, 50, 20.0, NOW_MS + 500L)),
+                NOW_MS + 500L, 1_000L + 500_000_000L);
+        assertFalse(next.shouldAttemptStaffBroadcast());
     }
 
     @Test
@@ -89,7 +94,7 @@ class AutomaticFlagReviewerTest {
             throw new IllegalStateException("synthetic history failure");
         }, NOW_MS, 1_000L);
         assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, decision.review().verdict());
-        assertFalse(decision.shouldAttemptStaffBroadcast());
+        assertTrue(decision.shouldAttemptStaffBroadcast());
     }
 
     @Test
