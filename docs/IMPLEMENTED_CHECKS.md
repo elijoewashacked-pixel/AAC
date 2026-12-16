@@ -10,7 +10,7 @@ The registry contains **19 concrete checks**. Only these checks can emit detecti
 - `multiaura` — Corroborative burst signal for several distinct accepted direct PvP targets in a short server-tick window; common area-hit/projectile cases are excluded.
 - `wallhit` — Repeated direct-hit/view-ray correlation where a precise block ray trace appears to obstruct the target first. Partial blocks and event timing require review.
 - `fastattack` — Review-only signal for repeated accepted direct hits when the server attack-cooldown power is low. Vanilla permits weakened early attacks, so this is not proof of a cooldown bypass.
-- `velocity` — Narrow review signal for a sufficiently strong server-observed velocity event followed by almost no net movement over four ticks in a clear lane. Plugin velocity and client counter-input can create legitimate cases.
+- `velocity` — Narrow review signal for a sufficiently strong server-observed velocity event followed by almost no net movement over four ticks in a clear lane. A velocity event paired with a recent knockback/explosion event is deduplicated. Plugin velocity and client counter-input can create legitimate cases.
 - `antiknockback` — Narrow review signal for a sufficiently strong combat knockback event followed by almost no net movement over four ticks in a clear lane. It is not a full knockback simulation and is never punishment evidence by itself.
 
 ## Movement and packets
