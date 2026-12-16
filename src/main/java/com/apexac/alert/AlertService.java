@@ -67,6 +67,9 @@ public final class AlertService {
         boolean reviewerApproved = review != null
                 && review.verdict() == FlagReviewEngine.Verdict.LIKELY_GENUINE;
         boolean broadcastEligible = reviewerApproved && shouldAttemptBroadcast;
+        boolean staffReviewEligible = review != null
+                && review.verdict() != FlagReviewEngine.Verdict.LIKELY_FALSE_POSITIVE
+                && shouldAttemptBroadcast;
         Player target = Bukkit.getPlayer(signal.playerId());
         String playerName = target == null ? signal.playerId().toString() : target.getName();
         boolean detailed = alerts != null && alerts.getBoolean("detailed-messages", false);
@@ -94,7 +97,7 @@ public final class AlertService {
 
         boolean staffDelivered = false;
         // The reviewer is mandatory for staff broadcast. No raw signal can bypass this gate.
-        if (staffEnabled && broadcastEligible) {
+        if (staffEnabled && staffReviewEligible) {
             String permission = alerts.getString("staff-permission", "apexac.alerts");
             if (permission == null || permission.isBlank()) permission = "apexac.alerts";
             java.util.List<Player> recipients = new java.util.ArrayList<>();
