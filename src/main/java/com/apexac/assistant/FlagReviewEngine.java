@@ -241,8 +241,8 @@ public final class FlagReviewEngine {
             }
             if (contextSamples == 0) {
                 reasons.add("Server context was not captured for these signals, so lag effects cannot be assessed.");
-            } else if (stressRatio > 0.0) {
-                reasons.add("Some observations overlapped high reported ping or reduced TPS.");
+            } else if (stressRatio > 0.0 || moderateRatio > 0.0) {
+                reasons.add("Some observations overlapped elevated reported ping or reduced server TPS; network conditions are not stable enough to corroborate this case.");
             }
         }
         if (contextCoverage < 1.0) {

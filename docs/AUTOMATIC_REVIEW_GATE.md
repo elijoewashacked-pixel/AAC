@@ -5,8 +5,8 @@
 1. A check emits a `CheckSignal`.
 2. `ViolationPipeline` captures coarse ping/TPS context and records the signal in the bounded violation/evidence stores.
 3. `AutomaticFlagReviewer` evaluates the player's recent evidence using `FlagReviewEngine`.
-4. `AlertService` may write a console `AUTO_REVIEW` line for every rate-limited observation. Staff receive one rate-limited notice for `LIKELY_GENUINE` or `INCONCLUSIVE`; an inconclusive notice is labelled NEEDS REVIEW. Discord delivery remains limited to `LIKELY_GENUINE`.
-5. A successfully delivered staff message marks that evidence episode as notified. Later signals do not repeatedly broadcast the same episode.
+4. `AlertService` may write a console `AUTO_REVIEW` line for every rate-limited observation. Staff can receive rate-limited notices for `LIKELY_GENUINE` or `INCONCLUSIVE`; an inconclusive notice is labelled NEEDS REVIEW. Later signal-driven notices can recur after the reviewer retry interval. Discord delivery remains limited to `LIKELY_GENUINE`.
+5. There is no permanent per-episode broadcast latch. The reviewer spaces subsequent signal-driven staff attempts by at least five seconds; the separate per-player alert limiter also applies. A Bukkit send call succeeding means the server sent the message to the Player recipient API; Bukkit does not expose a client acknowledgement.
 
 ## CPU and memory controls
 
@@ -16,14 +16,14 @@
 - The engine reviews at most 96 unique observations in a rolling two-minute window.
 - Automatic reviewer state is an access-ordered LRU map capped at 1,024 players.
 - Player quit removes that player's reviewer state.
-- Retry attempts are spaced at least five seconds apart when no eligible staff recipient received an approved alert.
+- Subsequent signal-driven staff attempts are spaced at least five seconds apart regardless of the previous send result; this allows later flags to produce another notice without a rapid spam loop. The AlertService also applies a per-player cooldown/maximum (default 750 ms and 6/minute) plus a shared staff maximum (default 250 ms and 60/minute). These staff limits are independent of console and Discord limits.
 - The review is local Java logic. It makes no HTTP calls, performs no model inference, and uploads no player data.
 
 ## Broadcast policy
 
-- `LIKELY_GENUINE`: eligible for one staff notice and one Discord alert for the current evidence episode. The staff message is labelled CORROBORATED REVIEW and is not a guilt verdict.
+- `LIKELY_GENUINE`: eligible for a rate-limited staff notice and a Discord alert. Later signals can trigger another staff notice after cooldown. The staff message is labelled CORROBORATED REVIEW and is not a guilt verdict.
 - `LIKELY_FALSE_POSITIVE`: withheld from staff/Discord, retained in evidence, and visible as `AUTO_REVIEW status=HELD` in the console.
-- `INCONCLUSIVE`: eligible for one staff-only NEEDS REVIEW notice per evidence episode; withheld from Discord and retained in evidence.
+- `INCONCLUSIVE`: eligible for rate-limited staff-only NEEDS REVIEW notices; later signals can trigger another notice after cooldown. It is withheld from Discord and retained in evidence.
 - Console diagnostics remain subject to the configured per-player console rate limit.
 - `/apexac alerts test` is only a delivery test and intentionally bypasses detection review.
 
@@ -50,10 +50,10 @@ The offline regression fixtures act as a small labelled sanity corpus, not model
 
 | Fixture pattern | Expected outcome |
 |---|---|
-| One isolated Reach observation | `INCONCLUSIVE`; one staff NEEDS REVIEW notice, no Discord send |
+| One isolated Reach observation | `INCONCLUSIVE`; staff NEEDS REVIEW notice is rate-limited, no Discord send |
 | Multiple checks across combat and movement, repeated with stable captured context | `LIKELY_GENUINE`; one episode notification |
 | A small number of weak observations during high ping and low TPS | `LIKELY_FALSE_POSITIVE`; held |
-| Several checks, but only one behavior category | `INCONCLUSIVE`; one staff NEEDS REVIEW notice; independent corroboration missing |
+| Several checks, but only one behavior category | `INCONCLUSIVE`; rate-limited staff NEEDS REVIEW notice; independent corroboration missing |
 | Repeated high-confidence malformed-protocol observations on separate ticks with stable context | `LIKELY_GENUINE` |
 | Duplicate same-check observations on the same tick | Deduplicated before scoring |
 | Stale observations outside the rolling two-minute window | Excluded |

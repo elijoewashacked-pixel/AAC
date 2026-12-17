@@ -1,6 +1,6 @@
 # Implemented Checks — APEX AC 0.5.9-alpha detection expansion
 
-The registry contains **49 concrete review-model checks**. Every YAML catalogue key has a matching registered model. All models default OFF; some client-intent categories only provide weak correlations and must not be interpreted as definitive cheat detection.
+The catalogue contains **49 module IDs**, not 49 complete independent detectors: 26 are direct check registrations, 22 are active review-only telemetry models, and PingSpoof is intentionally inactive because it has no defensible server-observable input model. All default OFF. See [MODULE_AUDIT.md](MODULE_AUDIT.md) for the full per-module dependency and status inventory.
 
 ## Combat
 

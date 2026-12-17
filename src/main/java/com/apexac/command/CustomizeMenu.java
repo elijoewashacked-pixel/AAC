@@ -81,8 +81,9 @@ public final class CustomizeMenu implements Listener {
                 List.of(ChatColor.GRAY + "Turns on every concrete check", ChatColor.GRAY + "Packet checks need PacketEvents.")));
         inventory.setItem(50, item(Material.BARRIER, ChatColor.RED + "Close", List.of(ChatColor.GRAY + "Close this menu")));
         inventory.setItem(52, item(Material.PAPER, ChatColor.AQUA + "Results: " + entries.size(),
-                List.of(ChatColor.WHITE + "Implemented: " + implementedCount(entries),
-                        ChatColor.GRAY + "Unimplemented entries are view-only.")));
+                List.of(ChatColor.WHITE + "Runnable inputs: " + implementedCount(entries),
+                        ChatColor.YELLOW + "Review-only modules collect evidence; they do not enforce.",
+                        ChatColor.GRAY + "Unimplemented and inactive entries are view-only.")));
         inventory.setItem(53, item(Material.ARROW, ChatColor.YELLOW + "Next page", List.of(ChatColor.GRAY + (page + 1 >= pageCount ? "No next page" : "Click to continue"))));
         player.openInventory(inventory);
     }
@@ -99,7 +100,9 @@ public final class CustomizeMenu implements Listener {
         CheckEntry entry = holder.checkSlots.get(slot);
         if (entry != null) {
             if (!entry.implemented) {
-                player.sendMessage(prefix() + ChatColor.RED + entry.id + " is not implemented and cannot be enabled.");
+                player.sendMessage(prefix() + ChatColor.RED + (entry.disabled
+                        ? entry.id + " is intentionally disabled because it has no defensible server-observable input."
+                        : entry.id + " is not implemented and cannot be enabled."));
                 return;
             }
             boolean next = !plugin.isCheckConfigured(entry.id);
@@ -140,13 +143,15 @@ public final class CustomizeMenu implements Listener {
     }
 
     private void enableImplemented(Player player, MenuHolder holder) {
-        int enabled = 0, skipped = 0;
+        int enabled = 0, skipped = 0, inactive = 0;
         for (DetectionCheck check : plugin.checks().all()) {
+            if (!check.hasObservableInput()) { inactive++; continue; }
             if (isPacketDependent(check.id()) && !plugin.isPacketIntegrationAvailable()) { skipped++; continue; }
             if (plugin.setCheckConfigured(check.id(), true)) enabled++;
         }
-        player.sendMessage(prefix() + ChatColor.GREEN + "Enabled " + enabled + " implemented checks."
-                + (skipped > 0 ? ChatColor.YELLOW + " Skipped " + skipped + " packet check(s): PacketEvents is unavailable." : ""));
+        player.sendMessage(prefix() + ChatColor.GREEN + "Enabled " + enabled + " checks with observable inputs."
+                + (skipped > 0 ? ChatColor.YELLOW + " Skipped " + skipped + " packet check(s): PacketEvents is unavailable." : "")
+                + (inactive > 0 ? ChatColor.RED + " Left " + inactive + " intentionally inactive module(s) disabled." : ""));
         refreshNextTick(player, holder, holder.page, holder.query, holder.filter, holder.sort);
     }
 
@@ -194,6 +199,9 @@ public final class CustomizeMenu implements Listener {
 
     private ItemStack createCheckItem(CheckEntry entry) {
         Material icon = iconFor(entry.id);
+        if (entry.disabled) return item(Material.RED_DYE, ChatColor.RED + entry.displayName,
+                List.of(ChatColor.RED + "DISABLED", ChatColor.GRAY + "No defensible server-observable input model exists.",
+                        ChatColor.GRAY + "This module is intentionally inactive and cannot be enabled."));
         if (!entry.implemented) return item(icon, ChatColor.DARK_GRAY + entry.displayName,
                 List.of(ChatColor.RED + "NOT IMPLEMENTED", ChatColor.GRAY + "Planned only; no detector is registered.",
                         ChatColor.GRAY + "This icon identifies the planned check."));
@@ -204,9 +212,15 @@ public final class CustomizeMenu implements Listener {
         lore.add(ChatColor.GRAY + "Category: " + entry.category);
         lore.add(ChatColor.GRAY + "Saved setting: " + (configured ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
         lore.add(ChatColor.GRAY + "Actually running: " + (running ? ChatColor.GREEN + "YES" : ChatColor.RED + "NO"));
+        lore.add(ChatColor.GRAY + "Detection status: " + (entry.reviewOnly ? ChatColor.YELLOW + "REVIEW-ONLY" : ChatColor.YELLOW + "PARTIAL"));
+        lore.add(ChatColor.GRAY + "Enforcement: evidence and staff review only; flags do not independently cancel actions.");
+        if (entry.reviewOnly) lore.add(ChatColor.YELLOW + "Telemetry correlation only; do not treat as proof of cheating.");
         if (isPacketDependent(entry.id) && !plugin.isPacketIntegrationAvailable()) lore.add(ChatColor.RED + "Needs PacketEvents (not connected)");
         lore.add(ChatColor.YELLOW + "Click to toggle");
-        return item(icon, (configured ? ChatColor.GREEN : ChatColor.RED) + entry.displayName, lore);
+        // Render the runtime state: a saved ON switch is not active when its parent module,
+        // required packet integration, or runtime fault gate prevents dispatch.
+        return item(running ? icon : Material.RED_DYE,
+                (running ? ChatColor.GREEN : ChatColor.RED) + entry.displayName, lore);
     }
 
     /** A distinct, in-game item icon for every check ID currently shown by the browser. */
@@ -304,9 +318,12 @@ public final class CustomizeMenu implements Listener {
         if (section == null) return;
         for (String id : section.getKeys(false)) {
             DetectionCheck check = plugin.checks().all().stream().filter(c -> c.id().equalsIgnoreCase(id)).findFirst().orElse(null);
-            boolean implemented = check != null;
-            String category = implemented && check.category() == CheckCategory.PACKET ? "Packet" : defaultCategory;
-            destination.add(new CheckEntry(id.toLowerCase(Locale.ROOT), prettify(id), category, file, implemented));
+            boolean implemented = check != null && check.hasObservableInput();
+            boolean disabled = check != null && !check.hasObservableInput();
+            boolean reviewOnly = check != null && check.isReviewOnly();
+            String category = check != null && check.category() == CheckCategory.PACKET ? "Packet" : defaultCategory;
+            destination.add(new CheckEntry(id.toLowerCase(Locale.ROOT), prettify(id), category, file,
+                    implemented, disabled, reviewOnly));
         }
     }
 
@@ -333,7 +350,8 @@ public final class CustomizeMenu implements Listener {
     }
     private static String prefix() { return ChatColor.DARK_PURPLE + "[APEX] "; }
 
-    private record CheckEntry(String id, String displayName, String category, String file, boolean implemented) { }
+    private record CheckEntry(String id, String displayName, String category, String file,
+                              boolean implemented, boolean disabled, boolean reviewOnly) { }
     private enum Filter {
         ALL("All"), COMBAT("Combat"), MOVEMENT("Movement"), PACKET("Packet"), VEHICLES("Vehicles");
         private final String label; Filter(String label) { this.label = label; }

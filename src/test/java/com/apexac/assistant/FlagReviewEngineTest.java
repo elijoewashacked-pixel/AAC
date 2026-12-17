@@ -37,6 +37,15 @@ class FlagReviewEngineTest {
         assertEquals(100, r.contextStressPercent());
     }
 
+    @Test void elevatedPingPreventsCrossCheckCorroboration() {
+        var r = engine.review(player, List.of(
+            s("reach","COMBAT",40,.78,220,20,now-5000), s("reach","COMBAT",41,.76,225,20,now-4000),
+            s("wallhit","COMBAT",42,.60,230,20,now-3000), s("wallhit","COMBAT",43,.61,225,20,now-2000),
+            s("nofall","MOVEMENT",44,.66,220,20,now-1000), s("nofall","MOVEMENT",45,.66,230,20,now)), now);
+        assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, r.verdict());
+        assertTrue(r.reasons().stream().anyMatch(reason -> reason.toLowerCase().contains("ping")));
+    }
+
     @Test void oneBehaviorGroupCannotConfirmGenuine() {
         var r = engine.review(player, List.of(
             s("waterwalk","MOVEMENT",30,.70,50,20,now-3000),

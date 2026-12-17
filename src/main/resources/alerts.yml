@@ -1,8 +1,14 @@
 # Staff and console alert channels are independent. Detection checks remain separately configured.
+# Individual staff opt-out preferences are stored by UUID here (maximum 512 entries).
+staff-preferences: {}
 enabled: true
 staff-permission: apexac.alerts
-# Off = plain-language alerts for staff who do not know anti-cheat terminology.
+# Off = plain-language console details. Staff alerts use a compact rich layout.
 detailed-messages: false
+# Hover the alert header for recorded evidence and the reviewer explanation.
+hover-details: true
+# Adds a permission-checked /apexac evidence <player> click action (no punish/kick shortcuts).
+interactive-inspect: true
 console:
   enabled: true
   rate-limit:
@@ -16,6 +22,10 @@ rate-limit:
   enabled: true
   max-per-player-per-minute: 6
   cooldown-ms: 750
+  # Shared across all offending players; prevents simultaneous flags from flooding staff.
+  global-enabled: true
+  global-max-per-minute: 60
+  global-cooldown-ms: 250
 
 # Discord has a separate limiter so staff/console cooldowns cannot suppress webhook delivery.
 discord:

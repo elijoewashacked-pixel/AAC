@@ -30,7 +30,7 @@ public final class CheckManager {
     }
 
     public void register(DetectionCheck check, boolean enabled) {
-        check.setEnabled(enabled);
+        check.setEnabled(enabled && check.hasObservableInput());
         registry.register(check);
         checks.add(check);
         stats.put(check.id(), new CheckStats());
@@ -136,6 +136,7 @@ public final class CheckManager {
     public boolean setConfiguredEnabled(String id, boolean enabled) {
         for (DetectionCheck check : checks) {
             if (!check.id().equalsIgnoreCase(id)) continue;
+            if (enabled && !check.hasObservableInput()) return false;
             CheckStats metric = stats.get(check.id());
             check.setEnabled(enabled && (metric == null || !metric.faulted));
             return true;
@@ -147,6 +148,7 @@ public final class CheckManager {
     public boolean rearm(String id, boolean enabled) {
         for (DetectionCheck check : checks) {
             if (!check.id().equalsIgnoreCase(id)) continue;
+            if (enabled && !check.hasObservableInput()) return false;
             CheckStats metric = stats.get(check.id());
             if (metric != null) {
                 metric.faulted = false;

@@ -106,13 +106,13 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (sender.hasPermission("apexac.info")) sender.sendMessage(ChatColor.YELLOW + "/apexac info" + ChatColor.GRAY + " - diagnostics");
         if (sender.hasPermission("apexac.reload")) sender.sendMessage(ChatColor.YELLOW + "/apexac reload" + ChatColor.GRAY + " - reload YAML settings");
         if (sender.hasPermission("apexac.debug")) sender.sendMessage(ChatColor.YELLOW + "/apexac debug <on|off>" + ChatColor.GRAY + " - toggle debug mode");
-        if (sender.hasPermission("apexac.checks")) sender.sendMessage(ChatColor.YELLOW + "/apexac checks" + ChatColor.GRAY + " - list implemented checks");
+        if (sender.hasPermission("apexac.checks")) sender.sendMessage(ChatColor.YELLOW + "/apexac checks" + ChatColor.GRAY + " - list registered check modules and status");
         if (sender.hasPermission("apexac.evidence")) sender.sendMessage(ChatColor.YELLOW + "/apexac evidence <online-player> [limit]" + ChatColor.GRAY + " - recent evidence");
         if (sender.hasPermission("apexac.report")) sender.sendMessage(ChatColor.YELLOW + "/apexac report <online-player> [limit]" + ChatColor.GRAY + " - evidence report");
-        if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts <status|on|off|test|console on|off>" + ChatColor.GRAY + " - manage staff and console alerts");
+        if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts <status|on|off|test|personal on|off|console on|off>" + ChatColor.GRAY + " - manage staff and console alerts");
         if (sender.hasPermission("apexac.customize")) sender.sendMessage(ChatColor.YELLOW + "/apexac customize [search]" + ChatColor.GRAY + " - browse, filter and sort checks");
         if (sender.hasPermission("apexac.assistant")) sender.sendMessage(ChatColor.YELLOW + "/apexac ai <question>" + ChatColor.GRAY + " - ask about real observations");
-        if (sender.hasPermission("apexac.mitigation")) sender.sendMessage(ChatColor.YELLOW + "/apexac mitigation <status|packet-validation on|off|collision-correction on|off>" + ChatColor.GRAY + " - configure narrow movement safeguards");
+        if (sender.hasPermission("apexac.mitigation")) sender.sendMessage(ChatColor.YELLOW + "/apexac mitigation <status|packet-validation on|off|collision-correction on|off|combat-reach on|off>" + ChatColor.GRAY + " - configure narrow movement safeguards");
     }
 
     private void sendInfo(CommandSender sender) {
@@ -150,17 +150,23 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
 
     private void sendChecks(CommandSender sender) {
         List<DetectionCheck> checks = plugin.checks().all();
-        sender.sendMessage(prefix() + ChatColor.AQUA + "Implemented detection checks (" + checks.size() + "):");
+        sender.sendMessage(prefix() + ChatColor.AQUA + "Registered check modules (" + checks.size() + "):");
         Map<String, com.apexac.check.CheckManager.RuntimeSnapshot> runtime = new java.util.HashMap<>();
         for (var snapshot : plugin.checks().runtimeSnapshots()) runtime.put(snapshot.checkId(), snapshot);
         for (DetectionCheck check : checks) {
-            ChatColor state = check.isEnabled() ? ChatColor.GREEN : ChatColor.GRAY;
+            ChatColor state = check.isEnabled() ? ChatColor.GREEN : ChatColor.RED;
             var metric = runtime.get(check.id());
             long callbacks = metric == null ? 0L : metric.swingEvents() + metric.hitEvents() + metric.packetEvents() + metric.movementEvents() + metric.impulseEvents();
             long failures = metric == null ? 0L : metric.failures();
             boolean faulted = metric != null && metric.faulted();
+            String moduleStatus;
+            if (!check.hasObservableInput()) moduleStatus = "DISABLED / NO OBSERVABLE INPUT";
+            else if (faulted) moduleStatus = "FAULTED / safely disabled";
+            else if (check.isReviewOnly()) moduleStatus = check.isEnabled()
+                    ? "REVIEW-ONLY / enabled" : "REVIEW-ONLY / disabled";
+            else moduleStatus = check.isEnabled() ? "enabled" : "disabled";
             sender.sendMessage(state + check.id() + ChatColor.DARK_GRAY + " [" + check.category().name() + "] "
-                    + (check.isEnabled() ? "enabled" : faulted ? "FAULTED / safely disabled" : "disabled") + ChatColor.GRAY
+                    + moduleStatus + ChatColor.GRAY
                     + " | event-dispatches=" + callbacks
                     + " | signals=" + plugin.violationPipeline().getAcceptedSignalCount(check.id())
                     + " | errors=" + failures);
@@ -226,6 +232,21 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             sendAlertStatus(sender);
             return;
         }
+        if (args.length == 3 && args[1].equalsIgnoreCase("personal")
+                && (args[2].equalsIgnoreCase("on") || args[2].equalsIgnoreCase("off"))) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(prefix() + ChatColor.RED + "Personal alert preferences must be changed in-game.");
+                return;
+            }
+            boolean enabled = args[2].equalsIgnoreCase("on");
+            if (!plugin.alerts().setPersonalStaffAlertsEnabled(player, enabled)) {
+                sender.sendMessage(prefix() + ChatColor.RED + "Could not save your personal alert preference.");
+                return;
+            }
+            sender.sendMessage(prefix() + ChatColor.GREEN + "Your staff alerts are now "
+                    + (enabled ? "enabled." : "muted.") + ChatColor.GRAY + " This preference persists across reconnects.");
+            return;
+        }
         if (args.length == 3 && args[1].equalsIgnoreCase("console")
                 && (args[2].equalsIgnoreCase("on") || args[2].equalsIgnoreCase("off"))) {
             boolean enabled = args[2].equalsIgnoreCase("on");
@@ -238,7 +259,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length != 2) {
-            sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test|console on|off>");
+            sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test|personal on|off|console on|off>");
             return;
         }
         if (args[1].equalsIgnoreCase("on") || args[1].equalsIgnoreCase("off")) {
@@ -256,14 +277,14 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             boolean consoleSent = plugin.alerts().areConsoleAlertsEnabled();
             if (recipients == 0) {
                 sender.sendMessage(prefix() + (consoleSent ? ChatColor.GREEN + "Console test logged. " : "")
-                        + ChatColor.YELLOW + "No online players currently have the configured staff alert permission.");
+                        + ChatColor.YELLOW + "No online staff recipients are both authorized and opted in.");
             } else {
-                sender.sendMessage(prefix() + ChatColor.GREEN + "Test alert delivered to " + recipients + " staff member(s)."
+                sender.sendMessage(prefix() + ChatColor.GREEN + "Test alert sent to " + recipients + " online staff member(s)."
                         + (consoleSent ? ChatColor.GRAY + " Console test logged too." : ""));
             }
             return;
         }
-        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test|console on|off>");
+        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac alerts <status|on|off|test|personal on|off|console on|off>");
     }
 
     private void mitigation(CommandSender sender, String[] args) {
@@ -276,7 +297,13 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(ChatColor.GRAY + "Block collision correction: "
                     + (plugin.isCollisionCorrectionEnabled() ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF")
                     + ChatColor.DARK_GRAY + " (only newly intersected server block shapes)");
-            sender.sendMessage(ChatColor.GRAY + "General physics setbacks: " + ChatColor.YELLOW + "not implemented");
+            sender.sendMessage(ChatColor.GRAY + "Extreme direct-reach guard: "
+                    + (plugin.isCombatReachMitigationEnabled() ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF")
+                    + ChatColor.DARK_GRAY + " (current target bounds; conservative margin; no rewind)");
+            sender.sendMessage(ChatColor.GRAY + "General physics prediction/setbacks: " + ChatColor.YELLOW + "not implemented");
+            sender.sendMessage(ChatColor.GRAY + "For an existing installation with correction OFF, enable it using "
+                    + ChatColor.WHITE + "/apexac mitigation collision-correction on");
+            sender.sendMessage(ChatColor.DARK_GRAY + "New installations default to conservative collision correction; existing saved settings are preserved.");
             return;
         }
         if (args.length == 3 && args[1].equalsIgnoreCase("collision-correction")
@@ -290,6 +317,19 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
                     : ChatColor.YELLOW + "Block-collision correction disabled."));
             sender.sendMessage(ChatColor.GRAY + "Only short moves into newly intersected server block collision shapes are reverted. Teleports, flight, vehicles, liquids, climbing, impulses and exempt players are skipped.");
             sender.sendMessage(ChatColor.DARK_GRAY + "This is not a general movement setback or a complete physics simulator.");
+            return;
+        }
+        if (args.length == 3 && args[1].equalsIgnoreCase("combat-reach")
+                && (args[2].equalsIgnoreCase("on") || args[2].equalsIgnoreCase("off"))) {
+            boolean enabled = args[2].equalsIgnoreCase("on");
+            if (!plugin.setCombatReachMitigationEnabled(enabled)) {
+                sender.sendMessage(prefix() + ChatColor.RED + "Could not save mitigation.yml.");
+                return;
+            }
+            sender.sendMessage(prefix() + (enabled ? ChatColor.GREEN + "Extreme direct-reach guard enabled."
+                    : ChatColor.YELLOW + "Extreme direct-reach guard disabled."));
+            sender.sendMessage(ChatColor.GRAY + "Only direct ENTITY_ATTACK PvP hits far beyond the interaction range can be cancelled.");
+            sender.sendMessage(ChatColor.DARK_GRAY + "Current target bounds only; no historical rewind. Uncertain network, TPS, movement, teleport or impulse context fails open.");
             return;
         }
         if (args.length == 3 && args[1].equalsIgnoreCase("packet-validation")
@@ -306,7 +346,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(ChatColor.GRAY + "Only clearly malformed position/rotation values are blocked. Normal movement is not setback.");
             return;
         }
-        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac mitigation <status|packet-validation on|off|collision-correction on|off>");
+        sender.sendMessage(prefix() + ChatColor.RED + "Usage: /apexac mitigation <status|packet-validation on|off|collision-correction on|off|combat-reach on|off>");
     }
 
     private void sendAlertStatus(CommandSender sender) {
@@ -316,16 +356,17 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         boolean discord = integrations != null && integrations.getBoolean("discord.enabled", false)
                 && integrations.getBoolean("discord.send-alerts", false)
                 && DiscordWebhookService.isAllowedWebhook(webhookUrl);
-        long recipients = Bukkit.getOnlinePlayers().stream().filter(player -> {
-            var cfg = plugin.configs().get("alerts.yml");
-            String permission = cfg == null ? "apexac.alerts" : cfg.getString("staff-permission", "apexac.alerts");
-            return player.hasPermission(permission == null || permission.isBlank() ? "apexac.alerts" : permission);
-        }).count();
+        int recipients = plugin.alerts() == null ? 0 : plugin.alerts().getOnlineStaffRecipientCount();
         sender.sendMessage(prefix() + ChatColor.AQUA + "Alert status");
         sender.sendMessage(ChatColor.GRAY + "Staff alerts: " + (enabled ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled"));
         boolean consoleEnabled = plugin.alerts() != null && plugin.alerts().areConsoleAlertsEnabled();
         sender.sendMessage(ChatColor.GRAY + "Console alerts: " + (consoleEnabled ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled"));
-        sender.sendMessage(ChatColor.GRAY + "Online staff recipients: " + ChatColor.WHITE + recipients);
+        sender.sendMessage(ChatColor.GRAY + "Online staff recipients opted in: " + ChatColor.WHITE + recipients);
+        if (sender instanceof Player player) {
+            sender.sendMessage(ChatColor.GRAY + "Your personal staff alerts: "
+                    + (plugin.alerts().arePersonalStaffAlertsEnabled(player) ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
+            sender.sendMessage(ChatColor.GRAY + "Use /apexac alerts personal <on|off> to change your preference.");
+        }
         sender.sendMessage(ChatColor.GRAY + "Discord alerts: " + (discord ? ChatColor.GREEN + "configured" : ChatColor.RED + "disabled / incomplete"));
         sender.sendMessage(ChatColor.GRAY + "Use /apexac alerts test to verify console and staff delivery.");
         sender.sendMessage(ChatColor.GRAY + "Use /apexac alerts console <on|off> to control console output.");
@@ -372,14 +413,16 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2 && args[0].equalsIgnoreCase("debug")) {
             return List.of("on", "off").stream().filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("mitigation")) return List.of("status", "packet-validation", "collision-correction");
+        if (args.length == 2 && args[0].equalsIgnoreCase("mitigation")) return List.of("status", "packet-validation", "collision-correction", "combat-reach");
         if (args.length == 3 && args[0].equalsIgnoreCase("mitigation")
-                && (args[1].equalsIgnoreCase("packet-validation") || args[1].equalsIgnoreCase("collision-correction"))) return List.of("on", "off");
+                && (args[1].equalsIgnoreCase("packet-validation") || args[1].equalsIgnoreCase("collision-correction")
+                || args[1].equalsIgnoreCase("combat-reach"))) return List.of("on", "off");
         if (args.length == 2 && args[0].equalsIgnoreCase("alerts")) {
-            return List.of("status", "on", "off", "test", "console").stream()
+            return List.of("status", "on", "off", "test", "personal", "console").stream()
                     .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }
-        if (args.length == 3 && args[0].equalsIgnoreCase("alerts") && args[1].equalsIgnoreCase("console")) {
+        if (args.length == 3 && args[0].equalsIgnoreCase("alerts")
+                && (args[1].equalsIgnoreCase("console") || args[1].equalsIgnoreCase("personal"))) {
             return List.of("on", "off").stream()
                     .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
         }

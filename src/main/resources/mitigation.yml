@@ -1,17 +1,22 @@
-# Only deterministic protocol-invalid packet blocking is available in this build.
-# Movement physics setbacks remain disabled until a verified 1.21.11 simulator exists.
-enabled: false
+# Available mitigations are narrow packet validation, collision-only correction and an extreme direct-reach guard.
+# Broad movement setbacks and historical combat rewind remain disabled until their models are verified.
+enabled: true
 mode: REVIEW
 packets:
   enabled: false
   cancel-malformed: false
 movement:
-  enabled: false
-  collision-correction: false
+  enabled: true
+  collision-correction: true
   setback: false
 combat:
   enabled: false
   cancel-invalid-interactions: false
+  # Cancels only a direct melee hit well beyond the current interaction range.
+  # These are conservative fail-open guards, not calibrated latency compensation.
+  extra-range-margin: 1.25
+  max-ping-ms: 250
+  minimum-tps: 18.0
 exemptions:
   creative: true
   spectator: true

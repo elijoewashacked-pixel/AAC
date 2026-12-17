@@ -11,6 +11,15 @@ import java.util.UUID;
 
 /** Event-driven detection contract. Implementations must be conservative and side-effect free. */
 public interface DetectionCheck extends Check {
+    /** Review-only models may publish observations but must never independently enforce. */
+    default boolean isReviewOnly() { return false; }
+
+    /** True only when this check consumes at least one real server-observable event source. */
+    default boolean hasObservableInput() {
+        return handlesSwing() || handlesCombatAction() || handlesConfirmedHit()
+                || handlesPacket() || handlesMovement() || handlesImpulse();
+    }
+
     /** Event capabilities keep dispatch counters meaningful and avoid calling no-op handlers. */
     default boolean handlesSwing() { return false; }
     default boolean handlesCombatAction() { return false; }

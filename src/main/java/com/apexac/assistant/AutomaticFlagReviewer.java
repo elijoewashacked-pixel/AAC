@@ -92,10 +92,9 @@ public final class AutomaticFlagReviewer {
         }
 
         FlagReviewEngine.ReviewResult result = state.lastResult == null ? inconclusive() : state.lastResult;
-        // Staff should see one clearly-labelled review notice even when evidence is
-        // inconclusive. Likely-false-positive episodes remain quiet. Discord stays stricter.
+        // Staff may receive a clearly-labelled, rate-limited notice even when evidence is
+        // inconclusive. The retry interval prevents permanent suppression; false positives stay quiet.
         boolean attemptBroadcast = result.verdict() != FlagReviewEngine.Verdict.LIKELY_FALSE_POSITIVE
-                && !state.staffBroadcastDelivered
                 && (state.lastBroadcastAttemptNanos == 0L
                     || nowNanos - state.lastBroadcastAttemptNanos >= BROADCAST_RETRY_INTERVAL_NANOS
                     || nowNanos < state.lastBroadcastAttemptNanos);
@@ -113,12 +112,6 @@ public final class AutomaticFlagReviewer {
         if (globalWindowReviews >= MAX_GLOBAL_REVIEWS_PER_SECOND) return false;
         globalWindowReviews++;
         return true;
-    }
-
-    /** Mark the staff review notice as delivered only after at least one staff recipient received it. */
-    public synchronized void markStaffBroadcastDelivered(UUID playerId) {
-        PlayerState state = states.get(playerId);
-        if (state != null) state.staffBroadcastDelivered = true;
     }
 
     public synchronized void remove(UUID playerId) {
@@ -162,13 +155,11 @@ public final class AutomaticFlagReviewer {
         private long lastSignalMillis;
         private long lastReviewNanos;
         private long lastBroadcastAttemptNanos;
-        private boolean staffBroadcastDelivered;
         private FlagReviewEngine.ReviewResult lastResult;
 
         private void resetEpisode() {
             lastReviewNanos = 0L;
             lastBroadcastAttemptNanos = 0L;
-            staffBroadcastDelivered = false;
             lastResult = null;
         }
     }

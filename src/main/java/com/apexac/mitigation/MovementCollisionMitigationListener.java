@@ -60,9 +60,12 @@ public final class MovementCollisionMitigationListener implements Listener {
 
         long tick = Bukkit.getCurrentTick();
         PlayerMovementTracker tracker = tracking.get(player.getUniqueId());
-        boolean recentTeleport = tracker != null && tracker.wasRecentlyTeleported(tick, 8);
-        boolean recentImpulse = tracker != null
-                && tracker.hasActiveImpulse(tick, PlayerMovementTracker.DEFAULT_IMPULSE_WINDOW_TICKS);
+        // Missing history is uncertainty, not permission to correct. Require enough samples
+        // to establish that this is an ordinary tracked movement transition.
+        if (tracker == null || tracker.getHistorySize() < 2) return;
+        boolean recentTeleport = tracker.wasRecentlyTeleported(tick, 8);
+        boolean recentImpulse = tracker.hasActiveImpulse(tick,
+                PlayerMovementTracker.DEFAULT_IMPULSE_WINDOW_TICKS);
 
         double dx = to.getX() - from.getX();
         double dy = to.getY() - from.getY();

@@ -36,7 +36,7 @@ permissions:
     description: Allows changing APEX AC debug mode.
     default: op
   apexac.checks:
-    description: Allows viewing implemented detection checks.
+    description: Allows viewing registered check modules and their runtime status.
     default: op
   apexac.evidence:
     description: Allows viewing recent evidence for a player.

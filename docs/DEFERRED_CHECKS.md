@@ -1,6 +1,6 @@
 # Detection Model Boundaries — APEX AC 0.5.9-alpha
 
-All **49 catalogue IDs now have concrete registered, configurable review models** and can emit bounded evidence. No catalogue key is left as a GUI-only placeholder.
+The 49 catalogue IDs are accounted for, but they do **not** all have active evidence models: 26 are direct check registrations, 19 are active review-only telemetry models, and FakeLag, PingSpoof, PositionSpoof and RotationSpoof are intentionally inactive with no observable input. See [MODULE_AUDIT.md](MODULE_AUDIT.md) for the full audit.
 
 That does **not** mean every client-side feature is directly observable or that every model can identify cheating by itself. The models are intentionally review-only, disabled by default, and must be calibrated on a live Paper 1.21.11 test server before wider use.
 
@@ -8,7 +8,7 @@ That does **not** mean every client-side feature is directly observable or that 
 
 - AimAssist, Aimbot and TriggerBot models correlate server-observed rotations, attack packets and accepted hits. The server cannot inspect the client’s aiming algorithm, crosshair state or human-versus-software input source.
 - KillAura's model correlates rapid target switching and accepted-hit bursts. Legitimate multi-opponent combat can produce similar telemetry.
-- Backtrack and FakeLag may examine packet-arrival gaps as weak context. PingSpoof is intentionally inert in 1.0.0-beta: comparing packet-arrival gaps with Paper's coarse `Player#getPing()` estimate cannot prove deliberate latency manipulation and produced unreliable evidence. Re-enable only after a defensible measurement model and labelled legitimate-network testing exist.
+- Backtrack may examine packet-arrival gaps as weak context. FakeLag and PingSpoof are intentionally inert: packet-arrival gaps and Paper's coarse `Player#getPing()` estimate cannot prove deliberate latency manipulation. Re-enable only after a defensible RTT/acknowledgement model and labelled legitimate-network testing exist.
 - Hitbox reviews accepted hits where the latest sampled view ray does not intersect target bounds. Event ordering can make that view sample stale.
 - Criticals checks correlate client-reported ground state with server-side support and vertical motion. They do not observe the internal client critical flag or prove that the server applied an invalid critical modifier.
 - AutoBlock, AutoTotem and AutoPotion models correlate blocking, hand swaps, totem pops, hotbar changes and item-use events. They cannot inspect client macros and do not observe every possible inventory packet sequence.
@@ -19,7 +19,7 @@ That does **not** mean every client-side feature is directly observable or that 
 
 - BunnyHop and Strafe are movement/input correlation models, not full client physics simulation.
 - ElytraFly only reviews sustained upward gliding motion after known impulses are excluded. Firework boosts, custom movement plugins and server timing require review.
-- InvalidMovement, PositionSpoof and RotationSpoof use packet/world bounds and packet-to-server consistency observations. Packet queue delay, teleports and corrections can cause discrepancies.
+- InvalidMovement remains active review-only for out-of-world coordinates. PositionSpoof and RotationSpoof are intentionally inert because the current packet-to-next-tick comparisons are not sequence-aligned; queue delay, teleports, packet batching and rapid manual turns can cause discrepancies.
 - BoatFly, VehicleFly and EntityFly review repeated upward passenger movement by mount type. They do not simulate every collision, fluid, mount attribute, steering or 1.21.11 vehicle mechanic.
 - Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, InventoryMove, Step, HighJump and LongJump remain narrow review heuristics. They are not a complete 1.21.11 movement simulator.
 

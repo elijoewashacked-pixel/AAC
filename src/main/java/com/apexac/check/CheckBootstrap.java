@@ -28,7 +28,7 @@ import com.apexac.movement.ImpulseRecord;
 import com.apexac.config.ConfigManager;
 import com.apexac.violation.ViolationPipeline;
 
-/** Registers only implemented checks. Planned-but-unimplemented checks are not represented as fake entries. */
+/** Registers direct checks and review-only telemetry models; no-input compatibility entries remain disabled. */
 public final class CheckBootstrap {
     private CheckBootstrap() { }
 
@@ -95,8 +95,10 @@ public final class CheckBootstrap {
                 && movement.getBoolean("checks.blink.enabled", false));
 
         for (String id : ADDED_COMBAT) {
+            // PingSpoof remains intentionally inactive: current packet-arrival and reported-ping
+            // telemetry cannot distinguish manipulation from ordinary network scheduling.
             manager.register(new DeferredTelemetryCheck(id, CheckCategory.COMBAT, pipeline::accept),
-                    combatMaster && (!requiresPacketModule(id) || packetModule)
+                    !id.equals("pingspoof") && combatMaster && (!requiresPacketModule(id) || packetModule)
                             && combat.getBoolean("checks." + id + ".enabled", false));
         }
         for (String id : ADDED_MOVEMENT) {
@@ -156,7 +158,8 @@ public final class CheckBootstrap {
                 && movement.getBoolean("checks.blink.enabled", false));
 
         for (String id : ADDED_COMBAT) {
-            manager.setConfiguredEnabled(id, combatMaster && (!requiresPacketModule(id) || packetModule)
+            manager.setConfiguredEnabled(id, !id.equals("pingspoof") && combatMaster
+                    && (!requiresPacketModule(id) || packetModule)
                     && combat.getBoolean("checks." + id + ".enabled", false));
         }
         for (String id : ADDED_MOVEMENT) {

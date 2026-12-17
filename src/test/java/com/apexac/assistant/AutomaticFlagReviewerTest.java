@@ -15,33 +15,38 @@ class AutomaticFlagReviewerTest {
     private static final UUID PLAYER = UUID.randomUUID();
 
     @Test
-    void singleRawFlagProducesOneNeedsReviewNotice() {
+    void repeatedFlagsProduceAnotherNeedsReviewNoticeAfterCooldown() {
         AutomaticFlagReviewer gate = new AutomaticFlagReviewer();
         var decision = gate.evaluate(PLAYER,
                 () -> List.of(signal(PLAYER, "reach", "COMBAT", 10, 0.78, 50, 20.0, NOW_MS)),
                 NOW_MS, 1_000L);
         assertEquals(FlagReviewEngine.Verdict.INCONCLUSIVE, decision.review().verdict());
         assertTrue(decision.shouldAttemptStaffBroadcast());
-        gate.markStaffBroadcastDelivered(PLAYER);
         var next = gate.evaluate(PLAYER,
                 () -> List.of(signal(PLAYER, "reach", "COMBAT", 11, 0.78, 50, 20.0, NOW_MS + 500L)),
                 NOW_MS + 500L, 1_000L + 500_000_000L);
         assertFalse(next.shouldAttemptStaffBroadcast());
+        var afterCooldown = gate.evaluate(PLAYER,
+                () -> List.of(signal(PLAYER, "reach", "COMBAT", 12, 0.78, 50, 20.0, NOW_MS + 6_000L)),
+                NOW_MS + 6_000L, 1_000L + 6_000_000_000L);
+        assertTrue(afterCooldown.shouldAttemptStaffBroadcast());
     }
 
     @Test
-    void stableIndependentEvidenceCanPassAndOnlyAttemptsOneBroadcast() {
+    void stableIndependentEvidenceCanBeBroadcastAgainAfterCooldown() {
         AutomaticFlagReviewer gate = new AutomaticFlagReviewer();
         List<CheckSignal> signals = genuineFixture(PLAYER, NOW_MS);
         var approved = gate.evaluate(PLAYER, () -> signals, NOW_MS, 1_000L);
         assertEquals(FlagReviewEngine.Verdict.LIKELY_GENUINE, approved.review().verdict());
         assertTrue(approved.shouldAttemptStaffBroadcast());
 
-        gate.markStaffBroadcastDelivered(PLAYER);
         var next = gate.evaluate(PLAYER, () -> signals, NOW_MS + 500L,
                 1_000L + AutomaticFlagReviewer.MIN_REVIEW_INTERVAL_NANOS + 1L);
         assertEquals(FlagReviewEngine.Verdict.LIKELY_GENUINE, next.review().verdict());
         assertFalse(next.shouldAttemptStaffBroadcast());
+        var afterCooldown = gate.evaluate(PLAYER, () -> signals, NOW_MS + 6_000L,
+                1_000L + 6_000_000_000L);
+        assertTrue(afterCooldown.shouldAttemptStaffBroadcast());
     }
 
     @Test
@@ -134,7 +139,6 @@ class AutomaticFlagReviewerTest {
         List<CheckSignal> firstEpisode = genuineFixture(PLAYER, NOW_MS);
         var first = gate.evaluate(PLAYER, () -> firstEpisode, NOW_MS, 1_000L);
         assertTrue(first.shouldAttemptStaffBroadcast());
-        gate.markStaffBroadcastDelivered(PLAYER);
 
         long nextWindow = NOW_MS + FlagReviewEngine.REVIEW_WINDOW_MILLIS + 10_000L;
         List<CheckSignal> secondEpisode = genuineFixture(PLAYER, nextWindow);
