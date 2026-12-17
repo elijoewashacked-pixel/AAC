@@ -180,7 +180,6 @@ public final class AlertService {
         if (configured == null || configured.isBlank()) return;
         try {
             String normalized = configured.trim().toLowerCase(Locale.ROOT);
-            if (!normalized.contains(":")) normalized = normalized.replace('_', '.');
             NamespacedKey key = NamespacedKey.fromString(normalized);
             if (key == null || Registry.SOUNDS.get(key) == null) return;
             float volume = (float) Math.max(0.0, Math.min(2.0, alerts.getDouble("sound.volume", 0.6)));
