@@ -106,7 +106,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
         if (sender.hasPermission("apexac.info")) sender.sendMessage(ChatColor.YELLOW + "/apexac info" + ChatColor.GRAY + " - diagnostics");
         if (sender.hasPermission("apexac.reload")) sender.sendMessage(ChatColor.YELLOW + "/apexac reload" + ChatColor.GRAY + " - reload YAML settings");
         if (sender.hasPermission("apexac.debug")) sender.sendMessage(ChatColor.YELLOW + "/apexac debug <on|off>" + ChatColor.GRAY + " - toggle debug mode");
-        if (sender.hasPermission("apexac.checks")) sender.sendMessage(ChatColor.YELLOW + "/apexac checks" + ChatColor.GRAY + " - list implemented checks");
+        if (sender.hasPermission("apexac.checks")) sender.sendMessage(ChatColor.YELLOW + "/apexac checks" + ChatColor.GRAY + " - list registered check modules and status");
         if (sender.hasPermission("apexac.evidence")) sender.sendMessage(ChatColor.YELLOW + "/apexac evidence <online-player> [limit]" + ChatColor.GRAY + " - recent evidence");
         if (sender.hasPermission("apexac.report")) sender.sendMessage(ChatColor.YELLOW + "/apexac report <online-player> [limit]" + ChatColor.GRAY + " - evidence report");
         if (sender.hasPermission("apexac.alerts")) sender.sendMessage(ChatColor.YELLOW + "/apexac alerts <status|on|off|test|console on|off>" + ChatColor.GRAY + " - manage staff and console alerts");
@@ -150,17 +150,23 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
 
     private void sendChecks(CommandSender sender) {
         List<DetectionCheck> checks = plugin.checks().all();
-        sender.sendMessage(prefix() + ChatColor.AQUA + "Implemented detection checks (" + checks.size() + "):");
+        sender.sendMessage(prefix() + ChatColor.AQUA + "Registered check modules (" + checks.size() + "):");
         Map<String, com.apexac.check.CheckManager.RuntimeSnapshot> runtime = new java.util.HashMap<>();
         for (var snapshot : plugin.checks().runtimeSnapshots()) runtime.put(snapshot.checkId(), snapshot);
         for (DetectionCheck check : checks) {
-            ChatColor state = check.isEnabled() ? ChatColor.GREEN : ChatColor.GRAY;
+            ChatColor state = check.isEnabled() ? ChatColor.GREEN : ChatColor.RED;
             var metric = runtime.get(check.id());
             long callbacks = metric == null ? 0L : metric.swingEvents() + metric.hitEvents() + metric.packetEvents() + metric.movementEvents() + metric.impulseEvents();
             long failures = metric == null ? 0L : metric.failures();
             boolean faulted = metric != null && metric.faulted();
+            String moduleStatus;
+            if (!check.hasObservableInput()) moduleStatus = "DISABLED / NO OBSERVABLE INPUT";
+            else if (faulted) moduleStatus = "FAULTED / safely disabled";
+            else if (check.isReviewOnly()) moduleStatus = check.isEnabled()
+                    ? "REVIEW-ONLY / enabled" : "REVIEW-ONLY / disabled";
+            else moduleStatus = check.isEnabled() ? "enabled" : "disabled";
             sender.sendMessage(state + check.id() + ChatColor.DARK_GRAY + " [" + check.category().name() + "] "
-                    + (check.isEnabled() ? "enabled" : faulted ? "FAULTED / safely disabled" : "disabled") + ChatColor.GRAY
+                    + moduleStatus + ChatColor.GRAY
                     + " | event-dispatches=" + callbacks
                     + " | signals=" + plugin.violationPipeline().getAcceptedSignalCount(check.id())
                     + " | errors=" + failures);
