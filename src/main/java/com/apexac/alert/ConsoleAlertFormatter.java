@@ -50,7 +50,7 @@ public final class ConsoleAlertFormatter {
                 .append(" evidence=").append(support).append("/100")
                 .append(" observations=").append(review == null ? 0 : review.signalCount())
                 .append(" checks=").append(review == null ? 0 : review.distinctChecks())
-                .append(" review_reason=\\\"").append(oneLine(reviewReason, 160)).append('\\\"')
+                .append(" review_reason=\"").append(oneLine(reviewReason, 160)).append('"')
                 .toString();
     }
 
