@@ -70,4 +70,16 @@ class CheckCapabilityTest {
         assertFalse(pingSpoof.handlesCombatAction());
     }
 
+    @Test
+    void dispatcherCannotActivateARegisteredModuleWithoutInputs() {
+        var sink = (java.util.function.Consumer<com.apexac.violation.CheckSignal>) signal -> { };
+        var pingSpoof = new DeferredTelemetryCheck("pingspoof", CheckCategory.COMBAT, sink);
+        var manager = new CheckManager(new CheckRegistry());
+
+        manager.register(pingSpoof, true);
+        assertFalse(pingSpoof.isEnabled());
+        assertFalse(manager.setConfiguredEnabled("pingspoof", true));
+        assertFalse(manager.rearm("pingspoof", true));
+    }
+
 }
