@@ -1,6 +1,6 @@
 # APEX AC — Project Status (1.0.0-beta)
 
-**Status:** 1.0.0-beta review build with 49 catalogue IDs (26 direct partial checks, 22 review-only telemetry models, 1 intentionally inactive PingSpoof); not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #224 (`5e445e8`): 109 tests passed with 0 failures/errors/skips, and the shaded JAR artifact was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
+**Status:** 1.0.0-beta review build with 49 catalogue IDs (26 direct partial checks, 22 review-only telemetry models, 1 intentionally inactive PingSpoof); not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #227 (`056ea67`): 109 tests passed with 0 failures/errors/skips, and the shaded JAR artifact was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source beta candidate. It is not production-ready; a live Paper acceptance test has not been run.
@@ -65,7 +65,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 ## Patch-local validation actually performed
 
 - The earlier 24-entry registry note was stale. The current source audit counts 49 catalogue IDs: 26 direct check registrations, 22 active review-only telemetry models and one inactive PingSpoof entry.
-- Latest Java 21 GitHub Actions run #224 at commit `5e445e8` completed Maven `clean verify`: 109 tests passed, 0 failures, 0 errors and 0 skipped. The shaded JAR artifact upload succeeded. Local Maven execution and live Paper testing were not performed.
+- Latest Java 21 GitHub Actions run #227 at commit `056ea67` completed Maven `clean verify`: 109 tests passed, 0 failures, 0 errors and 0 skipped. The shaded JAR artifact upload succeeded. Local Maven execution and live Paper testing were not performed.
 - OpenJDK 21 pure-Java checks are run against the dependency-free movement-rule helper; results are recorded in the accompanying patch report.
 - Parsed `pom.xml` as XML and parsed all bundled YAML resources; duplicate keys and plugin/POM version mismatches are checked before packaging.
 
@@ -82,7 +82,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
 | 3 — Detection | All 49 catalogue IDs are accounted for (26 Partial, 22 Review-only, 1 Disabled); no module is certified Complete. Direct client-intent observability and complete version-specific physics remain limited and require live validation. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence review/forecast, malformed-packet guard and opt-in narrow block-collision correction present; general physics setbacks remain unimplemented. |
-| 5 — Verification/release | CI Maven build passes in run #224 (`5e445e8`), 109 tests pass; live integration, false-positive and performance gates remain open. |
+| 5 — Verification/release | CI Maven build passes in run #227 (`056ea67`), 109 tests pass; live integration, false-positive and performance gates remain open. |
 
 Do not call this production-ready or false-positive-proof. Do not use a single signal as a ban decision.
 
