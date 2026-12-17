@@ -124,18 +124,15 @@ public final class AlertService {
                 if (!rateAllowed) {
                     staffReason = "RATE_LIMITED";
                 } else {
-                    String message = AlertMessageFormatter.staffReviewed(playerName, signal, review);
-                    if (detailed) {
-                        message += ChatColor.DARK_GRAY + " [confidence=" + format(signal.confidence(), 2)
-                                + ", VL=" + format(violationTotal, 2)
-                                + ", ping=" + (ping < 0 ? "unknown" : ping + "ms")
-                                + ", TPS=" + format(tps, 1) + "]";
-                    }
+                    net.md_5.bungee.api.chat.BaseComponent[] message = StaffAlertComponents.build(
+                            playerName, signal, review, violationTotal, ping, tps,
+                            alerts.getBoolean("hover-details", true),
+                            alerts.getBoolean("interactive-inspect", true));
                     int failedRecipients = 0;
                     RuntimeException firstDeliveryFailure = null;
                     for (Player staff : recipients) {
                         try {
-                            staff.sendMessage(message);
+                            staff.spigot().sendMessage(message);
                             deliveredRecipients++;
                         } catch (RuntimeException ex) {
                             failedRecipients++;
