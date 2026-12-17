@@ -69,6 +69,21 @@ class AlertMessageFormatterTest {
                 extra.getClickEvent() != null && extra.getClickEvent().getValue().equals("/minecraft:tp Tester")));
     }
 
+    @Test
+    void staffAlertIncludesPingTpsAndReviewStatusPlaceholders() {
+        TextComponent root = (TextComponent) AlertMessageFormatter.staffComponent(
+                "Tester", signal("reach", "Reach"), null, 3.5, 72, 19.8,
+                "&8[&bAPEX&8] %player% %check% %vl% %ping% ping %tps% TPS %status%",
+                false, false, false)[0];
+        String plain = root.toPlainText();
+        assertTrue(plain.contains("Tester"));
+        assertTrue(plain.contains("Reach"));
+        assertTrue(plain.contains("3.5"));
+        assertTrue(plain.contains("72 ping"));
+        assertTrue(plain.contains("19.8 TPS"));
+        assertTrue(plain.contains("UNREVIEWED"));
+    }
+
     private static CheckSignal signal(String id, String name) {
         return new CheckSignal(UUID.randomUUID(), id, name, "COMBAT", 10,
                 System.currentTimeMillis(), 0.7, 0.5, "technical detail");
