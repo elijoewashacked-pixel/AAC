@@ -16,6 +16,7 @@ import com.apexac.integration.DiscordWebhookService;
 import com.apexac.listener.PlayerLifecycleListener;
 import com.apexac.listener.RuntimeCleanupListener;
 import com.apexac.mitigation.MitigationPolicy;
+import com.apexac.mitigation.CombatMitigationListener;
 import com.apexac.mitigation.MovementCollisionMitigationListener;
 import com.apexac.movement.MovementTrackerListener;
 import com.apexac.movement.MovementTrackingService;
@@ -57,6 +58,7 @@ public final class ApexAcPlugin extends JavaPlugin {
     private boolean externalPacketEventsDetected;
     private volatile boolean malformedPacketMitigationEnabled;
     private volatile boolean collisionCorrectionEnabled;
+    private volatile boolean combatReachMitigationEnabled;
     private ViolationEngine violationEngine;
     private DatabaseManager databaseManager;
     private EvidenceService evidenceService;
@@ -191,6 +193,7 @@ public final class ApexAcPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MovementTrackerListener(this, movementTrackingService, checkManager), this);
         getServer().getPluginManager().registerEvents(
                 new MovementCollisionMitigationListener(this, movementTrackingService), this);
+        getServer().getPluginManager().registerEvents(new CombatMitigationListener(this), this);
         getServer().getPluginManager().registerEvents(new CombatTrackerListener(combatTrackingService, checkManager), this);
         getServer().getPluginManager().registerEvents(new PacketLifecycleListener(packetObservationService), this);
         getServer().getPluginManager().registerEvents(
@@ -290,6 +293,9 @@ public final class ApexAcPlugin extends JavaPlugin {
             collisionCorrectionEnabled = cfg != null && cfg.getBoolean("enabled", false)
                     && cfg.getBoolean("movement.enabled", false)
                     && cfg.getBoolean("movement.collision-correction", false);
+            combatReachMitigationEnabled = cfg != null && cfg.getBoolean("enabled", false)
+                    && cfg.getBoolean("combat.enabled", false)
+                    && cfg.getBoolean("combat.cancel-invalid-interactions", false);
             if (cfg != null && cfg.getBoolean("movement.setback", false)) {
                 getLogger().warning("Movement setbacks are configured but not active: no verified movement simulator is bundled in this build.");
             }
@@ -402,7 +408,7 @@ public final class ApexAcPlugin extends JavaPlugin {
 
     public boolean setMalformedPacketMitigationEnabled(boolean enabled) {
         Map<String, Boolean> settings = new LinkedHashMap<>();
-        settings.put("enabled", enabled || collisionCorrectionEnabled);
+        settings.put("enabled", enabled || collisionCorrectionEnabled || combatReachMitigationEnabled);
         settings.put("packets.enabled", enabled);
         settings.put("packets.cancel-malformed", enabled);
         if (!configManager.setBooleansAndSave(Map.of("mitigation.yml", settings))) return false;
@@ -414,9 +420,21 @@ public final class ApexAcPlugin extends JavaPlugin {
 
     public boolean setCollisionCorrectionEnabled(boolean enabled) {
         Map<String, Boolean> settings = new LinkedHashMap<>();
-        settings.put("enabled", enabled || malformedPacketMitigationEnabled);
+        settings.put("enabled", enabled || malformedPacketMitigationEnabled || combatReachMitigationEnabled);
         settings.put("movement.enabled", enabled);
         settings.put("movement.collision-correction", enabled);
+        if (!configManager.setBooleansAndSave(Map.of("mitigation.yml", settings))) return false;
+        applyReloadedSettings();
+        return true;
+    }
+
+    public boolean isCombatReachMitigationEnabled() { return combatReachMitigationEnabled; }
+
+    public boolean setCombatReachMitigationEnabled(boolean enabled) {
+        Map<String, Boolean> settings = new LinkedHashMap<>();
+        settings.put("enabled", enabled || malformedPacketMitigationEnabled || collisionCorrectionEnabled);
+        settings.put("combat.enabled", enabled);
+        settings.put("combat.cancel-invalid-interactions", enabled);
         if (!configManager.setBooleansAndSave(Map.of("mitigation.yml", settings))) return false;
         applyReloadedSettings();
         return true;
