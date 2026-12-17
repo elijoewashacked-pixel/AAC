@@ -212,7 +212,9 @@ public final class CustomizeMenu implements Listener {
         lore.add(ChatColor.GRAY + "Category: " + entry.category);
         lore.add(ChatColor.GRAY + "Saved setting: " + (configured ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF"));
         lore.add(ChatColor.GRAY + "Actually running: " + (running ? ChatColor.GREEN + "YES" : ChatColor.RED + "NO"));
-        if (entry.reviewOnly) lore.add(ChatColor.YELLOW + "REVIEW-ONLY: evidence collection; no independent enforcement.");
+        lore.add(ChatColor.GRAY + "Detection status: " + (entry.reviewOnly ? ChatColor.YELLOW + "REVIEW-ONLY" : ChatColor.YELLOW + "PARTIAL"));
+        lore.add(ChatColor.GRAY + "Enforcement: evidence and staff review only; flags do not independently cancel actions.");
+        if (entry.reviewOnly) lore.add(ChatColor.YELLOW + "Telemetry correlation only; do not treat as proof of cheating.");
         if (isPacketDependent(entry.id) && !plugin.isPacketIntegrationAvailable()) lore.add(ChatColor.RED + "Needs PacketEvents (not connected)");
         lore.add(ChatColor.YELLOW + "Click to toggle");
         // Render the runtime state: a saved ON switch is not active when its parent module,
