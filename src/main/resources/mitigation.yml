@@ -12,6 +12,11 @@ movement:
 combat:
   enabled: false
   cancel-invalid-interactions: false
+  # Cancels only a direct melee hit well beyond the current interaction range.
+  # These are conservative fail-open guards, not calibrated latency compensation.
+  extra-range-margin: 1.25
+  max-ping-ms: 250
+  minimum-tps: 18.0
 exemptions:
   creative: true
   spectator: true
