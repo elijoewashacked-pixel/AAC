@@ -92,8 +92,8 @@ public final class AutomaticFlagReviewer {
         }
 
         FlagReviewEngine.ReviewResult result = state.lastResult == null ? inconclusive() : state.lastResult;
-        // Staff should see one clearly-labelled review notice even when evidence is
-        // inconclusive. Likely-false-positive episodes remain quiet. Discord stays stricter.
+        // Staff may receive a clearly-labelled, rate-limited notice even when evidence is
+        // inconclusive. The retry interval prevents permanent suppression; false positives stay quiet.
         boolean attemptBroadcast = result.verdict() != FlagReviewEngine.Verdict.LIKELY_FALSE_POSITIVE
                 && (state.lastBroadcastAttemptNanos == 0L
                     || nowNanos - state.lastBroadcastAttemptNanos >= BROADCAST_RETRY_INTERVAL_NANOS
