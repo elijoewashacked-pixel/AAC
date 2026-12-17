@@ -20,6 +20,7 @@ public final class AlertService {
     private final AlertRateLimiter staffRateLimiter = new AlertRateLimiter();
     private final AlertRateLimiter consoleRateLimiter = new AlertRateLimiter();
     private final AlertRateLimiter discordRateLimiter = new AlertRateLimiter();
+    private final AlertRateLimiter staffFailureLogLimiter = new AlertRateLimiter();
 
     public AlertService(Plugin plugin, ConfigManager configs, DiscordWebhookService discord) {
         this.plugin = plugin;
@@ -151,7 +152,8 @@ public final class AlertService {
         }
 
         if (!staffDelivered && shouldAttemptBroadcast
-                && ("NO_AUTHORIZED_STAFF_ONLINE".equals(staffReason) || "SEND_FAILED".equals(staffReason))) {
+                && ("NO_AUTHORIZED_STAFF_ONLINE".equals(staffReason) || "SEND_FAILED".equals(staffReason))
+                && staffFailureLogLimiter.allow(signal.playerId(), System.nanoTime(), 5_000L, 6)) {
             plugin.getLogger().warning("[APEX AC] Staff alert not delivered: reason=" + staffReason
                     + " player=" + signal.playerId()
                     + ("NO_AUTHORIZED_STAFF_ONLINE".equals(staffReason)
@@ -214,11 +216,13 @@ public final class AlertService {
         staffRateLimiter.remove(playerId);
         consoleRateLimiter.remove(playerId);
         discordRateLimiter.remove(playerId);
+        staffFailureLogLimiter.remove(playerId);
     }
     public void clear() {
         staffRateLimiter.clear();
         consoleRateLimiter.clear();
         discordRateLimiter.clear();
+        staffFailureLogLimiter.clear();
     }
 
     private static String format(double value, int decimals) {
