@@ -8,7 +8,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.Sound;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -175,10 +176,13 @@ public final class AlertService {
         String configured = alerts.getString("sound.name", "");
         if (configured == null || configured.isBlank()) return;
         try {
-            Sound sound = Sound.valueOf(configured.trim().toUpperCase(Locale.ROOT));
+            String normalized = configured.trim().toLowerCase(Locale.ROOT);
+            if (!normalized.contains(":")) normalized = normalized.replace('_', '.');
+            NamespacedKey key = NamespacedKey.fromString(normalized);
+            if (key == null || Registry.SOUNDS.get(key) == null) return;
             float volume = (float) Math.max(0.0, Math.min(2.0, alerts.getDouble("sound.volume", 0.6)));
             float pitch = (float) Math.max(0.5, Math.min(2.0, alerts.getDouble("sound.pitch", 1.2)));
-            player.playSound(player.getLocation(), sound, volume, pitch);
+            player.playSound(player.getLocation(), key.toString(), volume, pitch);
         } catch (IllegalArgumentException ignored) {
             // An invalid optional sound must never break alert delivery.
         }
