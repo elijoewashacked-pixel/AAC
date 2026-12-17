@@ -11,6 +11,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -46,6 +47,7 @@ public final class CombatMitigationListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDirectPlayerHit(EntityDamageByEntityEvent event) {
         if (!plugin.isCombatReachMitigationEnabled()) return;
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(event.getDamager() instanceof Player attacker)
                 || !(event.getEntity() instanceof Player target)) return;
         if (attacker == target || attacker.getWorld() != target.getWorld()
