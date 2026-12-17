@@ -28,7 +28,10 @@ class StaffAlertComponentsTest {
                 4.5, 42, 19.8, true, true);
         String plain = TextComponent.toLegacyText(message);
 
-        assertTrue(plain.contains("CORROBORATED REVIEW"));
+        assertTrue(plain.contains("STAFF REVIEW"));
+        assertTrue(plain.contains("CORROBORATED SIGNALS"));
+        assertTrue(plain.contains("Possible behavior:"));
+        assertTrue(plain.contains("Evidence support:"));
         assertTrue(plain.contains("TestPlayer"));
         assertTrue(plain.contains("VIEW EVIDENCE"));
         assertTrue(plain.contains("76/100"));
@@ -55,7 +58,8 @@ class StaffAlertComponentsTest {
         assertNull(findClick(disabled, ClickEvent.Action.RUN_COMMAND));
         assertNull(findClick(invalidName, ClickEvent.Action.RUN_COMMAND));
         assertNull(findHover(disabled));
-        assertTrue(TextComponent.toLegacyText(invalidName).contains("NEEDS REVIEW"));
+        assertTrue(TextComponent.toLegacyText(invalidName).contains("INCONCLUSIVE"));
+        assertTrue(TextComponent.toLegacyText(invalidName).contains("STAFF REVIEW"));
     }
 
     private static ClickEvent findClick(BaseComponent[] components, ClickEvent.Action action) {
