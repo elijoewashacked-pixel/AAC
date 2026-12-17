@@ -1,5 +1,5 @@
-# Only deterministic protocol-invalid packet blocking is available in this build.
-# Movement physics setbacks remain disabled until a verified 1.21.11 simulator exists.
+# Available mitigations are narrow packet validation, collision-only correction and an extreme direct-reach guard.
+# Broad movement setbacks and historical combat rewind remain disabled until their models are verified.
 enabled: false
 mode: REVIEW
 packets:
