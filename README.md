@@ -182,6 +182,7 @@ Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, In
 | `/apexac mitigation status` | `apexac.mitigation` | Shows the active mitigation state and PacketEvents connection. |
 | `/apexac mitigation packet-validation on|off` | `apexac.mitigation` | Enables/disables cancellation of clearly malformed movement packet values. Requires PacketEvents; off by default. |
 | `/apexac mitigation collision-correction on|off` | `apexac.mitigation` | Enables/disables narrow correction when a short move newly intersects an already-loaded block collision shape. Off by default; not a general physics setback. |
+| `/apexac mitigation combat-reach on|off` | `apexac.mitigation` | Enables/disables an extreme direct-melee reach guard using current target bounds. Off by default; no historical rewind or Hitbox validation. |
 
 `apexac.admin` inherits all administrative child permissions. `apexac.exempt` exempts a player from the future punishment dispatcher. Commands support separately granted child permissions too.
 
@@ -194,7 +195,7 @@ Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, In
 | `combat.yml` | Combat module and individual combat-check switches. |
 | `movement.yml` | Movement module and individual movement-check switches. |
 | `vehicles.yml` | Vehicle module switch and per-mount review-model settings. |
-| `mitigation.yml` | Optional malformed-packet blocking and narrow block-collision correction; both are off by default. General movement physics setbacks are not implemented. |
+| `mitigation.yml` | Optional malformed-packet blocking, narrow block-collision correction and extreme direct-reach guard; all are off by default. General movement physics setbacks and historical combat rewind are not implemented. |
 | `punishments.yml` | Enforcement policy and command templates; disabled by default, with no default commands. |
 | `alerts.yml` | Independent staff and console alert settings/rate limits; both enabled by default on new installations. |
 | `messages.yml` | Command prefix/messages; legacy `&` colors are translated. |
@@ -225,7 +226,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - The catalogue accounts for 49 IDs: 26 direct check registrations, 22 active review-only telemetry models and one inactive PingSpoof entry. The telemetry models correlate target switching, view alignment, rotation-to-attack timing, attack-time ground claims, blocking state, action cooldown, packet gaps and projectile outcomes. Movement models observe jump cadence, lateral movement, gliding rise, packet/world bounds and server/packet disagreement. Vehicle models inspect repeated vertical movement while mounted. These signals do not directly expose client-side aim code, triggerbot intent, actual ping manipulation, private ESP/freecam rendering, or a version-complete vehicle/movement physics state. See `docs/DEFERRED_CHECKS.md` for the remaining observability limits.
 - The server cannot directly read a modified client's private freecam camera coordinates. Any future freecam-related logic must validate server-observable interactions only.
 - Spear Jab/Charge/Lunge and mounted spear combat require separate verified models; the current Reach check excludes spear items.
-- Mitigation is narrow and opt-in. `/apexac mitigation packet-validation on` lets PacketEvents cancel clearly malformed movement packet values. `/apexac mitigation collision-correction on` reverts only a short move whose translated server hitbox newly overlaps an already-loaded block collision shape. It skips teleports, recent impulses, special movement modes, exempt players and unknown/unloaded chunks. This limited collision guard is not a full physics simulator, general setback engine or combat cancellation system; it is disabled by default and needs live Paper 1.21.11 testing.
+- Mitigation is narrow and opt-in. `/apexac mitigation packet-validation on` lets PacketEvents cancel clearly malformed movement packet values. `/apexac mitigation collision-correction on` reverts only a short move whose translated server hitbox newly overlaps an already-loaded block collision shape. `/apexac mitigation combat-reach on` cancels only direct `ENTITY_ATTACK` PvP hits far beyond the current interaction range, and fails open under uncertain network, TPS, movement, teleport or impulse context. This is not historical Reach rewind, Hitbox validation, a full physics simulator or a general setback engine; all three mitigations are disabled by default and need live Paper 1.21.11 testing.
 - Punishments are disabled by default, have no default commands, and are not recommended for production until controlled validation is complete.
 - SQLite persistence and Discord delivery have not been tested against a live Paper server in this environment.
 
@@ -256,7 +257,7 @@ Paper documents that `Player#getPing()` is an application-layer estimate and mus
 
 - Plain-language alerts by default. Set `detailed-messages: true` in `alerts.yml` to include confidence, VL, optional ping/TPS, and raw evidence detail. Ping is display-only; Paper explicitly says `Player#getPing()` is not a suitable anti-cheat measurement.
 - `/apexac customize [search]` opens a search/filter/sort browser. Sort modes are Name A-Z, Actually enabled first, and Category; the category filters and page controls are included. The emerald bulk-enables concrete registered checks only.
-- `/apexac mitigation status` reports mitigation. `/apexac mitigation packet-validation on|off` optionally cancels only clearly malformed movement packet values and requires the bundled PacketEvents bridge.
+- `/apexac mitigation status` reports mitigation. `/apexac mitigation packet-validation on|off` optionally cancels only clearly malformed movement packet values and requires the bundled PacketEvents bridge. `/apexac mitigation combat-reach on|off` controls the separate extreme direct-melee hard-limit guard.
 - `/apexac checks` reports event-dispatch counts, per-check signal totals, internal errors and the total signal count.
 - Recent global signal history and the check registry now have explicit player/signal bounds; the assistant feed continues recording globally even when the per-player score table is full.
 
