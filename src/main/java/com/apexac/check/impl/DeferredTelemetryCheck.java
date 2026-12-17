@@ -474,8 +474,12 @@ public final class DeferredTelemetryCheck extends AbstractDetectionCheck {
         return switch (id) {
             // PingSpoof is intentionally excluded: packet arrival gaps plus Player#getPing()
             // cannot distinguish deliberate manipulation from ordinary network scheduling.
-            case "killaura", "aimassist", "aimbot", "triggerbot", "hitbox", "backtrack", "fakelag",
-                    "invalidmovement", "positionspoof", "rotationspoof", "criticals", "strafe" -> true;
+            // Packet-gap and packet-to-next-tick position/rotation comparisons are not
+            // synchronized strongly enough to distinguish ordinary latency, jitter, batching,
+            // and queue delay from deliberate manipulation. Keep these entries registered but
+            // inactive until a sequence-aligned model has defensible negative fixtures.
+            case "killaura", "aimassist", "aimbot", "triggerbot", "hitbox", "backtrack",
+                    "invalidmovement", "criticals", "strafe" -> true;
             default -> false;
         };
     }
