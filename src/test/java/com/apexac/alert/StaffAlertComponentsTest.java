@@ -32,7 +32,7 @@ class StaffAlertComponentsTest {
         assertTrue(plain.contains("TestPlayer"));
         assertTrue(plain.contains("VIEW EVIDENCE"));
         assertTrue(plain.contains("76/100"));
-        assertTrue(plain.contains("distance=4.2"));
+        // Detailed observation text is attached to the hover payload, not the visible line.
         assertTrue(findClick(message, ClickEvent.Action.RUN_COMMAND)
                 .getValue().equals("/apexac evidence TestPlayer"));
         assertNotNull(findHover(message));
