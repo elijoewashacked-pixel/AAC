@@ -1,13 +1,13 @@
 # Available mitigations are narrow packet validation, collision-only correction and an extreme direct-reach guard.
 # Broad movement setbacks and historical combat rewind remain disabled until their models are verified.
-enabled: false
+enabled: true
 mode: REVIEW
 packets:
   enabled: false
   cancel-malformed: false
 movement:
-  enabled: false
-  collision-correction: false
+  enabled: true
+  collision-correction: true
   setback: false
 combat:
   enabled: false
