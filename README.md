@@ -8,7 +8,7 @@ The 49 catalogue IDs are accounted for, but they are not 49 complete detectors: 
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
-> **Status: 1.0.0-beta review release candidate; not production-certified.** The 49 catalogue IDs are accounted for, but they are not 49 complete detectors: 26 direct check registrations are Partial, 22 active telemetry models are Review-only, and PingSpoof is intentionally inactive because it has no defensible server-observable input. See `docs/MODULE_AUDIT.md` for the per-module inventory. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
+> **Status: 1.0.0-beta review release candidate; not production-certified.** The 49 catalogue IDs are accounted for, but they are not 49 complete detectors: 26 direct check registrations are Partial, 19 active telemetry models are Review-only, and FakeLag, PingSpoof, PositionSpoof and RotationSpoof are intentionally inactive because it has no defensible server-observable input. See `docs/MODULE_AUDIT.md` for the per-module inventory. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
 
 ## Requirements
 
@@ -66,7 +66,7 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 | `criticals` | Combat/packets | Correlates client ground claims with server support/vertical context; does not prove an invalid critical modifier. |
 | `autoblock` | Combat | Correlates accepted hits with server-reported blocking; legitimate shield timing is possible. |
 | `backtrack` | Combat/packets | Correlates attack packets, packet gaps and extended hit distance; cannot inspect client target history. |
-| `fakelag` | Network/packets | Reviews repeated packet-arrival gaps; network jitter and scheduling can resemble this. `pingspoof` remains registered but intentionally does not emit evidence because packet gaps and `Player#getPing()` cannot prove ping manipulation. |
+| `fakelag` / `pingspoof` | Network/packets | Intentionally inactive: packet gaps and coarse `Player#getPing()` cannot distinguish ordinary network instability from manipulation. |
 | `nocooldown` | Combat | Reviews adjacent-tick hits while server attack cooldown is low; overlaps FastAttack evidence and vanilla weak hits. |
 | `projectileaim` | Combat | Tracks projectile launches, impacts and entity hits; accuracy is not proof of automated aim. |
 | `autototem` | Combat | Correlates totem pops and rapid hand swaps; cannot distinguish manual macros from normal input. |
@@ -75,7 +75,7 @@ The server has an **11 GB total RAM allocation**. That is not a plugin memory ta
 | `strafe` | Movement/packets | Reviews sustained lateral travel against recent input telemetry; requires PacketEvents and is inference-only. |
 | `elytrafly` | Movement | Reviews sustained upward gliding motion after tracked impulses are excluded. |
 | `invalidmovement` | Movement/packets | Reviews repeated packet coordinates outside world height/border bounds. |
-| `positionspoof` / `rotationspoof` | Movement/packets | Reviews packet-to-server position/rotation discrepancies and rapid rotation discontinuities. |
+| `positionspoof` / `rotationspoof` | Movement/packets | Intentionally inactive: current packet-to-next-tick comparisons are not sequence-aligned and can mistake batching, queue delay or rapid manual turns for spoofing. |
 | `boatfly` / `vehiclefly` / `entityfly` | Vehicles | Reviews repeated upward passenger movement by mount type; not a complete vehicle physics simulation. |
 
 All forty-nine registered checks are **disabled by default**. They emit review evidence only; they do not generally cancel attacks, correct movement, or directly punish players.
@@ -149,7 +149,7 @@ AutoClicker additionally requires the bundled PacketEvents bridge to be initiali
 
 - `checks.yml`: `modules.movement.enabled: true`
 - `movement.yml`: `enabled: true`
-- `movement.yml`: enable the individual `checks.<id>.enabled` switches for the desired movement model. Packet-dependent models (`blink`, `packet-sanity`, `timer`, `invalidmovement`, `positionspoof`, `rotationspoof`, and `strafe`) also require `checks.yml: modules.packets.enabled: true` and PacketEvents.
+- `movement.yml`: enable the individual `checks.<id>.enabled` switches for the desired movement model. Packet-dependent models (`blink`, `packet-sanity`, `timer`, `invalidmovement` and `strafe` (PositionSpoof and RotationSpoof remain inactive)) also require `checks.yml: modules.packets.enabled: true` and PacketEvents.
 
 Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, InventoryMove, Step, HighJump, LongJump, BunnyHop, Strafe and ElytraFly are review heuristics, not a full movement simulator. They do not cancel movement or apply setbacks. All catalogue keys now map to registered model implementations; however, some only provide low-confidence telemetry correlations and must not be treated as definitive cheat detections. Debug file/logging sub-options not described as active are reserved scaffolding.
 
@@ -176,7 +176,7 @@ Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, In
 | `/apexac alerts on` / `off` | `apexac.alerts` | Enables/disables in-game staff alerts and saves the setting to `alerts.yml`. |
 | `/apexac alerts console on` / `off` | `apexac.alerts` | Enables/disables plain-text console detection alerts. |
 | `/apexac alerts test` | `apexac.alerts` | Writes a console test line and sends a test message to online players with the configured staff permission. |
-| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. Modules with observable inputs can be toggled; review-only models are labelled, and PingSpoof is view-only and disabled. Packet-dependent models require PacketEvents. |
+| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. Modules with observable inputs can be toggled; review-only models are labelled, and FakeLag, PingSpoof, PositionSpoof and RotationSpoof are view-only and disabled. Packet-dependent models require PacketEvents. |
 | `/apexac ai <question>` | `apexac.assistant` | Explains recorded observations and check status. |
 | `/apexac ai review <player>` | `apexac.assistant` | Reviews recent evidence, reports verdict reasons and a 30-second signal-activity trend/forecast. The forecast is not a cheating probability and never punishes. |
 | `/apexac mitigation status` | `apexac.mitigation` | Shows the active mitigation state and PacketEvents connection. |
@@ -223,7 +223,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - The Reach check is heuristic and not a full rewind/target-history model. It remains disabled by default.
 - AutoClicker cadence is a weak statistical signal and can be affected by packet jitter, input hardware, and server scheduling. It remains disabled by default and is review-only.
 - Packet Sanity validates a narrow set of malformed values. It is not a general movement anti-cheat.
-- The catalogue accounts for 49 IDs: 26 direct check registrations, 22 active review-only telemetry models and one inactive PingSpoof entry. The telemetry models correlate target switching, view alignment, rotation-to-attack timing, attack-time ground claims, blocking state, action cooldown, packet gaps and projectile outcomes. Movement models observe jump cadence, lateral movement, gliding rise, packet/world bounds and server/packet disagreement. Vehicle models inspect repeated vertical movement while mounted. These signals do not directly expose client-side aim code, triggerbot intent, actual ping manipulation, private ESP/freecam rendering, or a version-complete vehicle/movement physics state. See `docs/DEFERRED_CHECKS.md` for the remaining observability limits.
+- The catalogue accounts for 49 IDs: 26 direct check registrations, 19 active review-only telemetry models and four inactive network/spoof entries. The telemetry models correlate target switching, view alignment, rotation-to-attack timing, attack-time ground claims, blocking state, action cooldown, packet gaps and projectile outcomes. Movement models observe jump cadence, lateral movement, gliding rise, packet/world bounds and server/packet disagreement. Vehicle models inspect repeated vertical movement while mounted. These signals do not directly expose client-side aim code, triggerbot intent, actual ping manipulation, private ESP/freecam rendering, or a version-complete vehicle/movement physics state. See `docs/DEFERRED_CHECKS.md` for the remaining observability limits.
 - The server cannot directly read a modified client's private freecam camera coordinates. Any future freecam-related logic must validate server-observable interactions only.
 - Spear Jab/Charge/Lunge and mounted spear combat require separate verified models; the current Reach check excludes spear items.
 - Mitigation is narrow and opt-in. `/apexac mitigation packet-validation on` lets PacketEvents cancel clearly malformed movement packet values. `/apexac mitigation collision-correction on` reverts only a short move whose translated server hitbox newly overlaps an already-loaded block collision shape. `/apexac mitigation combat-reach on` cancels only direct `ENTITY_ATTACK` PvP hits far beyond the current interaction range, and fails open under uncertain network, TPS, movement, teleport or impulse context. This is not historical Reach rewind, Hitbox validation, a full physics simulator or a general setback engine; all three mitigations are disabled by default and need live Paper 1.21.11 testing.
