@@ -7,6 +7,7 @@ import com.apexac.check.impl.PacketSanityCheck;
 import com.apexac.check.impl.ReachCheck;
 import com.apexac.check.impl.TimerCheck;
 import com.apexac.check.impl.WallHitCheck;
+import com.apexac.check.impl.DeferredTelemetryCheck;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,4 +48,26 @@ class CheckCapabilityTest {
         assertTrue(timer.handlesPacket());
         assertFalse(timer.handlesConfirmedHit());
     }
+    @Test
+    void deferredModelsDeclareReviewOnlyAndPingSpoofHasNoActiveInput() {
+        var sink = (java.util.function.Consumer<com.apexac.violation.CheckSignal>) signal -> { };
+        var aimAssist = new DeferredTelemetryCheck("aimassist", CheckCategory.COMBAT, sink);
+        assertTrue(aimAssist.isReviewOnly());
+        assertTrue(aimAssist.hasObservableInput());
+        assertTrue(aimAssist.handlesConfirmedHit());
+
+        var elytra = new DeferredTelemetryCheck("elytrafly", CheckCategory.MOVEMENT, sink);
+        assertTrue(elytra.isReviewOnly());
+        assertTrue(elytra.hasObservableInput());
+        assertTrue(elytra.handlesMovement());
+
+        var pingSpoof = new DeferredTelemetryCheck("pingspoof", CheckCategory.COMBAT, sink);
+        assertTrue(pingSpoof.isReviewOnly());
+        assertFalse(pingSpoof.hasObservableInput());
+        assertFalse(pingSpoof.handlesPacket());
+        assertFalse(pingSpoof.handlesMovement());
+        assertFalse(pingSpoof.handlesConfirmedHit());
+        assertFalse(pingSpoof.handlesCombatAction());
+    }
+
 }
