@@ -18,6 +18,10 @@ rate-limit:
   enabled: true
   max-per-player-per-minute: 6
   cooldown-ms: 750
+  # Shared across all offending players; prevents simultaneous flags from flooding staff.
+  global-enabled: true
+  global-max-per-minute: 60
+  global-cooldown-ms: 250
 
 # Discord has a separate limiter so staff/console cooldowns cannot suppress webhook delivery.
 discord:
