@@ -31,7 +31,7 @@ public final class ConsoleAlertFormatter {
     /** Single-line trace showing why a raw signal was or was not sent to staff. */
     public static String formatReview(String playerName, CheckSignal signal,
                                       com.apexac.assistant.FlagReviewEngine.ReviewResult review,
-                                      boolean staffBroadcastDelivered, String staffDeliveryReason,
+                                      boolean staffBroadcastSent, String staffDeliveryReason,
                                       int deliveredRecipients) {
         String verdict = review == null ? "INCONCLUSIVE" : review.verdict().name();
         int support = review == null ? 0 : review.evidenceSupport();
@@ -41,7 +41,7 @@ public final class ConsoleAlertFormatter {
                 .append(review != null && review.verdict() == com.apexac.assistant.FlagReviewEngine.Verdict.LIKELY_GENUINE
                         ? "APPROVED" : "HELD")
                 .append(" staff_broadcast=")
-                .append(staffBroadcastDelivered ? "DELIVERED" : "NOT_SENT")
+                .append(staffBroadcastSent ? "SENT" : "NOT_SENT")
                 .append(" staff_reason=").append(oneLine(staffDeliveryReason, 64))
                 .append(" staff_recipients=").append(Math.max(0, deliveredRecipients))
                 .append(" player=").append(oneLine(playerName, 64))
