@@ -136,6 +136,7 @@ public final class CheckManager {
     public boolean setConfiguredEnabled(String id, boolean enabled) {
         for (DetectionCheck check : checks) {
             if (!check.id().equalsIgnoreCase(id)) continue;
+            if (enabled && !check.hasObservableInput()) return false;
             CheckStats metric = stats.get(check.id());
             check.setEnabled(enabled && (metric == null || !metric.faulted));
             return true;
