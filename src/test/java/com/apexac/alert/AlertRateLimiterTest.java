@@ -40,6 +40,28 @@ class AlertRateLimiterTest {
     }
 
     @Test
+    void appliesGlobalCapAcrossDifferentPlayers() {
+        AlertRateLimiter limiter = new AlertRateLimiter();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        assertTrue(limiter.allow(first, 1_000_000_000L, 0L, 60, 0L, 1));
+        assertFalse(limiter.allow(second, 2_000_000_000L, 0L, 60, 0L, 1));
+        assertTrue(limiter.allow(second, 61_000_000_000L, 0L, 60, 0L, 1));
+    }
+
+    @Test
+    void globalDenialDoesNotConsumeAnotherPlayersCooldown() {
+        AlertRateLimiter limiter = new AlertRateLimiter();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        assertTrue(limiter.allow(first, 1_000_000_000L, 5_000L, 60, 10_000L, 60));
+        assertFalse(limiter.allow(second, 2_000_000_000L, 5_000L, 60, 10_000L, 60));
+        assertTrue(limiter.allow(second, 11_000_000_000L, 5_000L, 60, 10_000L, 60));
+    }
+
+    @Test
     void boundsTrackedPlayerWindows() {
         AlertRateLimiter limiter = new AlertRateLimiter();
         for (int i = 0; i < 2_100; i++) {
