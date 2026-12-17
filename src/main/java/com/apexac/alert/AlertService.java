@@ -8,6 +8,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.Sound;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -109,14 +110,20 @@ public final class AlertService {
                 allowed = staffRateLimiter.allow(signal.playerId(), System.nanoTime(), cooldown, maximum);
             }
             if (allowed) {
-                String message = AlertMessageFormatter.staffReviewed(playerName, signal, review);
-                if (detailed) {
-                    message += ChatColor.DARK_GRAY + " [confidence=" + format(signal.confidence(), 2)
-                            + ", VL=" + format(violationTotal, 2)
-                            + ", ping=" + (ping < 0 ? "unknown" : ping + "ms")
-                            + ", TPS=" + format(tps, 1) + "]";
+                String format = alerts.getString("format",
+                        "&8[&bAPEX&8] &f%player% &7failed &b%check% &8(%info%) &7[&c%vl% VL&7]");
+                boolean hoverEnabled = alerts.getBoolean("hover.enabled", true);
+                boolean buttonsEnabled = alerts.getBoolean("buttons.enabled", true);
+                boolean teleportButton = alerts.getBoolean("buttons.teleport", true);
+                for (Player staff : recipients) {
+                    boolean canTeleport = teleportButton
+                            && (staff.hasPermission("minecraft.command.teleport")
+                            || staff.hasPermission("minecraft.command.tp"));
+                    staff.spigot().sendMessage(AlertMessageFormatter.staffComponent(
+                            playerName, signal, review, violationTotal, ping, tps, format,
+                            hoverEnabled, buttonsEnabled, canTeleport));
+                    playConfiguredSound(staff, alerts);
                 }
-                for (Player staff : recipients) staff.sendMessage(message);
                 staffDelivered = true;
             }
         }
@@ -150,16 +157,31 @@ public final class AlertService {
         String permission = alerts == null ? "apexac.alerts"
                 : alerts.getString("staff-permission", "apexac.alerts");
         if (permission == null || permission.isBlank()) permission = "apexac.alerts";
-        String message = ChatColor.DARK_PURPLE + "[APEX] " + ChatColor.GREEN
-                + "Alert test successful. Staff notifications are reaching this account.";
+        boolean hoverEnabled = alerts == null || alerts.getBoolean("hover.enabled", true);
+        boolean buttonsEnabled = alerts == null || alerts.getBoolean("buttons.enabled", true);
         int recipients = 0;
         for (Player staff : Bukkit.getOnlinePlayers()) {
             if (staff.hasPermission(permission)) {
-                staff.sendMessage(message);
+                staff.spigot().sendMessage(AlertMessageFormatter.staffTestComponent(hoverEnabled, buttonsEnabled));
+                playConfiguredSound(staff, alerts);
                 recipients++;
             }
         }
         return recipients;
+    }
+
+    private void playConfiguredSound(Player player, org.bukkit.configuration.ConfigurationSection alerts) {
+        if (alerts == null || !alerts.getBoolean("sound.enabled", false)) return;
+        String configured = alerts.getString("sound.name", "");
+        if (configured == null || configured.isBlank()) return;
+        try {
+            Sound sound = Sound.valueOf(configured.trim().toUpperCase(Locale.ROOT));
+            float volume = (float) Math.max(0.0, Math.min(2.0, alerts.getDouble("sound.volume", 0.6)));
+            float pitch = (float) Math.max(0.5, Math.min(2.0, alerts.getDouble("sound.pitch", 1.2)));
+            player.playSound(player.getLocation(), sound, volume, pitch);
+        } catch (IllegalArgumentException ignored) {
+            // An invalid optional sound must never break alert delivery.
+        }
     }
 
     public boolean areStaffAlertsEnabled() {
