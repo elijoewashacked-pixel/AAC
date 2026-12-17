@@ -40,6 +40,24 @@ class ConsoleAlertFormatterTest {
     }
 
     @Test
+    void reviewLineReportsActualStaffDeliveryOutcomeAndReason() {
+        CheckSignal signal = new CheckSignal(UUID.randomUUID(), "reach", "Reach", "COMBAT",
+                42L, System.currentTimeMillis(), 0.8, 1.0, "distance=5.2");
+
+        String notSent = ConsoleAlertFormatter.formatReview("Player", signal, null,
+                false, "NO_AUTHORIZED_STAFF_ONLINE", 0);
+        assertTrue(notSent.contains("staff_broadcast=NOT_SENT"));
+        assertTrue(notSent.contains("staff_reason=NO_AUTHORIZED_STAFF_ONLINE"));
+        assertTrue(notSent.contains("staff_recipients=0"));
+
+        String delivered = ConsoleAlertFormatter.formatReview("Player", signal, null,
+                true, "DELIVERED", 2);
+        assertTrue(delivered.contains("staff_broadcast=DELIVERED"));
+        assertTrue(delivered.contains("staff_reason=DELIVERED"));
+        assertTrue(delivered.contains("staff_recipients=2"));
+    }
+
+    @Test
     void testLineIsEasyToRecognize() {
         assertTrue(ConsoleAlertFormatter.formatTest().contains("ALERT_TEST"));
     }
