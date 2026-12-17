@@ -51,7 +51,7 @@ class ConsoleAlertFormatterTest {
         assertTrue(notSent.contains("staff_recipients=0"));
 
         String delivered = ConsoleAlertFormatter.formatReview("Player", signal, null,
-                true, "DELIVERED", 2);
+                true, "SENT_TO_ONLINE_RECIPIENTS", 2);
         assertTrue(delivered.contains("staff_broadcast=SENT"));
         assertTrue(delivered.contains("staff_reason=SENT_TO_ONLINE_RECIPIENTS"));
         assertTrue(delivered.contains("staff_recipients=2"));
