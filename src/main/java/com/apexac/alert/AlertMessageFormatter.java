@@ -96,7 +96,7 @@ public final class AlertMessageFormatter {
         String check = safe(signal == null ? "Unknown" : signal.checkName());
         String info = title(signal);
         String line = format == null || format.isBlank()
-                ? "&8[&bAPEX&8] &f%player% &7| &b%check% &8(%info%) &7[&c%vl% VL&7] &8[%status%]"
+                ? "&8[&bAPEX&8] &f%player% &7| &b%check% &8(%info%) &7[&c%vl% VL&7] &8[&7%ping% ping &8| &7%tps% TPS] &8[%status%]"
                 : format;
         line = line.replace("%player%", safePlayer)
                 .replace("%check%", check)
