@@ -206,9 +206,10 @@ public final class CustomizeMenu implements Listener {
         lore.add(ChatColor.GRAY + "Actually running: " + (running ? ChatColor.GREEN + "YES" : ChatColor.RED + "NO"));
         if (isPacketDependent(entry.id) && !plugin.isPacketIntegrationAvailable()) lore.add(ChatColor.RED + "Needs PacketEvents (not connected)");
         lore.add(ChatColor.YELLOW + "Click to toggle");
-        // Match the release GUI contract: enabled checks show their unique icon; disabled checks use red dye.
-        return item(configured ? icon : Material.RED_DYE,
-                (configured ? ChatColor.GREEN : ChatColor.RED) + entry.displayName, lore);
+        // Render the runtime state: a saved ON switch is not active when its parent module,
+        // required packet integration, or runtime fault gate prevents dispatch.
+        return item(running ? icon : Material.RED_DYE,
+                (running ? ChatColor.GREEN : ChatColor.RED) + entry.displayName, lore);
     }
 
     /** A distinct, in-game item icon for every check ID currently shown by the browser. */
