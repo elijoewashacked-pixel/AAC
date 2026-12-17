@@ -1,6 +1,6 @@
 # Detection Model Boundaries — APEX AC 0.5.9-alpha
 
-All **49 catalogue IDs now have concrete registered, configurable review models** and can emit bounded evidence. No catalogue key is left as a GUI-only placeholder.
+The 49 catalogue IDs are accounted for, but they do **not** all have active evidence models: 26 are direct check registrations, 22 are active review-only telemetry models, and PingSpoof is intentionally inactive with no observable input. See [MODULE_AUDIT.md](MODULE_AUDIT.md) for the full audit.
 
 That does **not** mean every client-side feature is directly observable or that every model can identify cheating by itself. The models are intentionally review-only, disabled by default, and must be calibrated on a live Paper 1.21.11 test server before wider use.
 
