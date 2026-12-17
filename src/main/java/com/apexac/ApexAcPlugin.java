@@ -320,7 +320,7 @@ public final class ApexAcPlugin extends JavaPlugin {
         if (checkId == null || checkManager == null) return false;
         var check = checkManager.all().stream()
                 .filter(candidate -> candidate.id().equalsIgnoreCase(checkId)).findFirst().orElse(null);
-        if (check == null) return false;
+        if (check == null || (enabled && !check.hasObservableInput())) return false;
         String file = switch (check.category()) {
             case COMBAT -> "combat.yml";
             case MOVEMENT, PACKET -> "movement.yml";
