@@ -31,24 +31,35 @@ public final class ConsoleAlertFormatter {
     /** Single-line trace showing why a raw signal was or was not sent to staff. */
     public static String formatReview(String playerName, CheckSignal signal,
                                       com.apexac.assistant.FlagReviewEngine.ReviewResult review,
-                                      boolean staffBroadcastEligible) {
+                                      boolean staffBroadcastDelivered, String staffDeliveryReason,
+                                      int deliveredRecipients) {
         String verdict = review == null ? "INCONCLUSIVE" : review.verdict().name();
         int support = review == null ? 0 : review.evidenceSupport();
-        String reason = AlertMessageFormatter.firstReason(review).replace('"', '\'');
-        return new StringBuilder(240)
+        String reviewReason = AlertMessageFormatter.firstReason(review).replace('"', '\'');
+        return new StringBuilder(280)
                 .append("[APEX AC] AUTO_REVIEW status=")
                 .append(review != null && review.verdict() == com.apexac.assistant.FlagReviewEngine.Verdict.LIKELY_GENUINE
                         ? "APPROVED" : "HELD")
                 .append(" staff_broadcast=")
-                .append(staffBroadcastEligible ? "ATTEMPTED" : "NOT_SENT")
+                .append(staffBroadcastDelivered ? "DELIVERED" : "NOT_SENT")
+                .append(" staff_reason=").append(oneLine(staffDeliveryReason, 64))
+                .append(" staff_recipients=").append(Math.max(0, deliveredRecipients))
                 .append(" player=").append(oneLine(playerName, 64))
                 .append(" check=").append(oneLine(signal.checkId(), 64))
                 .append(" verdict=").append(verdict)
                 .append(" evidence=").append(support).append("/100")
                 .append(" observations=").append(review == null ? 0 : review.signalCount())
                 .append(" checks=").append(review == null ? 0 : review.distinctChecks())
-                .append(" reason=\"").append(oneLine(reason, 160)).append('\"')
+                .append(" review_reason=\\\"").append(oneLine(reviewReason, 160)).append('\\\"')
                 .toString();
+    }
+
+    /** Compatibility overload for callers that only know whether a broadcast was eligible. */
+    public static String formatReview(String playerName, CheckSignal signal,
+                                      com.apexac.assistant.FlagReviewEngine.ReviewResult review,
+                                      boolean staffBroadcastEligible) {
+        return formatReview(playerName, signal, review, false,
+                staffBroadcastEligible ? "DELIVERY_NOT_CONFIRMED" : "REVIEW_GATE_OR_COOLDOWN", 0);
     }
 
     public static String formatTest() {
