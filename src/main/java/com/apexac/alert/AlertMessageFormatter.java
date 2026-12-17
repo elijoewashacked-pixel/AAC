@@ -96,7 +96,7 @@ public final class AlertMessageFormatter {
         String check = safe(signal == null ? "Unknown" : signal.checkName());
         String info = title(signal);
         String line = format == null || format.isBlank()
-                ? "&8[&bAPEX&8] &f%player% &7failed &b%check% &8(%info%) &7[&c%vl% VL&7]"
+                ? "&8[&bAPEX&8] &f%player% &7| &b%check% &8(%info%) &7[&c%vl% VL&7] &8[%status%]"
                 : format;
         line = line.replace("%player%", safePlayer)
                 .replace("%check%", check)
@@ -121,6 +121,7 @@ public final class AlertMessageFormatter {
                     + "\n§7Reason: §f" + safe(reason(signal))
                     + "\n§7Evidence support: §f" + support + "/100"
                     + " §8(" + observations + " observations, " + checks + " checks)"
+                    + "\n§7Review: §f" + reviewStatus(review)
                     + "\n§7Violation level: §f" + formatNumber(violationTotal, 1)
                     + " §8| §7Ping: §f" + (ping < 0 ? "unknown" : ping + "ms")
                     + " §8| §7TPS: §f" + formatNumber(tps, 1)
