@@ -14,6 +14,8 @@ import java.util.UUID;
 
 /** Staff and console alert delivery with independent bounded rate limits. */
 public final class AlertService {
+    private static final int MAX_STAFF_PREFERENCES = 512;
+
     private final Plugin plugin;
     private final ConfigManager configs;
     private final DiscordWebhookService discord;
@@ -88,13 +90,18 @@ public final class AlertService {
         } else {
             String permission = alerts.getString("staff-permission", "apexac.alerts");
             if (permission == null || permission.isBlank()) permission = "apexac.alerts";
+            java.util.List<Player> authorizedRecipients = new java.util.ArrayList<>();
             java.util.List<Player> recipients = new java.util.ArrayList<>();
             for (Player staff : Bukkit.getOnlinePlayers()) {
-                if (staff.hasPermission(permission)) recipients.add(staff);
+                if (!staff.hasPermission(permission)) continue;
+                authorizedRecipients.add(staff);
+                if (arePersonalStaffAlertsEnabled(staff)) recipients.add(staff);
             }
 
-            if (recipients.isEmpty()) {
+            if (authorizedRecipients.isEmpty()) {
                 staffReason = "NO_AUTHORIZED_STAFF_ONLINE";
+            } else if (recipients.isEmpty()) {
+                staffReason = "ALL_STAFF_MUTED";
             } else {
                 boolean rateAllowed = true;
                 if (alerts.getBoolean("rate-limit.enabled", true)) {
@@ -194,7 +201,7 @@ public final class AlertService {
                 + "Alert test successful. Staff notifications are reaching this account.";
         int recipients = 0;
         for (Player staff : Bukkit.getOnlinePlayers()) {
-            if (staff.hasPermission(permission)) {
+            if (staff.hasPermission(permission) && arePersonalStaffAlertsEnabled(staff)) {
                 staff.sendMessage(message);
                 recipients++;
             }
@@ -205,6 +212,39 @@ public final class AlertService {
     public boolean areStaffAlertsEnabled() {
         var alerts = configs.get("alerts.yml");
         return alerts != null && alerts.getBoolean("enabled", true);
+    }
+
+    /** Personal preference is opt-out and persists across reconnects and plugin reloads. */
+    public boolean arePersonalStaffAlertsEnabled(Player staff) {
+        if (staff == null) return false;
+        var alerts = configs.get("alerts.yml");
+        return alerts == null || alerts.getBoolean(
+                "staff-preferences." + staff.getUniqueId() + ".enabled", true);
+    }
+
+    /** Stores a bounded per-staff preference in alerts.yml. */
+    public boolean setPersonalStaffAlertsEnabled(Player staff, boolean enabled) {
+        if (staff == null) return false;
+        var alerts = configs.get("alerts.yml");
+        if (alerts == null) return false;
+        String key = staff.getUniqueId().toString();
+        var preferences = alerts.getConfigurationSection("staff-preferences");
+        if ((preferences == null || !preferences.contains(key))
+                && preferences != null && preferences.getKeys(false).size() >= MAX_STAFF_PREFERENCES) {
+            return false;
+        }
+        return configs.setBooleanAndSave("alerts.yml", "staff-preferences." + key + ".enabled", enabled);
+    }
+
+    public int getOnlineStaffRecipientCount() {
+        var alerts = configs.get("alerts.yml");
+        String permission = alerts == null ? "apexac.alerts" : alerts.getString("staff-permission", "apexac.alerts");
+        if (permission == null || permission.isBlank()) permission = "apexac.alerts";
+        int count = 0;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (player.hasPermission(permission) && arePersonalStaffAlertsEnabled(player)) count++;
+        }
+        return count;
     }
 
     public boolean areConsoleAlertsEnabled() {
