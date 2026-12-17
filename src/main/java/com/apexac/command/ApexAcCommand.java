@@ -300,7 +300,10 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(ChatColor.GRAY + "Extreme direct-reach guard: "
                     + (plugin.isCombatReachMitigationEnabled() ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF")
                     + ChatColor.DARK_GRAY + " (current target bounds; conservative margin; no rewind)");
-            sender.sendMessage(ChatColor.GRAY + "General physics setbacks: " + ChatColor.YELLOW + "not implemented");
+            sender.sendMessage(ChatColor.GRAY + "General physics prediction/setbacks: " + ChatColor.YELLOW + "not implemented");
+            sender.sendMessage(ChatColor.GRAY + "For an existing installation with correction OFF, enable it using "
+                    + ChatColor.WHITE + "/apexac mitigation collision-correction on");
+            sender.sendMessage(ChatColor.DARK_GRAY + "New installations default to conservative collision correction; existing saved settings are preserved.");
             return;
         }
         if (args.length == 3 && args[1].equalsIgnoreCase("collision-correction")
