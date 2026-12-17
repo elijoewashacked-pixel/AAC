@@ -169,7 +169,7 @@ public final class AlertMessageFormatter {
     }
 
     private static String safeCommandArgument(String value) {
-        String safe = safe(value).replaceAll("[^A-Za-z0-9_]", "");
+        String safe = safe(value).replaceAll("[^A-Za-z0-9_.-]", "");
         return safe.isBlank() ? "unknown" : safe;
     }
 
