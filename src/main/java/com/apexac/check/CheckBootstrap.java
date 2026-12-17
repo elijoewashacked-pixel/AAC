@@ -28,7 +28,7 @@ import com.apexac.movement.ImpulseRecord;
 import com.apexac.config.ConfigManager;
 import com.apexac.violation.ViolationPipeline;
 
-/** Registers only implemented checks. Planned-but-unimplemented checks are not represented as fake entries. */
+/** Registers direct checks and review-only telemetry models; no-input compatibility entries remain disabled. */
 public final class CheckBootstrap {
     private CheckBootstrap() { }
 
