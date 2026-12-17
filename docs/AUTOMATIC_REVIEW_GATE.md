@@ -16,7 +16,7 @@
 - The engine reviews at most 96 unique observations in a rolling two-minute window.
 - Automatic reviewer state is an access-ordered LRU map capped at 1,024 players.
 - Player quit removes that player's reviewer state.
-- Subsequent signal-driven staff attempts are spaced at least five seconds apart regardless of the previous send result; this allows later flags to produce another notice without a rapid spam loop. The AlertService also applies its per-player cooldown and rolling maximum.
+- Subsequent signal-driven staff attempts are spaced at least five seconds apart regardless of the previous send result; this allows later flags to produce another notice without a rapid spam loop. The AlertService also applies a per-player cooldown/maximum (default 750 ms and 6/minute) plus a shared staff maximum (default 250 ms and 60/minute). These staff limits are independent of console and Discord limits.
 - The review is local Java logic. It makes no HTTP calls, performs no model inference, and uploads no player data.
 
 ## Broadcast policy
