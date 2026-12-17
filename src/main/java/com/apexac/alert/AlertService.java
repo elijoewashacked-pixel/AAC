@@ -115,7 +115,7 @@ public final class AlertService {
             }
             if (allowed) {
                 String format = alerts.getString("format",
-                        "&8[&bAPEX&8] &f%player% &7| &b%check% &8(%info%) &7[&c%vl% VL&7] &8[%status%]");
+                        "&8[&bAPEX&8] &f%player% &7| &b%check% &8(%info%) &7[&c%vl% VL&7] &8[&7%ping% ping &8| &7%tps% TPS] &8[%status%]");
                 boolean hoverEnabled = alerts.getBoolean("hover.enabled", true);
                 boolean buttonsEnabled = alerts.getBoolean("buttons.enabled", true);
                 boolean teleportButton = alerts.getBoolean("buttons.teleport", true);
