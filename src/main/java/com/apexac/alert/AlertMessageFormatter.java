@@ -1,6 +1,15 @@
 package com.apexac.alert;
 
 import com.apexac.violation.CheckSignal;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.hover.content.Content;
+import net.md_5.bungee.api.chat.hover.content.Text;
+import org.bukkit.ChatColor;
+
+import java.util.Locale;
 
 /**
  * Plain-language alert text for staff who do not work with anti-cheat terminology.
@@ -73,17 +82,111 @@ public final class AlertMessageFormatter {
     }
 
 
-    /** Staff notice emitted only after the automatic evidence reviewer classifies the episode as not likely false-positive. */
+    /**
+     * Builds the interactive staff alert inspired by VyxAC's compact format, hover evidence
+     * panel and action buttons. APEX deliberately exposes evidence/teleport actions only;
+     * it does not add one-click punishment to an unverified review signal.
+     */
+    public static BaseComponent[] staffComponent(String playerName, CheckSignal signal,
+                                                  com.apexac.assistant.FlagReviewEngine.ReviewResult review,
+                                                  double violationTotal, int ping, double tps,
+                                                  String format, boolean hoverEnabled,
+                                                  boolean buttonsEnabled, boolean teleportEnabled) {
+        String safePlayer = safe(playerName);
+        String check = safe(signal == null ? "Unknown" : signal.checkName());
+        String info = title(signal);
+        String line = format == null || format.isBlank()
+                ? "&8[&bAPEX&8] &f%player% &7failed &b%check% &8(%info%) &7[&c%vl% VL&7]"
+                : format;
+        line = line.replace("%player%", safePlayer)
+                .replace("%check%", check)
+                .replace("%info%", safe(info))
+                .replace("%vl%", formatNumber(violationTotal, 1))
+                .replace("%ping%", ping < 0 ? "unknown" : Integer.toString(ping))
+                .replace("%tps%", formatNumber(tps, 1))
+                .replace("%support%", Integer.toString(review == null ? 0 : review.evidenceSupport()))
+                .replace("%observations%", Integer.toString(review == null ? 0 : review.signalCount()))
+                .replace("%checks%", Integer.toString(review == null ? 0 : review.distinctChecks()))
+                .replace("%status%", reviewStatus(review));
+        String colored = ChatColor.translateAlternateColorCodes('&', line);
+        TextComponent root = new TextComponent(TextComponent.fromLegacyText(colored));
+
+        if (hoverEnabled) {
+            int support = review == null ? 0 : review.evidenceSupport();
+            int observations = review == null ? 0 : review.signalCount();
+            int checks = review == null ? 0 : review.distinctChecks();
+            String hover = "§bAPEX AC §8| §f" + safePlayer
+                    + "\n§7Check: §f" + check
+                    + "\n§7Observation: §f" + safe(info)
+                    + "\n§7Reason: §f" + safe(reason(signal))
+                    + "\n§7Evidence support: §f" + support + "/100"
+                    + " §8(" + observations + " observations, " + checks + " checks)"
+                    + "\n§7Violation level: §f" + formatNumber(violationTotal, 1)
+                    + " §8| §7Ping: §f" + (ping < 0 ? "unknown" : ping + "ms")
+                    + " §8| §7TPS: §f" + formatNumber(tps, 1)
+                    + "\n§8This is not proof. Inspect the evidence before taking action.";
+            root.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                    new Content[]{new Text(hover)}));
+        }
+
+        if (buttonsEnabled) {
+            root.addExtra(new TextComponent(" §8["));
+            root.addExtra(button("&bEvidence", "View recent APEX evidence",
+                    "/apexac evidence " + safeCommandArgument(playerName)));
+            root.addExtra(new TextComponent("§8]"));
+            if (teleportEnabled) {
+                root.addExtra(new TextComponent(" §8["));
+                root.addExtra(button("&eTeleport", "Teleport to " + safePlayer,
+                        "/minecraft:tp " + safeCommandArgument(playerName)));
+                root.addExtra(new TextComponent("§8]"));
+            }
+        }
+        return new BaseComponent[]{root};
+    }
+
+    /** Same styled delivery path for /apexac alerts test, without pretending a player was flagged. */
+    public static BaseComponent[] staffTestComponent(boolean hoverEnabled, boolean buttonsEnabled) {
+        TextComponent root = new TextComponent(TextComponent.fromLegacyText(
+                "§8[§bAPEX§8] §aAlert test successful. §7Staff notifications are reaching this account."));
+        if (hoverEnabled) {
+            root.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                    new Content[]{new Text("§bAPEX AC §8| §7This is a delivery test. No player was flagged.")}));
+        }
+        if (buttonsEnabled) {
+            root.addExtra(new TextComponent(" §8["));
+            root.addExtra(button("&bStatus", "View APEX alert status", "/apexac alerts status"));
+            root.addExtra(new TextComponent("§8]"));
+        }
+        return new BaseComponent[]{root};
+    }
+
+    private static TextComponent button(String label, String hover, String command) {
+        TextComponent component = new TextComponent(TextComponent.fromLegacyText(
+                ChatColor.translateAlternateColorCodes('&', label)));
+        component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                new Content[]{new Text(ChatColor.translateAlternateColorCodes('&', hover))}));
+        component.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command));
+        return component;
+    }
+
+    private static String safeCommandArgument(String value) {
+        String safe = safe(value).replaceAll("[^A-Za-z0-9_.-]", "");
+        return safe.isBlank() ? "unknown" : safe;
+    }
+
+    private static String formatNumber(double value, int decimals) {
+        if (!Double.isFinite(value)) value = 0.0;
+        return String.format(Locale.ROOT, decimals == 1 ? "%.1f" : "%.2f", value);
+    }
+
+    /** Staff alert emitted only after the automatic evidence reviewer approves the episode. */
     public static String staffReviewed(String playerName, CheckSignal signal,
                                        com.apexac.assistant.FlagReviewEngine.ReviewResult review) {
         String reason = firstReason(review);
-        boolean approved = review.verdict()
-                == com.apexac.assistant.FlagReviewEngine.Verdict.LIKELY_GENUINE;
-        String state = approved ? "§aCORROBORATED REVIEW" : "§eNEEDS REVIEW";
-        return "§5[APEX] " + state + " §ffor " + safe(playerName) + "§7: possible §e"
+        return "§5[APEX] §aReviewed flag for §f" + safe(playerName) + "§7: possible §e"
                 + title(signal) + "§7. Evidence support " + review.evidenceSupport() + "/100 from "
                 + review.signalCount() + " observations across " + review.distinctChecks()
-                + " checks. " + reason + " §8Not proof; inspect evidence before action.";
+                + " checks. " + reason + " §8This is not proof; staff should inspect the evidence.";
     }
 
     public static String discordReviewed(String playerName, CheckSignal signal,
@@ -100,6 +203,11 @@ public final class AlertMessageFormatter {
         String reason = review.reasons().get(0);
         reason = reason.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ').trim();
         return reason.length() <= 160 ? reason : reason.substring(0, 160);
+    }
+
+    private static String reviewStatus(com.apexac.assistant.FlagReviewEngine.ReviewResult review) {
+        if (review == null || review.verdict() == null) return "UNREVIEWED";
+        return review.verdict().name().replace('_', ' ');
     }
 
     private static String safe(String value) {
