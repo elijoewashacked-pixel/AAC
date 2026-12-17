@@ -33,7 +33,7 @@ class StaffAlertComponentsTest {
         assertTrue(plain.contains("Possible behavior:"));
         assertTrue(plain.contains("Evidence support:"));
         assertTrue(plain.contains("TestPlayer"));
-        assertTrue(plain.contains("VIEW EVIDENCE"));
+        assertTrue(plain.contains("OPEN PLAYER EVIDENCE"));
         assertTrue(plain.contains("76/100"));
         // Detailed observation text is attached to the hover payload, not the visible line.
         assertTrue(findClick(message, ClickEvent.Action.RUN_COMMAND)
