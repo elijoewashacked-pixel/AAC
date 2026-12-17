@@ -95,8 +95,10 @@ public final class CheckBootstrap {
                 && movement.getBoolean("checks.blink.enabled", false));
 
         for (String id : ADDED_COMBAT) {
+            // PingSpoof remains intentionally inactive: current packet-arrival and reported-ping
+            // telemetry cannot distinguish manipulation from ordinary network scheduling.
             manager.register(new DeferredTelemetryCheck(id, CheckCategory.COMBAT, pipeline::accept),
-                    combatMaster && (!requiresPacketModule(id) || packetModule)
+                    !id.equals("pingspoof") && combatMaster && (!requiresPacketModule(id) || packetModule)
                             && combat.getBoolean("checks." + id + ".enabled", false));
         }
         for (String id : ADDED_MOVEMENT) {
@@ -156,7 +158,8 @@ public final class CheckBootstrap {
                 && movement.getBoolean("checks.blink.enabled", false));
 
         for (String id : ADDED_COMBAT) {
-            manager.setConfiguredEnabled(id, combatMaster && (!requiresPacketModule(id) || packetModule)
+            manager.setConfiguredEnabled(id, !id.equals("pingspoof") && combatMaster
+                    && (!requiresPacketModule(id) || packetModule)
                     && combat.getBoolean("checks." + id + ".enabled", false));
         }
         for (String id : ADDED_MOVEMENT) {
