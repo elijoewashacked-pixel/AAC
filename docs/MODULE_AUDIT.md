@@ -10,10 +10,10 @@ The 49 GUI/configuration IDs are **not 49 complete independent detectors**.
 
 The current `CheckBootstrap` registers:
 - **26 direct check registrations** backed by dedicated check classes or parameterized concrete checks. These are classified **Partial** until their full behavior, exemptions, evidence, and Paper integration are validated.
-- **22 active telemetry models** backed by `DeferredTelemetryCheck`. These are explicitly **Review-only** correlations, not independent enforcement detectors.
-- **1 intentionally inactive module: PingSpoof**. It has no active event input and is kept disabled because current server-observable timing does not distinguish deliberate manipulation from ordinary network instability.
+- **19 active telemetry models** backed by `DeferredTelemetryCheck`. These are explicitly **Review-only** correlations, not independent enforcement detectors.
+- **4 intentionally inactive modules: FakeLag, PingSpoof, PositionSpoof and RotationSpoof**. It has no active event input and is kept disabled because current server-observable timing does not distinguish deliberate manipulation from ordinary network instability.
 
-Thus, all 49 catalogue IDs are accounted for, but only 48 currently declare an observable event input, and none are certified Complete. A registered ID, GUI entry, or passing build is not proof of a complete detector.
+Thus, all 49 catalogue IDs are accounted for, but only 45 currently declare an observable event input, and none are certified Complete. A registered ID, GUI entry, or passing build is not proof of a complete detector.
 
 ## Shared architecture and constraints
 
@@ -44,7 +44,7 @@ Thus, all 49 catalogue IDs are accounted for, but only 48 currently declare an o
 | Velocity | Server-observed velocity impulse followed by limited movement response | `ImpulseResponseCheck`, impulse history and movement tracker | Narrow response heuristic; collision, counter-input, plugins and other impulses can explain low displacement. No setback/punishment. | `combat.yml:checks.velocity`; `ImpulseResponseRulesTest` | **Partial** |
 | AntiKnockback | Combat knockback event followed by limited movement response | `ImpulseResponseCheck`, knockback source classification and movement history | Not a complete knockback simulator; plugin velocity and environmental collisions remain limitations. Review evidence only. | `combat.yml:checks.antiknockback`; `ImpulseResponseRulesTest` | **Partial** |
 | Backtrack | Attack events following packet gaps and extended hit distance | `DeferredTelemetryCheck`; packet timing and confirmed-hit distance | Cannot reconstruct historical target position or client target history. Network delay is a strong alternative. Review-only. | `combat.yml:checks.backtrack`; telemetry tests partial | **Review-only** |
-| FakeLag | Repeated large packet-arrival gaps | `DeferredTelemetryCheck`; packet receive timestamps | Network congestion, device stalls, Wi-Fi and server scheduling are common alternatives. Review-only. | `combat.yml:checks.fakelag`; packet-gap predicate tests | **Review-only** |
+| FakeLag | Would require sequence-aware RTT/acknowledgement and a stable player baseline | `DeferredTelemetryCheck` catalogue entry; intentionally has no active event handlers | Packet-arrival gaps cannot distinguish network congestion, device stalls, Wi-Fi and server scheduling from deliberate lag. Disabled until a defensible model and negative fixtures exist. | `combat.yml:checks.fakelag`; capability regression test | **Disabled** |
 | PingSpoof | Would require defensible RTT/acknowledgement timing and a player-specific baseline | Registered `DeferredTelemetryCheck` catalogue entry; intentionally has no active event handlers | Current packet-arrival gaps plus Paper ping are insufficient to identify manipulation. It must not setback, kick, ban or punish. GUI/command now identify it as inactive and prevent enabling. | `combat.yml:checks.pingspoof`; capability regression test | **Disabled** |
 | FastAttack | Accepted hits while server attack-cooldown power is low | `FastAttackCheck`, attack cooldown and bounded hit window | Vanilla weak hits and custom weapon attributes can explain observations. Review-only; no action cancellation. | `combat.yml:checks.fastattack`; `FastAttackWindow` logic needs expanded labelled fixtures | **Partial** |
 | NoCooldown | Repeated adjacent-tick hits while attack cooldown remains low | `DeferredTelemetryCheck`; confirmed-hit events, server cooldown and tick | Vanilla weak hits, weapon attributes and server mechanics can resemble it. Review-only. | `combat.yml:checks.nocooldown`; no complete per-module test | **Review-only** |
@@ -79,8 +79,8 @@ Thus, all 49 catalogue IDs are accounted for, but only 48 currently declare an o
 | WaterWalk | Near-level movement over water surface | `WaterWalkCheck`, movement snapshots and block/fluid state | Swimming, riding, flight, fluid and waterlogged block contexts require validation. Review-only. | `movement.yml:checks.waterwalk`; `JesusRulesTest` and water predicate tests | **Partial** |
 | Blink | Repeated large position discontinuities in short packet intervals | `BlinkCheck`, PacketEvents and bounded packet windows | Packet buffering, network spikes, teleports and server scheduling are alternatives. Review-only. | `movement.yml:checks.blink`; `BlinkRulesTest` | **Partial** |
 | InvalidMovement | Repeated packet coordinates outside world height or border | `DeferredTelemetryCheck`; PacketEvents samples and world bounds | Server protocol rejection and packet queue timing must be distinguished. Review-only; not a complete movement validator. | `movement.yml:checks.invalidmovement`; telemetry predicate tests | **Review-only** |
-| PositionSpoof | Large mismatch between packet position and server accepted position at drain time | `DeferredTelemetryCheck`; PacketEvents plus Bukkit accepted position | Queue timing, teleports, packet backlogs and correction ordering can explain mismatches. Review-only. | `movement.yml:checks.positionspoof`; telemetry tests partial | **Review-only** |
-| RotationSpoof | Repeated large rotation discontinuities or packet/server rotation mismatch | `DeferredTelemetryCheck`; packet yaw/pitch and server rotation | Rapid manual turns, sensitivity and packet backlog are valid alternatives. Review-only. | `movement.yml:checks.rotationspoof`; telemetry predicate tests | **Review-only** |
+| PositionSpoof | Would require sequence-aligned client packet and server-accepted movement state | `DeferredTelemetryCheck` catalogue entry; intentionally has no active event handlers | Comparing receive-time packet coordinates with a later main-thread position is not synchronized; queue delay and teleports are indistinguishable. Disabled pending a timestamp-aligned model. | `movement.yml:checks.positionspoof`; capability regression test | **Disabled** |
+| RotationSpoof | Would require sequence-aligned rotation state and validated input bounds | `DeferredTelemetryCheck` catalogue entry; intentionally has no active event handlers | Rapid manual turns, sensitivity, packet batching and stale server rotation are not distinguishable from spoofing with the current samples. Disabled pending a defensible model. | `movement.yml:checks.rotationspoof`; capability regression test | **Disabled** |
 
 ## Vehicle modules
 
@@ -92,7 +92,7 @@ Thus, all 49 catalogue IDs are accounted for, but only 48 currently declare an o
 
 ## Findings and required next work
 
-1. **PingSpoof was a false implementation claim:** it had a registry entry but no event capability. It is now explicitly inactive, cannot be enabled through the configuration setter, is shown as DISABLED in the GUI, and is reported as having no observable input in `/apexac checks`.
+1. **Network heuristics were overclaimed:** PingSpoof remains inactive; FakeLag, PositionSpoof and RotationSpoof are now also inactive because packet gaps and packet-to-next-tick comparisons cannot distinguish ordinary latency, jitter, batching and queue delay from manipulation. The dispatcher reports no observable input and refuses to enable them.
 2. **Review-only status was hidden:** active `DeferredTelemetryCheck` entries are now marked review-only in the check capability contract and GUI. They remain evidence-only.
 3. **GUI icon state was misleading:** icons now reflect actual runtime dispatch state rather than only the saved YAML toggle. A check blocked by a category master, PacketEvents dependency or runtime fault displays red dye.
 4. **The command label overstated completion:** `/apexac checks` now reports registered modules and distinguishes review-only and no-input modules.
@@ -107,8 +107,8 @@ Thus, all 49 catalogue IDs are accounted for, but only 48 currently declare an o
 | Status | Count | Meaning |
 |---|---:|---|
 | Partial | 26 | Real direct check logic exists, but integration, physics/context coverage, tests, or live validation is incomplete. |
-| Review-only | 22 | Server-observable correlation evidence only; no independent mitigation or punishment. |
-| Disabled | 1 | PingSpoof has no defensible active input model and is intentionally inactive. |
+| Review-only | 19 | Server-observable correlation evidence only; no independent mitigation or punishment. |
+| Disabled | 4 | FakeLag, PingSpoof, PositionSpoof and RotationSpoof have no defensible active input model and are intentionally inactive. |
 | Complete | 0 | No module has passed all required automated and live Paper acceptance tests. |
 | Not implemented | 0 catalogue IDs | All 49 IDs are accounted for; this does not imply all have functional detectors. |
 
