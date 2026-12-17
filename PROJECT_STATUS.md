@@ -30,8 +30,9 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 ### Mitigation
 
 - Optional PacketEvents receive-time validation can cancel movement packets containing non-finite or clearly out-of-range position/rotation values. It is disabled by default and requires a running PacketEvents bridge.
-- Optional block-collision correction can revert a short move only when the translated server hitbox newly overlaps an already-loaded block collision shape. It skips teleports, recent external impulses, flight/vehicle/glide/swim/climb/riptide/liquid contexts, exempt players and unknown/unloaded chunks. The guard is separately disabled by default.
-- Commands: `/apexac mitigation status`, `/apexac mitigation packet-validation on|off`, and `/apexac mitigation collision-correction on|off`.
+- Optional block-collision correction can revert a short move only when the translated server hitbox newly overlaps an already-loaded block collision shape. It skips teleports, recent external impulses, flight/vehicle/glide/swim/climb/riptide/liquid contexts, exempt players, missing movement history and unknown/unloaded chunks. The guard is separately disabled by default.
+- Optional extreme direct-Reach mitigation cancels only direct `ENTITY_ATTACK` PvP hits far beyond the current interaction range plus a conservative margin. It requires stable reported ping/TPS, sufficient movement history and no recent teleport/impulse; uncertainty fails open. It does not perform historical target rewind or Hitbox validation and is disabled by default.
+- Commands: `/apexac mitigation status`, `/apexac mitigation packet-validation on|off`, `/apexac mitigation collision-correction on|off`, and `/apexac mitigation combat-reach on|off`.
 - General movement setbacks, full velocity correction and broad combat interaction cancellation are not implemented. No validated 1.21.11 movement simulator is included; this is not Grim-equivalent enforcement. The collision guard requires live testing before operational use.
 - Punishments remain disabled by default and have no default commands.
 
