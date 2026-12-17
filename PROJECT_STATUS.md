@@ -1,6 +1,6 @@
 # APEX AC — Project Status (1.0.0-beta)
 
-**Status:** 1.0.0-beta review build with 49 catalogue IDs (26 direct partial checks, 22 review-only telemetry models, 1 intentionally inactive PingSpoof); not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #227 (`056ea67`): 109 tests passed with 0 failures/errors/skips, and the shaded JAR artifact was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
+**Status:** 1.0.0-beta review build with 49 catalogue IDs (26 direct partial checks, 19 review-only telemetry models, 4 intentionally inactive network/spoof models); not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #227 (`056ea67`): 109 tests passed with 0 failures/errors/skips, and the shaded JAR artifact was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source beta candidate. It is not production-ready; a live Paper acceptance test has not been run.
@@ -9,7 +9,7 @@
 
 ### Detection
 
-The 49 catalogue IDs are accounted for, but they are not 49 complete detectors: 26 direct registrations remain Partial, 22 telemetry models are Review-only, and PingSpoof is Disabled because it has no defensible active input. All default OFF. See `docs/MODULE_AUDIT.md` for each module's inputs, dependencies, gaps, tests and status.
+The 49 catalogue IDs are accounted for, but they are not 49 complete detectors: 26 direct registrations remain Partial, 19 telemetry models are Review-only, and FakeLag/PingSpoof/PositionSpoof/RotationSpoof are Disabled because it has no defensible active input. All default OFF. See `docs/MODULE_AUDIT.md` for each module's inputs, dependencies, gaps, tests and status.
 
 Each check declares the event types it actually consumes. The dispatcher invokes only those handlers, so the per-check event counters no longer count irrelevant no-op callbacks. Check exceptions are isolated: the failing check is disabled and its error is logged once.
 
@@ -25,7 +25,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 
 ### GUI
 
-`/apexac customize [search]` provides search, category filters, pagination, and Name A-Z / Actually-enabled-first / Category sorting. Actually-enabled-first uses live check state. Modules with observable inputs can be toggled; review-only entries are explicitly labelled, and PingSpoof is view-only and disabled. Icons reflect runtime enabled state. The GUI also provides category master switches.
+`/apexac customize [search]` provides search, category filters, pagination, and Name A-Z / Actually-enabled-first / Category sorting. Actually-enabled-first uses live check state. Modules with observable inputs can be toggled; review-only entries are explicitly labelled, and FakeLag, PingSpoof, PositionSpoof and RotationSpoof are view-only and disabled. Icons reflect runtime enabled state. The GUI also provides category master switches.
 
 ### Mitigation
 
@@ -64,7 +64,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 
 ## Patch-local validation actually performed
 
-- The earlier 24-entry registry note was stale. The current source audit counts 49 catalogue IDs: 26 direct check registrations, 22 active review-only telemetry models and one inactive PingSpoof entry.
+- The earlier 24-entry registry note was stale. The current source audit counts 49 catalogue IDs: 26 direct check registrations, 19 active review-only telemetry models and four inactive network/spoof entries.
 - Latest Java 21 GitHub Actions run #227 at commit `056ea67` completed Maven `clean verify`: 109 tests passed, 0 failures, 0 errors and 0 skipped. The shaded JAR artifact upload succeeded. Local Maven execution and live Paper testing were not performed.
 - OpenJDK 21 pure-Java checks are run against the dependency-free movement-rule helper; results are recorded in the accompanying patch report.
 - Parsed `pom.xml` as XML and parsed all bundled YAML resources; duplicate keys and plugin/POM version mismatches are checked before packaging.
@@ -80,7 +80,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 |---|---|
 | 1 — Foundation | Source present; build and Paper runtime acceptance pending. |
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
-| 3 — Detection | All 49 catalogue IDs are accounted for (26 Partial, 22 Review-only, 1 Disabled); no module is certified Complete. Direct client-intent observability and complete version-specific physics remain limited and require live validation. |
+| 3 — Detection | All 49 catalogue IDs are accounted for (26 Partial, 19 Review-only, 4 Disabled); no module is certified Complete. Direct client-intent observability and complete version-specific physics remain limited and require live validation. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence review/forecast, malformed-packet guard and opt-in narrow block-collision correction present; general physics setbacks remain unimplemented. |
 | 5 — Verification/release | CI Maven build passes in run #227 (`056ea67`), 109 tests pass; live integration, false-positive and performance gates remain open. |
 
