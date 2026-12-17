@@ -1,6 +1,6 @@
 # APEX AC — Project Status (1.0.0-beta)
 
-**Status:** 1.0.0-beta review build with 49 registered models; not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #75 (`fd62176`) and the shaded JAR was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
+**Status:** 1.0.0-beta review build with 49 catalogue IDs (26 direct partial checks, 22 review-only telemetry models, 1 intentionally inactive PingSpoof); not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #75 (`fd62176`) and the shaded JAR was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source beta candidate. It is not production-ready; a live Paper acceptance test has not been run.
@@ -9,7 +9,7 @@
 
 ### Detection
 
-All 49 catalogue IDs across combat, movement, and vehicle sections have registered review-model implementations. They are opt-in and disabled by default. Some client-intent models provide only weak telemetry correlations and cannot establish which client-side feature caused an observation. See `docs/IMPLEMENTED_CHECKS.md` and `docs/DEFERRED_CHECKS.md`.
+The 49 catalogue IDs are accounted for, but they are not 49 complete detectors: 26 direct registrations remain Partial, 22 telemetry models are Review-only, and PingSpoof is Disabled because it has no defensible active input. All default OFF. See `docs/MODULE_AUDIT.md` for each module's inputs, dependencies, gaps, tests and status.
 
 Each check declares the event types it actually consumes. The dispatcher invokes only those handlers, so the per-check event counters no longer count irrelevant no-op callbacks. Check exceptions are isolated: the failing check is disabled and its error is logged once.
 
@@ -25,7 +25,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 
 ### GUI
 
-`/apexac customize [search]` provides search, category filters, pagination, and Name A-Z / Actually-enabled-first / Category sorting. Actually-enabled-first uses live check state. All 49 registered review models can be toggled; any unsupported catalogue entry remains read-only. The GUI also provides module switches.
+`/apexac customize [search]` provides search, category filters, pagination, and Name A-Z / Actually-enabled-first / Category sorting. Actually-enabled-first uses live check state. Modules with observable inputs can be toggled; review-only entries are explicitly labelled, and PingSpoof is view-only and disabled. Icons reflect runtime enabled state. The GUI also provides category master switches.
 
 ### Mitigation
 
@@ -63,7 +63,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 
 ## Patch-local validation actually performed
 
-- Verified the 24 registry entries against the concrete check classes and config keys for the current local detection-expansion working tree.
+- The earlier 24-entry registry note was stale. The current source audit counts 49 catalogue IDs: 26 direct check registrations, 22 active review-only telemetry models and one inactive PingSpoof entry.
 - Added deterministic JUnit regression tests for movement-rule predicates (fall reset, normal landing disarm, distinct observed ticks, water-surface sample bounds, and item-use speed thresholds). The JUnit suite was not executable in this environment because Maven and resolved test dependencies are unavailable.
 - OpenJDK 21 pure-Java checks are run against the dependency-free movement-rule helper; results are recorded in the accompanying patch report.
 - Parsed `pom.xml` as XML and parsed all bundled YAML resources; duplicate keys and plugin/POM version mismatches are checked before packaging.
@@ -79,7 +79,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 |---|---|
 | 1 — Foundation | Source present; build and Paper runtime acceptance pending. |
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
-| 3 — Detection | All 49 catalogue IDs have registered review models; direct client-intent observability and complete version-specific physics remain limited and require live validation. |
+| 3 — Detection | All 49 catalogue IDs are accounted for (26 Partial, 22 Review-only, 1 Disabled); no module is certified Complete. Direct client-intent observability and complete version-specific physics remain limited and require live validation. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence review/forecast, malformed-packet guard and opt-in narrow block-collision correction present; general physics setbacks remain unimplemented. |
 | 5 — Verification/release | CI Maven build passes in run #75 (`fd62176`); live integration, false-positive and performance gates remain open. |
 
