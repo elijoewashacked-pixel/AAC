@@ -277,7 +277,7 @@ public final class ApexAcCommand implements CommandExecutor, TabCompleter {
             boolean consoleSent = plugin.alerts().areConsoleAlertsEnabled();
             if (recipients == 0) {
                 sender.sendMessage(prefix() + (consoleSent ? ChatColor.GREEN + "Console test logged. " : "")
-                        + ChatColor.YELLOW + "No online players currently have the configured staff alert permission.");
+                        + ChatColor.YELLOW + "No online staff recipients are both authorized and opted in.");
             } else {
                 sender.sendMessage(prefix() + ChatColor.GREEN + "Test alert delivered to " + recipients + " staff member(s)."
                         + (consoleSent ? ChatColor.GRAY + " Console test logged too." : ""));
