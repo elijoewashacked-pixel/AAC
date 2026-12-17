@@ -44,6 +44,8 @@ public final class DeferredTelemetryCheck extends AbstractDetectionCheck {
         this.mode = id.toLowerCase(Locale.ROOT);
     }
 
+    @Override public boolean isReviewOnly() { return true; }
+
     @Override public boolean handlesPacket() { return isPacketModel(mode); }
     @Override public boolean handlesMovement() { return isMovementModel(mode) || isVehicleModel(mode); }
     @Override public boolean handlesConfirmedHit() { return isCombatHitModel(mode); }
