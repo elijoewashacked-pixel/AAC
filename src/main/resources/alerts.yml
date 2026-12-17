@@ -3,8 +3,12 @@
 staff-preferences: {}
 enabled: true
 staff-permission: apexac.alerts
-# Off = plain-language alerts for staff who do not know anti-cheat terminology.
+# Off = plain-language console details. Staff alerts use a compact rich layout.
 detailed-messages: false
+# Hover the alert header for recorded evidence and the reviewer explanation.
+hover-details: true
+# Adds a permission-checked /apexac evidence <player> click action (no punish/kick shortcuts).
+interactive-inspect: true
 console:
   enabled: true
   rate-limit:
