@@ -81,8 +81,9 @@ public final class CustomizeMenu implements Listener {
                 List.of(ChatColor.GRAY + "Turns on every concrete check", ChatColor.GRAY + "Packet checks need PacketEvents.")));
         inventory.setItem(50, item(Material.BARRIER, ChatColor.RED + "Close", List.of(ChatColor.GRAY + "Close this menu")));
         inventory.setItem(52, item(Material.PAPER, ChatColor.AQUA + "Results: " + entries.size(),
-                List.of(ChatColor.WHITE + "Implemented: " + implementedCount(entries),
-                        ChatColor.GRAY + "Unimplemented entries are view-only.")));
+                List.of(ChatColor.WHITE + "Runnable inputs: " + implementedCount(entries),
+                        ChatColor.YELLOW + "Review-only modules collect evidence; they do not enforce.",
+                        ChatColor.GRAY + "Unimplemented and inactive entries are view-only.")));
         inventory.setItem(53, item(Material.ARROW, ChatColor.YELLOW + "Next page", List.of(ChatColor.GRAY + (page + 1 >= pageCount ? "No next page" : "Click to continue"))));
         player.openInventory(inventory);
     }
