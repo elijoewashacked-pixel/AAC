@@ -8,7 +8,7 @@ Forty-nine concrete review-model checks are registered: `reach`, `autoclicker`, 
 
 APEX AC is a review-first Minecraft Java anti-cheat project targeting **Paper 1.21.11** and **Java 21**. This archive contains the foundation, telemetry, optional packet integration, violation/evidence pipeline, administrative tools, and a small set of conservative checks.
 
-> **Status: 1.0.0-beta review release candidate; not production-certified.** All 49 catalogue entries have concrete registered models; PingSpoof is intentionally inert, and the remaining models emit bounded review evidence only when their requirements are available. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
+> **Status: 1.0.0-beta review release candidate; not production-certified.** The 49 catalogue IDs are accounted for, but they are not 49 complete detectors: 26 direct check registrations are Partial, 22 active telemetry models are Review-only, and PingSpoof is intentionally inactive because it has no defensible server-observable input. See `docs/MODULE_AUDIT.md` for the per-module inventory. AimAssist/Aimbot/TriggerBot, network-delay claims and other client-intent behaviours are inference-only; the server cannot directly inspect a client’s private algorithm or renderer. Movement and vehicle models are conservative telemetry checks, not a complete 1.21.11 physics simulator.
 
 ## Requirements
 
@@ -176,7 +176,7 @@ Speed, Fly, NoFall, NoSlow, WaterWalk, Jesus, Phase, NoClip, AirJump, Spider, In
 | `/apexac alerts on` / `off` | `apexac.alerts` | Enables/disables in-game staff alerts and saves the setting to `alerts.yml`. |
 | `/apexac alerts console on` / `off` | `apexac.alerts` | Enables/disables plain-text console detection alerts. |
 | `/apexac alerts test` | `apexac.alerts` | Writes a console test line and sends a test message to online players with the configured staff permission. |
-| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. All 49 registered review models can be toggled; packet-dependent models require PacketEvents. |
+| `/apexac customize [search]` | `apexac.customize` | Opens the paginated, searchable GUI. Modules with observable inputs can be toggled; review-only models are labelled, and PingSpoof is view-only and disabled. Packet-dependent models require PacketEvents. |
 | `/apexac ai <question>` | `apexac.assistant` | Explains recorded observations and check status. |
 | `/apexac ai review <player>` | `apexac.assistant` | Reviews recent evidence, reports verdict reasons and a 30-second signal-activity trend/forecast. The forecast is not a cheating probability and never punishes. |
 | `/apexac mitigation status` | `apexac.mitigation` | Shows the active mitigation state and PacketEvents connection. |
@@ -222,7 +222,7 @@ The API exposes immutable check descriptors, bounded movement/combat history sna
 - The Reach check is heuristic and not a full rewind/target-history model. It remains disabled by default.
 - AutoClicker cadence is a weak statistical signal and can be affected by packet jitter, input hardware, and server scheduling. It remains disabled by default and is review-only.
 - Packet Sanity validates a narrow set of malformed values. It is not a general movement anti-cheat.
-- All 49 catalogue entries have registered review models. The additional combat models correlate target switching, view alignment, rotation-to-attack timing, attack-time ground claims, blocking state, action cooldown, packet gaps and projectile outcomes. Movement models observe jump cadence, lateral movement, gliding rise, packet/world bounds and server/packet disagreement. Vehicle models inspect repeated vertical movement while mounted. These signals do not directly expose client-side aim code, triggerbot intent, actual ping manipulation, private ESP/freecam rendering, or a version-complete vehicle/movement physics state. See `docs/DEFERRED_CHECKS.md` for the remaining observability limits.
+- The catalogue accounts for 49 IDs: 26 direct check registrations, 22 active review-only telemetry models and one inactive PingSpoof entry. The telemetry models correlate target switching, view alignment, rotation-to-attack timing, attack-time ground claims, blocking state, action cooldown, packet gaps and projectile outcomes. Movement models observe jump cadence, lateral movement, gliding rise, packet/world bounds and server/packet disagreement. Vehicle models inspect repeated vertical movement while mounted. These signals do not directly expose client-side aim code, triggerbot intent, actual ping manipulation, private ESP/freecam rendering, or a version-complete vehicle/movement physics state. See `docs/DEFERRED_CHECKS.md` for the remaining observability limits.
 - The server cannot directly read a modified client's private freecam camera coordinates. Any future freecam-related logic must validate server-observable interactions only.
 - Spear Jab/Charge/Lunge and mounted spear combat require separate verified models; the current Reach check excludes spear items.
 - Mitigation is narrow and opt-in. `/apexac mitigation packet-validation on` lets PacketEvents cancel clearly malformed movement packet values. `/apexac mitigation collision-correction on` reverts only a short move whose translated server hitbox newly overlaps an already-loaded block collision shape. It skips teleports, recent impulses, special movement modes, exempt players and unknown/unloaded chunks. This limited collision guard is not a full physics simulator, general setback engine or combat cancellation system; it is disabled by default and needs live Paper 1.21.11 testing.
@@ -239,7 +239,7 @@ Treat this as an **alpha source package**. The 25-batch source/acceptance breakd
 
 ## Phase 3 implementation status
 
-This release registers 49 concrete review models; see `docs/IMPLEMENTED_CHECKS.md` for exact scope and limits. They are all disabled by default. Models that cannot distinguish client intent from legitimate behaviour emit only weak correlation evidence. `wallhit` uses Paper ray tracing against precise collision shapes and is still a corroborative signal, not a punishment basis.
+This release accounts for 49 catalogue IDs but does not contain 49 complete detectors; see `docs/MODULE_AUDIT.md` and `docs/IMPLEMENTED_CHECKS.md` for exact scope and limits. They are all disabled by default. Models that cannot distinguish client intent from legitimate behaviour emit only weak correlation evidence. `wallhit` uses Paper ray tracing against precise collision shapes and is still a corroborative signal, not a punishment basis.
 
 Paper documents that `Player#getPing()` is an application-layer estimate and must not be used for anti-cheat decisions. Reach therefore does not use it as a latency allowance. See `docs/PHASE3_OBSERVABILITY.md` for the limits of ESP/TriggerBot observability, modern combat timing, and test design.
 
