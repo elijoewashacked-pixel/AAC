@@ -121,17 +121,26 @@ public final class AlertService {
                                 + ", ping=" + (ping < 0 ? "unknown" : ping + "ms")
                                 + ", TPS=" + format(tps, 1) + "]";
                     }
+                    int failedRecipients = 0;
+                    RuntimeException firstDeliveryFailure = null;
                     for (Player staff : recipients) {
                         try {
                             staff.sendMessage(message);
                             deliveredRecipients++;
                         } catch (RuntimeException ex) {
-                            plugin.getLogger().log(java.util.logging.Level.WARNING,
-                                    "[APEX AC] Could not deliver a staff alert to " + staff.getUniqueId(), ex);
+                            failedRecipients++;
+                            if (firstDeliveryFailure == null) firstDeliveryFailure = ex;
                         }
                     }
                     staffDelivered = deliveredRecipients > 0;
                     staffReason = staffDelivered ? "SENT_TO_ONLINE_RECIPIENTS" : "SEND_FAILED";
+                    if (failedRecipients > 0
+                            && staffFailureLogLimiter.allow(signal.playerId(), System.nanoTime(), 5_000L, 6)) {
+                        plugin.getLogger().log(java.util.logging.Level.WARNING,
+                                "[APEX AC] Staff alert send failed for " + failedRecipients + "/"
+                                        + recipients.size() + " authorized opted-in recipient(s); player="
+                                        + signal.playerId(), firstDeliveryFailure);
+                    }
                 }
             }
         }
@@ -159,7 +168,7 @@ public final class AlertService {
         }
 
         if (!staffDelivered && shouldAttemptBroadcast
-                && ("NO_AUTHORIZED_STAFF_ONLINE".equals(staffReason) || "SEND_FAILED".equals(staffReason))
+                && "NO_AUTHORIZED_STAFF_ONLINE".equals(staffReason)
                 && staffFailureLogLimiter.allow(signal.playerId(), System.nanoTime(), 5_000L, 6)) {
             plugin.getLogger().warning("[APEX AC] Staff alert not delivered: reason=" + staffReason
                     + " player=" + signal.playerId()
@@ -202,8 +211,13 @@ public final class AlertService {
         int recipients = 0;
         for (Player staff : Bukkit.getOnlinePlayers()) {
             if (staff.hasPermission(permission) && arePersonalStaffAlertsEnabled(staff)) {
-                staff.sendMessage(message);
-                recipients++;
+                try {
+                    staff.sendMessage(message);
+                    recipients++;
+                } catch (RuntimeException ex) {
+                    plugin.getLogger().log(java.util.logging.Level.WARNING,
+                            "[APEX AC] Alert test send failed for " + staff.getUniqueId(), ex);
+                }
             }
         }
         return recipients;
