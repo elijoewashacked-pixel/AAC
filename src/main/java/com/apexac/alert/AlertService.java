@@ -131,7 +131,7 @@ public final class AlertService {
                         }
                     }
                     staffDelivered = deliveredRecipients > 0;
-                    staffReason = staffDelivered ? "DELIVERED" : "SEND_FAILED";
+                    staffReason = staffDelivered ? "SENT_TO_ONLINE_RECIPIENTS" : "SEND_FAILED";
                 }
             }
         }
