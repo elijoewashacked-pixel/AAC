@@ -108,7 +108,17 @@ public final class AlertService {
                     long cooldown = Math.max(0L, alerts.getLong("rate-limit.cooldown-ms", 750L));
                     int maximum = Math.max(1, Math.min(60,
                             alerts.getInt("rate-limit.max-per-player-per-minute", 6)));
-                    rateAllowed = staffRateLimiter.allow(signal.playerId(), System.nanoTime(), cooldown, maximum);
+                    long nowNanos = System.nanoTime();
+                    if (alerts.getBoolean("rate-limit.global-enabled", true)) {
+                        long globalCooldown = Math.max(0L,
+                                alerts.getLong("rate-limit.global-cooldown-ms", 250L));
+                        int globalMaximum = Math.max(1, Math.min(60,
+                                alerts.getInt("rate-limit.global-max-per-minute", 60)));
+                        rateAllowed = staffRateLimiter.allow(signal.playerId(), nowNanos,
+                                cooldown, maximum, globalCooldown, globalMaximum);
+                    } else {
+                        rateAllowed = staffRateLimiter.allow(signal.playerId(), nowNanos, cooldown, maximum);
+                    }
                 }
 
                 if (!rateAllowed) {
