@@ -67,15 +67,69 @@ public final class AlertService {
         boolean reviewerApproved = review != null
                 && review.verdict() == FlagReviewEngine.Verdict.LIKELY_GENUINE;
         boolean broadcastEligible = reviewerApproved && shouldAttemptBroadcast;
-        boolean staffReviewEligible = review != null
-                && review.verdict() != FlagReviewEngine.Verdict.LIKELY_FALSE_POSITIVE
-                && shouldAttemptBroadcast;
         Player target = Bukkit.getPlayer(signal.playerId());
         String playerName = target == null ? signal.playerId().toString() : target.getName();
         boolean detailed = alerts != null && alerts.getBoolean("detailed-messages", false);
 
-        // Keep the console useful: it shows the automatic review decision and why staff
-        // did or did not receive the alert. This channel remains independent of staff chat.
+        boolean staffDelivered = false;
+        int deliveredRecipients = 0;
+        String staffReason;
+        if (alerts == null) {
+            staffReason = "CONFIG_MISSING";
+        } else if (!staffEnabled) {
+            staffReason = "STAFF_ALERTS_DISABLED";
+        } else if (review == null) {
+            staffReason = "NO_REVIEW_RESULT";
+        } else if (review.verdict() == FlagReviewEngine.Verdict.LIKELY_FALSE_POSITIVE) {
+            staffReason = "REVIEW_FALSE_POSITIVE";
+        } else if (!shouldAttemptBroadcast) {
+            staffReason = "REVIEW_COOLDOWN";
+        } else {
+            String permission = alerts.getString("staff-permission", "apexac.alerts");
+            if (permission == null || permission.isBlank()) permission = "apexac.alerts";
+            java.util.List<Player> recipients = new java.util.ArrayList<>();
+            for (Player staff : Bukkit.getOnlinePlayers()) {
+                if (staff.hasPermission(permission)) recipients.add(staff);
+            }
+
+            if (recipients.isEmpty()) {
+                staffReason = "NO_AUTHORIZED_STAFF_ONLINE";
+            } else {
+                boolean rateAllowed = true;
+                if (alerts.getBoolean("rate-limit.enabled", true)) {
+                    long cooldown = Math.max(0L, alerts.getLong("rate-limit.cooldown-ms", 750L));
+                    int maximum = Math.max(1, Math.min(60,
+                            alerts.getInt("rate-limit.max-per-player-per-minute", 6)));
+                    rateAllowed = staffRateLimiter.allow(signal.playerId(), System.nanoTime(), cooldown, maximum);
+                }
+
+                if (!rateAllowed) {
+                    staffReason = "RATE_LIMITED";
+                } else {
+                    String message = AlertMessageFormatter.staffReviewed(playerName, signal, review);
+                    if (detailed) {
+                        message += ChatColor.DARK_GRAY + " [confidence=" + format(signal.confidence(), 2)
+                                + ", VL=" + format(violationTotal, 2)
+                                + ", ping=" + (ping < 0 ? "unknown" : ping + "ms")
+                                + ", TPS=" + format(tps, 1) + "]";
+                    }
+                    for (Player staff : recipients) {
+                        try {
+                            staff.sendMessage(message);
+                            deliveredRecipients++;
+                        } catch (RuntimeException ex) {
+                            plugin.getLogger().log(java.util.logging.Level.WARNING,
+                                    "[APEX AC] Could not deliver a staff alert to " + staff.getUniqueId(), ex);
+                        }
+                    }
+                    staffDelivered = deliveredRecipients > 0;
+                    staffReason = staffDelivered ? "DELIVERED" : "SEND_FAILED";
+                }
+            }
+        }
+
+        // Delivery diagnostics are emitted only after the actual recipient path has run.
+        // This makes staff_broadcast reflect successful in-game sends, not reviewer eligibility.
         if (consoleEnabled) {
             boolean limitConsole = alerts == null || alerts.getBoolean("console.rate-limit.enabled", true);
             int consoleMaximum = alerts == null ? 60 : Math.max(1, Math.min(60,
@@ -84,7 +138,8 @@ public final class AlertService {
                     alerts.getLong("console.rate-limit.cooldown-ms", 0L));
             if (!limitConsole || consoleRateLimiter.allow(signal.playerId(), System.nanoTime(),
                     consoleCooldown, consoleMaximum)) {
-                String line = ConsoleAlertFormatter.formatReview(playerName, signal, review, staffReviewEligible);
+                String line = ConsoleAlertFormatter.formatReview(playerName, signal, review,
+                        staffDelivered, staffReason, deliveredRecipients);
                 if (detailed) {
                     line += " vl=" + format(violationTotal, 2)
                             + " ping=" + (ping < 0 ? "unknown" : ping + "ms")
@@ -95,36 +150,16 @@ public final class AlertService {
             }
         }
 
-        boolean staffDelivered = false;
-        // The reviewer is mandatory for staff review notices. No raw signal can bypass this gate.
-        if (staffEnabled && staffReviewEligible) {
-            String permission = alerts.getString("staff-permission", "apexac.alerts");
-            if (permission == null || permission.isBlank()) permission = "apexac.alerts";
-            java.util.List<Player> recipients = new java.util.ArrayList<>();
-            for (Player staff : Bukkit.getOnlinePlayers()) {
-                if (staff.hasPermission(permission)) recipients.add(staff);
-            }
-            boolean allowed = !recipients.isEmpty();
-            if (allowed && alerts.getBoolean("rate-limit.enabled", true)) {
-                long cooldown = Math.max(0L, alerts.getLong("rate-limit.cooldown-ms", 750L));
-                int maximum = Math.max(1, Math.min(60,
-                        alerts.getInt("rate-limit.max-per-player-per-minute", 6)));
-                allowed = staffRateLimiter.allow(signal.playerId(), System.nanoTime(), cooldown, maximum);
-            }
-            if (allowed) {
-                String message = AlertMessageFormatter.staffReviewed(playerName, signal, review);
-                if (detailed) {
-                    message += ChatColor.DARK_GRAY + " [confidence=" + format(signal.confidence(), 2)
-                            + ", VL=" + format(violationTotal, 2)
-                            + ", ping=" + (ping < 0 ? "unknown" : ping + "ms")
-                            + ", TPS=" + format(tps, 1) + "]";
-                }
-                for (Player staff : recipients) staff.sendMessage(message);
-                staffDelivered = true;
-            }
+        if (!staffDelivered && shouldAttemptBroadcast
+                && ("NO_AUTHORIZED_STAFF_ONLINE".equals(staffReason) || "SEND_FAILED".equals(staffReason))) {
+            plugin.getLogger().warning("[APEX AC] Staff alert not delivered: reason=" + staffReason
+                    + " player=" + signal.playerId()
+                    + ("NO_AUTHORIZED_STAFF_ONLINE".equals(staffReason)
+                    ? " required-permission=" + (alerts == null ? "apexac.alerts" : alerts.getString("staff-permission", "apexac.alerts"))
+                    : ""));
         }
 
-        // Discord follows the same automatic-review gate, but retains its own rate limiter.
+        // Discord follows the stricter likely-genuine review gate and its own rate limiter.
         if (discordEnabled && broadcastEligible) {
             boolean allowDiscord = true;
             if (alerts == null || alerts.getBoolean("discord.rate-limit.enabled", true)) {
