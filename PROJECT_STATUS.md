@@ -1,6 +1,6 @@
 # APEX AC — Project Status (1.0.0-beta)
 
-**Status:** 1.0.0-beta review build with 49 catalogue IDs (26 direct partial checks, 22 review-only telemetry models, 1 intentionally inactive PingSpoof); not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #75 (`fd62176`) and the shaded JAR was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
+**Status:** 1.0.0-beta review build with 49 catalogue IDs (26 direct partial checks, 22 review-only telemetry models, 1 intentionally inactive PingSpoof); not production-certified. Maven `clean verify` passed on Java 21 in GitHub Actions run #198 (`127dd7a`): 107 tests passed with 0 failures/errors/skips, and the shaded JAR artifact was uploaded. Live Paper 1.21.11 validation, false-positive calibration, performance profiling, and movement/vehicle physics validation remain required. PingSpoof telemetry is deliberately inert: packet-arrival gaps and Paper's coarse ping estimate are not sufficient evidence of manipulation. No complete version-specific physics simulator or zero-false-positive guarantee exists.
 
 **Target:** Paper 1.21.11 · Java 21 · Maven · 11 GB total server allocation  
 **Release state:** source beta candidate. It is not production-ready; a live Paper acceptance test has not been run.
@@ -20,7 +20,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 - Detailed console mode (`detailed-messages: true`) adds structured fields; simple mode remains the default.
 - `/apexac ai <question>` is a deterministic local evidence assistant, not a remote generative model. It can explain recent observations, recorded details, player evidence, active checks, and mitigation state. It does not upload player data.
 - `/apexac ai review <player>` now has an implemented player-specific review path. It summarizes recent evidence, independent check/category support and reasons, then forecasts near-term signal activity from two rolling 30-second windows. The forecast is a signal-volume trend, not a cheating probability or intent classifier.
-- Every accepted signal is now passed through the automatic flag reviewer before staff/Discord delivery. Staff receive one per-episode notice for `LIKELY_GENUINE` or `INCONCLUSIVE` results; inconclusive messages are labelled NEEDS REVIEW. Discord remains limited to `LIKELY_GENUINE`; console shows held/approved review decisions. Review recomputation is limited to 2.5 Hz per player and 100 Hz globally, short event bursts receive one deferred review, and state is capped at 1,024 players.
+- Every accepted signal is passed through the automatic flag reviewer before staff/Discord delivery. Staff can receive rate-limited notices for `LIKELY_GENUINE` or `INCONCLUSIVE` results; inconclusive messages are labelled NEEDS REVIEW. Further signal-driven notices may recur after the five-second reviewer retry interval, subject to the separate per-player alert limiter. There is no permanent per-episode broadcast latch. Discord remains limited to `LIKELY_GENUINE`; console shows held/approved review decisions and the actual staff send outcome/reason. Review recomputation is limited to 2.5 Hz per player and 100 Hz globally, short event bursts receive one deferred review, and state is capped at 1,024 players. Staff can opt out persistently with `/apexac alerts personal on|off`.
 - `/apexac checks` reports running state, relevant event dispatches, accepted signals, and handler failures.
 
 ### GUI
@@ -57,15 +57,15 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 ## 1.0.0-beta automatic-review gate
 
 - Staff/Discord alert delivery is gated by the automatic reviewer inside `ViolationPipeline`; the previous raw `AlertService.publish` entry point cannot bypass the gate.
-- Likely-false-positive signals remain stored with a console `AUTO_REVIEW` hold; inconclusive signals remain stored and produce one staff-only NEEDS REVIEW notice.
-- A likely-genuine or inconclusive episode attempts one staff notification; inconclusive notices are labelled NEEDS REVIEW. If no eligible staff recipient receives it, subsequent signal-driven retries are spaced at least five seconds apart. Discord remains likely-genuine only. A successful delivery marks the episode as notified.
+- Likely-false-positive signals remain stored with a console `AUTO_REVIEW` hold; inconclusive signals remain stored and can produce rate-limited staff-only NEEDS REVIEW notices.
+- Likely-genuine and inconclusive signals can trigger staff send attempts; inconclusive notices are labelled NEEDS REVIEW. Subsequent signal-driven attempts are spaced at least five seconds apart and also pass the per-player alert limiter. Attempts are not permanently latched after the first send, so later flags can recur after cooldown. Discord remains likely-genuine only. Bukkit exposes no client acknowledgement; the console reports whether the server-side send call succeeded and why it was skipped.
 - Player quit removes the automatic reviewer state. The LRU hard cap remains a second bound.
 - `/apexac checks` includes review counters for quick operation diagnostics.
 
 ## Patch-local validation actually performed
 
 - The earlier 24-entry registry note was stale. The current source audit counts 49 catalogue IDs: 26 direct check registrations, 22 active review-only telemetry models and one inactive PingSpoof entry.
-- Added deterministic JUnit regression tests for movement-rule predicates (fall reset, normal landing disarm, distinct observed ticks, water-surface sample bounds, and item-use speed thresholds). The JUnit suite was not executable in this environment because Maven and resolved test dependencies are unavailable.
+- Latest Java 21 GitHub Actions run #198 at commit `127dd7a` completed Maven `clean verify`: 107 tests passed, 0 failures, 0 errors and 0 skipped. The shaded JAR artifact upload succeeded. Local Maven execution and live Paper testing were not performed.
 - OpenJDK 21 pure-Java checks are run against the dependency-free movement-rule helper; results are recorded in the accompanying patch report.
 - Parsed `pom.xml` as XML and parsed all bundled YAML resources; duplicate keys and plugin/POM version mismatches are checked before packaging.
 
@@ -82,7 +82,7 @@ Each check declares the event types it actually consumes. The dispatcher invokes
 | 2 — Tracking/engine | Source present; full integration acceptance pending. |
 | 3 — Detection | All 49 catalogue IDs are accounted for (26 Partial, 22 Review-only, 1 Disabled); no module is certified Complete. Direct client-intent observability and complete version-specific physics remain limited and require live validation. |
 | 4 — Administration/mitigation | Alerts, GUI, local evidence review/forecast, malformed-packet guard and opt-in narrow block-collision correction present; general physics setbacks remain unimplemented. |
-| 5 — Verification/release | CI Maven build passes in run #75 (`fd62176`); live integration, false-positive and performance gates remain open. |
+| 5 — Verification/release | CI Maven build passes in run #198 (`127dd7a`), 107 tests pass; live integration, false-positive and performance gates remain open. |
 
 Do not call this production-ready or false-positive-proof. Do not use a single signal as a ban decision.
 
